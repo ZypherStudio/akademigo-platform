@@ -16,7 +16,9 @@ import com.unity3d.ads.UnityAdsShowOptions;
 public class MainActivity extends BridgeActivity {
 
     private static final String INTERSTITIAL_PLACEMENT = "Interstitial_Android";
+    private static final String INTERSTITIAL_FALLBACK = "video";
     private static final String REWARDED_PLACEMENT = "Rewarded_Android";
+    private static final String REWARDED_FALLBACK = "rewardedVideo";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -127,53 +129,60 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void showInterstitial(String callbackId) {
-            showPlacement(INTERSTITIAL_PLACEMENT, callbackId);
+            showPlacementWithFallback(INTERSTITIAL_PLACEMENT, INTERSTITIAL_FALLBACK, callbackId);
         }
 
         @JavascriptInterface
         public void showRewarded(String callbackId) {
-            showPlacement(REWARDED_PLACEMENT, callbackId);
+            showPlacementWithFallback(REWARDED_PLACEMENT, REWARDED_FALLBACK, callbackId);
         }
 
-        private void showPlacement(String placementId, String callbackId) {
+        private void showPlacementWithFallback(String primaryPlacement, String fallbackPlacement, String callbackId) {
             activity.runOnUiThread(() -> {
                 if (!UnityAds.isInitialized()) {
                     notifyJs(callbackId, false, false);
                     return;
                 }
-                UnityAds.load(placementId, new IUnityAdsLoadListener() {
-                    @Override
-                    public void onUnityAdsAdLoaded(String pid) {
-                        UnityAds.show(activity, pid, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
-                            @Override
-                            public void onUnityAdsShowFailure(String p, UnityAds.UnityAdsShowError err, String msg) {
+                loadAndShow(primaryPlacement, fallbackPlacement, callbackId);
+            });
+        }
+
+        private void loadAndShow(String placementId, String fallbackPlacement, String callbackId) {
+            UnityAds.load(placementId, new IUnityAdsLoadListener() {
+                @Override
+                public void onUnityAdsAdLoaded(String pid) {
+                    UnityAds.show(activity, pid, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
+                        @Override
+                        public void onUnityAdsShowFailure(String p, UnityAds.UnityAdsShowError err, String msg) {
+                            if (fallbackPlacement != null && !fallbackPlacement.equals(placementId)) {
+                                loadAndShow(fallbackPlacement, null, callbackId);
+                            } else {
                                 notifyJs(callbackId, false, false);
                             }
+                        }
 
-                            @Override
-                            public void onUnityAdsShowStart(String p) {}
+                        @Override
+                        public void onUnityAdsShowStart(String p) {}
 
-                            @Override
-                            public void onUnityAdsShowClick(String p) {}
+                        @Override
+                        public void onUnityAdsShowClick(String p) {}
 
-                            @Override
-                            public void onUnityAdsShowComplete(String p, UnityAds.UnityAdsShowCompletionState state) {
-                                boolean completed = state == UnityAds.UnityAdsShowCompletionState.COMPLETED;
-                                notifyJs(callbackId, true, completed || state == UnityAds.UnityAdsShowCompletionState.SKIPPED);
-                                // Preload next ad
-                                UnityAds.load(placementId, new IUnityAdsLoadListener() {
-                                    @Override public void onUnityAdsAdLoaded(String nextPid) {}
-                                    @Override public void onUnityAdsFailedToLoad(String nextPid, UnityAds.UnityAdsLoadError e, String m) {}
-                                });
-                            }
-                        });
-                    }
+                        @Override
+                        public void onUnityAdsShowComplete(String p, UnityAds.UnityAdsShowCompletionState state) {
+                            boolean completed = state == UnityAds.UnityAdsShowCompletionState.COMPLETED;
+                            notifyJs(callbackId, true, completed || state == UnityAds.UnityAdsShowCompletionState.SKIPPED);
+                        }
+                    });
+                }
 
-                    @Override
-                    public void onUnityAdsFailedToLoad(String pid, UnityAds.UnityAdsLoadError err, String msg) {
+                @Override
+                public void onUnityAdsFailedToLoad(String pid, UnityAds.UnityAdsLoadError err, String msg) {
+                    if (fallbackPlacement != null && !fallbackPlacement.equals(placementId)) {
+                        loadAndShow(fallbackPlacement, null, callbackId);
+                    } else {
                         notifyJs(callbackId, false, false);
                     }
-                });
+                }
             });
         }
     }

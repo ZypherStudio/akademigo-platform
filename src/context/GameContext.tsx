@@ -120,6 +120,7 @@ interface GameContextType {
   appLang: AppLang;
   setRegionAndLang: (region: RegionCode, lang: AppLang) => void;
   grantRewardedHeart: () => void;
+  refillHeartsFromAd: () => void;
   recordReelsAnswer: (isCorrect: boolean, xpEarned: number, currentCombo: number) => void;
   nextHeartInSec: number;
   purchasePackage: (pkg: 'ad_free' | 'ai_coach' | 'moon_wolf' | 'cyber_warrior') => void;
@@ -589,7 +590,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStats(prev => {
       const isAlreadyCompleted = prev.completedLessons.includes(lessonId);
       const newCompleted = isAlreadyCompleted ? prev.completedLessons : [...prev.completedLessons, lessonId];
-      const newXp = prev.xp + earnedXp;
+      const xpMultiplier = prev.isPro || prev.isFounder || (prev.inventory?.doubleXpMinutes || 0) > 0 ? 2 : 1;
+      const effectiveXp = earnedXp * xpMultiplier;
+      const newXp = prev.xp + effectiveXp;
       const newGems = prev.gems + earnedGems;
       const { nextStreak: newStreak, todayStr, dailyQuest, nextStreakFreezeCount } = computeNextStreakState(prev);
       const newTotalQuestions = prev.totalQuestionsAnswered + 4;
@@ -1069,7 +1072,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return true;
     }
 
-    if (stats.gems < costume.priceGems || stats.xp < costume.requiredXp) {
+    if (stats.gems < costume.priceGems) {
       sound.playWrong();
       return false;
     }
@@ -1080,24 +1083,26 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...prev,
       gems: prev.gems - costume.priceGems,
       unlockedCostumes: [...prev.unlockedCostumes, costumeId],
-      selectedCostume: costumeId
+      selectedCostume: costumeId,
+      customBear: undefined,
     }));
     return true;
   };
 
   const selectCostume = (costumeId: KnowzaCostume) => {
-    if (!stats.unlockedCostumes.includes(costumeId)) return;
+    if (!stats.isFounder && !stats.unlockedCostumes.includes(costumeId)) return;
     sound.playClick();
     setStats(prev => ({
       ...prev,
-      selectedCostume: costumeId
+      selectedCostume: costumeId,
+      customBear: undefined,
     }));
   };
 
   /** Equip an already-unlocked avatar frame */
   const equipFrame = (frameId: AvatarFrameId) => {
     const unlocked = (stats.unlockedAvatarFrames ?? ['none', 'gold_flame']);
-    if (!unlocked.includes(frameId)) return;
+    if (!stats.isFounder && !unlocked.includes(frameId)) return;
     sound.playClick();
     setStats(prev => ({ ...prev, equippedAvatarFrame: frameId }));
   };
@@ -1105,7 +1110,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /** Buy a frame with gems and immediately equip it */
   const buyFrameWithGems = (frameId: AvatarFrameId): boolean => {
     const frame = getFrame(frameId);
-    if (!frame || frame.isPremium) return false;
+    if (!frame) return false;
     const unlocked = (stats.unlockedAvatarFrames ?? ['none', 'gold_flame']);
     if (unlocked.includes(frameId)) {
       equipFrame(frameId);
@@ -1128,9 +1133,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const addXpAndGems = (xp: number, gems: number) => {
     setStats(prev => {
-      const newXp = prev.xp + xp;
+      const xpMultiplier = xp > 0 && (prev.isPro || prev.isFounder || (prev.inventory?.doubleXpMinutes || 0) > 0) ? 2 : 1;
+      const effectiveXp = xp * xpMultiplier;
+      const newXp = prev.xp + effectiveXp;
       const newGems = prev.gems + gems;
-      if (xp <= 0) {
+      if (effectiveXp <= 0) {
         return {
           ...prev,
           xp: newXp,
@@ -1153,7 +1160,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         dailyQuestProgress: {
           ...dailyQuest,
           completedLessonsToday: dailyQuest.completedLessonsToday + 1,
-          xpGainedToday: dailyQuest.xpGainedToday + xp,
+          xpGainedToday: dailyQuest.xpGainedToday + effectiveXp,
         },
       };
     });
@@ -1162,7 +1169,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const recordReelsAnswer = (isCorrect: boolean, xpEarned: number, currentCombo: number) => {
     setStats(prev => {
       const prevReels = prev.reelsStats || { solved: 0, correct: 0, bestCombo: 0, xpEarned: 0 };
-      const gainedXp = isCorrect ? Math.max(0, xpEarned) : 0;
+      const xpMultiplier = prev.isPro || prev.isFounder || (prev.inventory?.doubleXpMinutes || 0) > 0 ? 2 : 1;
+      const gainedXp = isCorrect ? Math.max(0, xpEarned * xpMultiplier) : 0;
       const gainedGems = isCorrect && currentCombo > 0 && currentCombo % 3 === 0 ? 2 : isCorrect ? 1 : 0;
       const newXp = prev.xp + gainedXp;
       const newGems = prev.gems + gainedGems;
@@ -1204,7 +1212,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const upgradeToPro = () => {
     sound.playVictory();
-    confetti({ particleCount: 120, spread: 80 });
+    confetti({ particleCount: 80, spread: 75 });
     setStats(prev => {
       const nextFrames = prev.unlockedAvatarFrames.includes('royal_crown')
         ? prev.unlockedAvatarFrames
@@ -1220,16 +1228,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         lastHeartRegenAt: undefined,
         hasAdFree: true,
         hasAiPackage: true,
+        streakBonusMultiplier: 2,
         gems: prev.gems + 1000,
         unlockedAvatarFrames: nextFrames,
         unlockedCostumes: nextCostumes,
+        equippedAvatarFrame: 'royal_crown',
+        selectedCostume: 'king',
+        customBear: undefined,
       };
     });
   };
 
   const purchasePackage = (pkg: 'ad_free' | 'ai_coach' | 'moon_wolf' | 'cyber_warrior') => {
     sound.playVictory();
-    confetti({ particleCount: 90, spread: 70 });
+    confetti({ particleCount: 70, spread: 70 });
     setStats(prev => {
       if (pkg === 'ad_free') {
         return { ...prev, hasAdFree: true };
@@ -1250,7 +1262,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           unlockedAvatarFrames: nextFrames,
           unlockedCostumes: nextCostumes,
           equippedAvatarFrame: 'moon_reverie',
-          equippedCostume: 'moon_wolf',
+          selectedCostume: 'moon_wolf',
+          customBear: undefined,
         };
       }
       const nextFrames = prev.unlockedAvatarFrames.includes('cyber_neon')
@@ -1268,7 +1281,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         unlockedAvatarFrames: nextFrames,
         unlockedCostumes: nextCostumes,
         equippedAvatarFrame: 'cyber_neon',
-        equippedCostume: 'cyber',
+        selectedCostume: 'cyber',
+        customBear: undefined,
       };
     });
   };
@@ -1281,7 +1295,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unlockedCostumes: prev.unlockedCostumes.includes(costumeId)
         ? prev.unlockedCostumes
         : [...prev.unlockedCostumes, costumeId],
-      equippedCostume: costumeId,
+      selectedCostume: costumeId,
+      customBear: undefined,
+    }));
+  };
+
+  const refillHeartsFromAd = () => {
+    sound.playVictory();
+    setStats(prev => ({
+      ...prev,
+      hearts: prev.maxHearts,
+      lastHeartRegenAt: undefined,
     }));
   };
 
@@ -1571,6 +1595,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         appLang,
         setRegionAndLang,
         grantRewardedHeart,
+        refillHeartsFromAd,
         recordReelsAnswer,
         nextHeartInSec,
         purchasePackage,

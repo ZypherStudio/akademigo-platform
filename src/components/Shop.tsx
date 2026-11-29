@@ -27,6 +27,7 @@ import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
 import { getGeoPricing, t } from '../i18n/locale';
 import { BearNoticeData, KnowzaBearNotice } from './KnowzaBearNotice';
+import { isNativeUnityAdsAvailable, showUnityRewarded } from '../utils/unityAds';
 
 type ShopTab = 'pro' | 'bear_studio' | 'frames' | 'costumes' | 'boosters' | 'ads';
 
@@ -46,6 +47,7 @@ export const Shop: React.FC = () => {
     purchasePackage,
     buyCostumeDirect,
     buyFrameDirect,
+    refillHeartsFromAd,
   } = useGame();
   const pricing = getGeoPricing(regionCode, appLang);
 
@@ -67,25 +69,39 @@ export const Shop: React.FC = () => {
     setTimeout(() => setFeedback(null), 3000);
   };
 
-  // Rewarded Ad Simulation
-  const handleWatchAd = (rewardType: 'gems' | 'heart') => {
-    sound.playClick();
-    setWatchingAd({ active: true, secondsLeft: 5, rewardType });
+  const grantAdReward = (rewardType: 'gems' | 'heart') => {
+    if (rewardType === 'gems') {
+      addXpAndGems(0, 50);
+      showToast('🎉 Tebrikler! Reklam izleyerek +50 Elmas kazandın!');
+    } else {
+      refillHeartsFromAd();
+      showToast('❤️ Canların reklam izlediğin için tamamen dolduruldu!');
+    }
+    sound.playVictory();
+    confetti({ particleCount: 55, spread: 60 });
+  };
 
-    const interval = setInterval(() => {
+  // Native Unity Rewarded Ad + Fullscreen Interactive Video Ad Fallback
+  const handleWatchAd = async (rewardType: 'gems' | 'heart') => {
+    sound.playClick();
+    if (isNativeUnityAdsAvailable()) {
+      const nativeRewarded = await showUnityRewarded();
+      if (nativeRewarded) {
+        grantAdReward(rewardType);
+        return;
+      }
+    }
+
+    setWatchingAd({ active: true, secondsLeft: 5, rewardType });
+    const interval = window.setInterval(() => {
       setWatchingAd((prev) => {
-        if (!prev) return null;
+        if (!prev) {
+          window.clearInterval(interval);
+          return null;
+        }
         if (prev.secondsLeft <= 1) {
-          clearInterval(interval);
-          if (rewardType === 'gems') {
-            addXpAndGems(0, 50);
-            showToast('🎉 Tebrikler! Reklam izleyerek +50 Elmas kazandın!');
-          } else {
-            buyShopItem('refill');
-            showToast('❤️ Canların reklam izlediğin için tamamen dolduruldu!');
-          }
-          sound.playVictory();
-          confetti({ particleCount: 80, spread: 60 });
+          window.clearInterval(interval);
+          grantAdReward(rewardType);
           return null;
         }
         return { ...prev, secondsLeft: prev.secondsLeft - 1 };
@@ -120,11 +136,6 @@ export const Shop: React.FC = () => {
     if (isUnlocked) {
       selectCostume(costume.id);
       showToast(`✨ "${costume.name}" kostümü kuşandı!`);
-      return;
-    }
-
-    if (stats.currentLevel < Math.ceil(costume.requiredXp / 100)) {
-      showToast(`🔒 Bu kostüm için Seviye ${Math.ceil(costume.requiredXp / 100)} gereklidir!`);
       return;
     }
 
@@ -904,22 +915,22 @@ export const Shop: React.FC = () => {
             {
               id: 'refill' as const,
               title: 'Can Doldurucu (Tüm Canlar)',
-              desc: 'Tüm canlarını anında doldurur.',
-              cost: 150,
+              desc: `Tüm canlarını anında doldurur. (Şu an: ${stats.isPro ? 'Sınırsız' : `${stats.hearts}/${stats.maxHearts}`})`,
+              cost: 50,
               icon: '❤️',
             },
             {
               id: 'freeze' as const,
               title: 'Seri Dondurucu (1 Günlük Koruma)',
-              desc: 'Giremediğin bir günde serini korur.',
-              cost: 200,
+              desc: `Giremediğin bir günde serini korur. (Elinde: ${stats.inventory?.streakFreeze || 0} adet)`,
+              cost: 100,
               icon: '❄️',
             },
             {
               id: 'double' as const,
-              title: '2X XP İksiri (15 Dakika)',
-              desc: 'Çözdüğün her sorudan iki kat XP kazandırır.',
-              cost: 250,
+              title: '2X XP İksiri (30 Dakika)',
+              desc: `Çözdüğün her sorudan iki kat XP kazandırır. (Aktif: ${stats.inventory?.doubleXpMinutes || 0} dk)`,
+              cost: 75,
               icon: '⚡',
             },
           ].map((item) => (
@@ -1000,6 +1011,54 @@ export const Shop: React.FC = () => {
               <Heart className="w-3.5 h-3.5 fill-white" />
               <span>Canı Doldur</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ================= FULLSCREEN REWARDED AD PLAYER MODAL ================= */}
+      {watchingAd?.active && (
+        <div className="fixed inset-0 z-[130] bg-black/90 flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl bg-[#131f24] border-2 border-emerald-500/40 shadow-2xl overflow-hidden text-white">
+            <div className="flex items-center justify-between px-4 py-3 bg-[#0e171b] border-b border-white/10">
+              <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-black tracking-wider uppercase border border-emerald-400/30">
+                ÖDÜLLÜ VİDEO REKLAM
+              </span>
+              <span className="px-3 py-1 rounded-full bg-white/10 text-amber-300 text-xs font-black">
+                ⏳ {watchingAd.secondsLeft} sn kaldı
+              </span>
+            </div>
+
+            <div className="p-6 text-center space-y-4">
+              <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center shadow-lg">
+                <img
+                  src="/assets/knowza_main.png"
+                  alt="Knowza Sponsor"
+                  className="w-16 h-16 object-contain"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="text-lg font-black text-white">
+                  {watchingAd.rewardType === 'gems'
+                    ? '💎 +50 Ücretsiz Elmas Hazırlanıyor...'
+                    : '❤️ Tüm Canların Dolduruluyor...'}
+                </h3>
+                <p className="text-xs text-slate-300 font-semibold leading-relaxed">
+                  Knowza PRO ile sınavlara reklamsız, sınırsız can ve 2X XP avantajıyla hazırlanabilirsin!
+                </p>
+              </div>
+
+              <div className="w-full bg-white/10 h-3 rounded-full overflow-hidden p-0.5">
+                <div
+                  className="bg-gradient-to-r from-emerald-400 to-teal-500 h-full rounded-full transition-all duration-700"
+                  style={{ width: `${Math.min(100, ((6 - watchingAd.secondsLeft) / 5) * 100)}%` }}
+                />
+              </div>
+
+              <div className="text-[11px] font-black text-emerald-400">
+                Video tamamlandığında ödülün otomatik olarak hesabına eklenecek ✨
+              </div>
+            </div>
           </div>
         </div>
       )}

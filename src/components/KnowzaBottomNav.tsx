@@ -53,18 +53,23 @@ export const KnowzaBottomNav: React.FC<KnowzaBottomNavProps> = ({ currentTab, on
                 }}
                 className="flex-1 flex flex-col items-center -mt-4 transition-all active:scale-90 group"
               >
-                <div
-                  className={`w-12 h-12 rounded-2xl p-1 flex items-center justify-center shadow-lg border-2 transition-all ${
-                    isActive
-                      ? 'bg-gradient-to-br from-[#FFC700] via-[#FFB800] to-[#F59E0B] border-amber-700 scale-105 ring-4 ring-amber-300/40'
-                      : 'bg-gradient-to-br from-[#2A1E00] to-[#4A3500] border-amber-400/60 group-hover:scale-105'
-                  }`}
-                >
-                  <img
-                    src="/assets/knowza_main.png"
-                    alt="Knowza Koç"
-                    className="w-full h-full object-contain drop-shadow-sm"
-                  />
+                <div className="relative">
+                  <div
+                    className={`w-12 h-12 rounded-2xl overflow-hidden flex items-center justify-center shadow-lg border-2 transition-all ${
+                      isActive
+                        ? 'border-[#D97706] scale-105 ring-4 ring-amber-400/45 shadow-amber-500/35'
+                        : 'border-[#FFB800] group-hover:scale-105 shadow-amber-500/20'
+                    }`}
+                  >
+                    <img
+                      src="/assets/knowza_icon.png"
+                      alt="Knowza AI Koç"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <span className="absolute -top-1.5 -right-2 px-1.5 py-0.2 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-[8px] font-black tracking-tight border border-amber-300 shadow-xs">
+                    AI✨
+                  </span>
                 </div>
                 <span
                   className={`text-[10px] tracking-tight mt-1 ${

@@ -6,6 +6,7 @@ import { sound } from '../utils/audio';
 import { speakText, stopSpeech } from '../utils/speech';
 import { Mascot } from './Mascot';
 import { AdInterstitialModal } from './AdInterstitialModal';
+import { KnowzaTestLogo } from './KnowzaTestLogo';
 import { t, getGeoPricing } from '../i18n/locale';
 
 function formatCountdown(secs: number): string {
@@ -272,14 +273,41 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
         {/* Hearts */}
         <div className="flex items-center gap-1 font-black text-red-500 text-sm sm:text-base">
           <Heart className="w-5 h-5 sm:w-6 sm:h-6 fill-red-500 text-red-500" />
-          <span>{stats.hearts}</span>
+          <span>{stats.isPro || stats.isFounder ? '∞' : stats.hearts}</span>
         </div>
       </div>
 
       {/* Main Question Body */}
-      <div className="max-w-2xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex-1 flex flex-col justify-center min-h-[50vh]">
+      <div className="max-w-2xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex-1 flex flex-col justify-start pt-4 sm:pt-6 min-h-[50vh]">
         {currentQ && (
-          <div className="space-y-6 animate-pop">
+          <div className="space-y-5 animate-pop">
+            {/* Signature Knowza Test Emblem Banner */}
+            <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#FFFDF7] via-[#FFF8E7] to-[#FFEABF] dark:from-[#1a2c35] dark:to-[#131f24] p-3 rounded-2xl border-2 border-[#FFE2A3] dark:border-amber-500/30 shadow-xs">
+              <div className="flex items-center gap-3 min-w-0">
+                <KnowzaTestLogo variant={lesson.unitId || lesson.id} size="md" />
+                <div className="min-w-0">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
+                    Knowza Resmi Konu Testi
+                  </span>
+                  <h4 className="text-sm font-black text-[#2A1E00] dark:text-white truncate">
+                    {lesson.title}
+                  </h4>
+                </div>
+              </div>
+              <div className="flex flex-col items-end flex-shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFB800] text-[#2A1E00] text-[10px] font-black shadow-2xs">
+                  <Sparkles className="w-3 h-3" />
+                  <span>
+                    +{lesson.xpReward * (stats.isPro || stats.isFounder || (stats.inventory?.doubleXpMinutes || 0) > 0 ? 2 : 1)} XP
+                  </span>
+                </span>
+                {(stats.isPro || stats.isFounder || (stats.inventory?.doubleXpMinutes || 0) > 0) && (
+                  <span className="text-[9px] font-black text-emerald-700 dark:text-emerald-400 mt-0.5">
+                    ⚡ 2X XP Aktif
+                  </span>
+                )}
+              </div>
+            </div>
             
             {/* Header info / Difficulty Badge / Hint */}
             <div className="flex items-center justify-between flex-wrap gap-2">

@@ -573,11 +573,11 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
       {showLogoutConfirm && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fade">
           <div className="bg-[#FFFDF7] rounded-3xl p-5 max-w-sm w-full border-2 border-amber-300 shadow-2xl text-center space-y-3.5 relative">
-            <div className="w-20 h-20 mx-auto filter drop-shadow-md">
+            <div className="w-20 h-20 mx-auto rounded-3xl overflow-hidden border-2 border-amber-300 shadow-md">
               <img
-                src="/assets/knowza_avatar_3d.png"
+                src="/assets/knowza_icon.png"
                 alt="Knowza Maskot"
-                className="w-full h-full object-contain animate-bounceSubtle"
+                className="w-full h-full object-cover animate-bounceSubtle"
               />
             </div>
             <div>

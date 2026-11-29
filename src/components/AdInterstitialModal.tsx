@@ -152,12 +152,12 @@ export const AdInterstitialModal: React.FC<AdInterstitialModalProps> = ({
                 ADSTERRA_DIRECT_URL ? 'cursor-pointer hover:border-amber-400/60 transition' : ''
               }`}
             >
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-600 to-amber-500 flex items-center justify-center shadow-lg shadow-purple-500/30">
-                {mode === 'rewarded_heart' ? (
-                  <Heart className="w-8 h-8 text-white fill-white animate-pulse" />
-                ) : (
-                  <Sparkles className="w-8 h-8 text-white" />
-                )}
+              <div className="w-20 h-20 mx-auto rounded-3xl overflow-hidden border-2 border-amber-300 shadow-[0_0_24px_rgba(255,184,0,0.4)]">
+                <img
+                  src="/assets/knowza_icon.png"
+                  alt="Knowza"
+                  className="w-full h-full object-cover"
+                />
               </div>
 
               <h3 className="text-lg font-black tracking-tight">

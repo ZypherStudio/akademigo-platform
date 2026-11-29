@@ -6,6 +6,7 @@ import { getCourseForRegion } from '../data/regionalCoursesData';
 import { CourseCategory } from '../types';
 import { KnowzaSuccessScreen } from './KnowzaSuccessScreen';
 import { AdInterstitialModal } from './AdInterstitialModal';
+import { KnowzaTestLogo } from './KnowzaTestLogo';
 
 interface KnowzaQuizModalProps {
   subject: string;
@@ -176,15 +177,8 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
       </div>
 
       <div className="max-w-md md:max-w-2xl w-full mx-auto my-auto flex flex-col items-center py-4">
-        <div className="w-20 sm:w-24 filter drop-shadow-md -mb-3 z-10 animate-bounceSubtle">
-          <img
-            src="/assets/knowza_peeking.png"
-            alt="Knowza Maskot"
-            className="w-full h-auto object-contain"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = '/assets/knowza_thinking.png';
-            }}
-          />
+        <div className="filter drop-shadow-md -mb-4 z-10 animate-bounceSubtle">
+          <KnowzaTestLogo variant={subject} size="lg" />
         </div>
 
         <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-[#FFE2A3] shadow-[0_10px_30px_rgba(255,184,0,0.12)] w-full text-center space-y-3">

@@ -120,8 +120,14 @@ export const Shop: React.FC = () => {
     }
     const success = buyShopItem(item);
     if (success) {
+      const badgeMap = {
+        refill: '❤️ TÜM CANLAR DOLDU',
+        freeze: '❄️ SERİ KORUMA AKTİF',
+        double: '⚡ 30 DK 2X XP AKTİF',
+      };
       setBearNotice({
         kind: 'purchased',
+        rewardBadge: badgeMap[item],
         title: 'Güçlendirici Alındı! ⚡',
         message: 'Seçtiğin güçlendirici hesabına tanımlandı, başarılar şampiyon!',
       });
@@ -152,8 +158,10 @@ export const Shop: React.FC = () => {
     if (success) {
       setBearNotice({
         kind: 'purchased',
-        title: `${costume.name} Alındı! 🐻`,
-        message: 'Yeni kostümün kalıcı olarak açıldı ve ayıcığına giydirildi!',
+        costume: costume.id,
+        rewardBadge: '🐻 YENİ 3D KOSTÜM KUŞANILDI',
+        title: `${costume.name} Alındı! 🎉`,
+        message: 'Yeni 3D kostümün kalıcı olarak açıldı ve ayıcığına giydirildi!',
       });
     }
   };
@@ -351,7 +359,14 @@ export const Shop: React.FC = () => {
               <button
                 onClick={() => {
                   upgradeToPro();
-                  showToast('👑 Knowza PRO aktif edildi! Tüm özellikler & +1000 💎 açıldı!');
+                  setBearNotice({
+                    kind: 'purchased',
+                    costume: 'king',
+                    frameId: 'royal_crown',
+                    rewardBadge: '👑 VIP PRO + 1000 💎 + 2X XP',
+                    title: 'Knowza PRO VIP Aktif! 🎉',
+                    message: 'Sınırsız can, 2X XP çarpanı, reklamsız deneyim, +1000 Elmas ve Kral Knowza kostümü hesabına tanımlandı!',
+                  });
                 }}
                 className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#FFC700] via-[#FFB800] to-[#FFA000] text-slate-950 font-black text-sm shadow-lg shadow-amber-500/30 active:scale-95 transition flex items-center justify-center gap-2 hover:scale-102"
               >
@@ -391,7 +406,12 @@ export const Shop: React.FC = () => {
                 disabled={Boolean(stats.isFounder || stats.isPro || stats.hasAdFree)}
                 onClick={() => {
                   purchasePackage('ad_free');
-                  showToast('🎉 Reklamlar kalıcı olarak kaldırıldı!');
+                  setBearNotice({
+                    kind: 'purchased',
+                    rewardBadge: '🚫 REKLAMSIZ DENEYİM AKTİF',
+                    title: 'Reklamlar Kaldırıldı! ✨',
+                    message: 'Artık testlerden sonra geçiş reklamı görmeden kesintisiz çalışabilirsin!',
+                  });
                 }}
                 className={`px-4 py-2 font-black text-xs rounded-xl shadow-xs transition whitespace-nowrap ${
                   stats.isFounder || stats.isPro || stats.hasAdFree
@@ -406,8 +426,8 @@ export const Shop: React.FC = () => {
             {/* Package 2: Gemini AI Koç */}
             <div className="bg-white rounded-3xl p-4 border border-amber-200/80 shadow-xs flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-2xl">
-                  🤖
+                <div className="w-12 h-12 rounded-2xl overflow-hidden border border-indigo-200 shadow-xs flex-shrink-0">
+                  <img src="/assets/knowza_icon.png" alt="AI Koç" className="w-full h-full object-cover" />
                 </div>
                 <div>
                   <h4 className="font-black text-sm text-slate-900">
@@ -423,7 +443,12 @@ export const Shop: React.FC = () => {
                 disabled={Boolean(stats.isFounder || stats.isPro || stats.hasAiPackage)}
                 onClick={() => {
                   purchasePackage('ai_coach');
-                  showToast('🤖 AI Koç paketi & +250 💎 hesabınıza tanımlandı!');
+                  setBearNotice({
+                    kind: 'purchased',
+                    rewardBadge: '🤖 AI KOÇ + 250 💎 EKLENDİ',
+                    title: 'Gemini AI Koç Paketi Açıldı! 🎉',
+                    message: '7/24 sesli & yazılı soru çözücü ve +250 Elmas hesabına tanımlandı!',
+                  });
                 }}
                 className={`px-4 py-2 font-black text-xs rounded-xl shadow-xs transition whitespace-nowrap ${
                   stats.isFounder || stats.isPro || stats.hasAiPackage
@@ -438,8 +463,8 @@ export const Shop: React.FC = () => {
             {/* Package 3: Discord Ay Kurdu (Hilal Rüyaları) */}
             <div className="bg-gradient-to-r from-purple-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-4 border border-purple-500/40 shadow-sm flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-2xl">
-                  🌙
+                <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center flex-shrink-0">
+                  <KnowzaAvatar size="sm" costume="moon_wolf" frameId="moon_reverie" />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
@@ -458,7 +483,14 @@ export const Shop: React.FC = () => {
                 disabled={Boolean(stats.hasMoonBundle)}
                 onClick={() => {
                   purchasePackage('moon_wolf');
-                  showToast('🌙 Ay Kurdu Paketi açıldı ve kuşandı!');
+                  setBearNotice({
+                    kind: 'purchased',
+                    costume: 'moon_wolf',
+                    frameId: 'moon_reverie',
+                    rewardBadge: '🌙 AY KURDU + HİLAL ÇERÇEVE',
+                    title: 'Ay Kurdu Paketi Kuşanıldı! 🐺',
+                    message: 'Mistik Ay Kurdu 3D kostümü ve Hilal Rüyaları çerçevesi ayıcığına giydirildi!',
+                  });
                 }}
                 className={`px-3.5 py-2 font-black text-xs rounded-xl shadow-xs transition whitespace-nowrap ${
                   stats.hasMoonBundle
@@ -473,8 +505,8 @@ export const Shop: React.FC = () => {
             {/* Package 4: Discord Deadpool Siber Savaşçı */}
             <div className="bg-gradient-to-r from-rose-950 via-slate-900 to-zinc-900 text-white rounded-3xl p-4 border border-red-500/40 shadow-sm flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-400/40 flex items-center justify-center text-2xl">
-                  ❤️‍🔥
+                <div className="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-400/40 flex items-center justify-center flex-shrink-0">
+                  <KnowzaAvatar size="sm" costume="cyber" frameId="cyber_neon" />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
@@ -493,7 +525,14 @@ export const Shop: React.FC = () => {
                 disabled={Boolean(stats.hasCyberBundle)}
                 onClick={() => {
                   purchasePackage('cyber_warrior');
-                  showToast('❤️‍🔥 Siber Savaşçı Paketi açıldı ve +300 💎 eklendi!');
+                  setBearNotice({
+                    kind: 'purchased',
+                    costume: 'cyber',
+                    frameId: 'cyber_neon',
+                    rewardBadge: '⚡ SİBER SAVAŞÇI + 300 💎 + FULL ❤️',
+                    title: 'Siber Savaşçı Paketi Aktif! ❤️‍🔥',
+                    message: 'Siberpunk 3D kostüm, Siber Neon 2077 çerçevesi, +300 Elmas ve tam can hesabına yüklendi!',
+                  });
                 }}
                 className={`px-3.5 py-2 font-black text-xs rounded-xl shadow-xs transition whitespace-nowrap ${
                   stats.hasCyberBundle
@@ -840,7 +879,13 @@ export const Shop: React.FC = () => {
                       onClick={(e) => {
                         e.stopPropagation();
                         buyFrameDirect(frame.id as AvatarFrameId);
-                        showToast(`✨ "${frame.name}" açıldı ve kuşandı!`);
+                        setBearNotice({
+                          kind: 'purchased',
+                          frameId: frame.id as AvatarFrameId,
+                          rewardBadge: '✨ YENİ VIP ÇERÇEVE KUŞANILDI',
+                          title: `${frame.name} Açıldı! 🎉`,
+                          message: 'Özel animasyonlu Discord profil çerçeven kalıcı olarak açıldı ve kuşandı!',
+                        });
                       }}
                       className="w-full py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-[11px] transition"
                     >
@@ -864,15 +909,31 @@ export const Shop: React.FC = () => {
             return (
               <div
                 key={costume.id}
-                className={`bg-white rounded-3xl p-3.5 border-2 flex flex-col items-center justify-between text-center gap-2 shadow-sm ${
-                  isSelected ? 'border-[#FFB800] ring-2 ring-[#FFB800]/40' : 'border-slate-200'
+                className={`bg-white rounded-3xl p-3.5 border-2 flex flex-col items-center justify-between text-center gap-2.5 shadow-sm relative overflow-hidden ${
+                  isSelected ? 'border-[#FFB800] ring-2 ring-[#FFB800]/40 bg-gradient-to-b from-amber-50/70 to-white' : 'border-slate-200'
                 }`}
               >
-                <div className="w-16 h-16 relative flex items-center justify-center">
-                  <KnowzaAvatar size="lg" costume={costume.id} />
+                {isSelected && (
+                  <div className="absolute top-2.5 right-2.5 bg-emerald-500 text-white text-[9px] font-black rounded-full px-2 py-0.5 z-20 shadow-xs">
+                    ✓ Aktif
+                  </div>
+                )}
+
+                <div className="w-20 h-20 relative flex items-center justify-center my-1">
+                  <div className="absolute inset-1 rounded-full bg-gradient-to-b from-amber-300/25 to-amber-500/10 pointer-events-none" />
+                  <KnowzaAvatar
+                    size="xl"
+                    animate="bounce"
+                    costume={costume.id}
+                    frameId={isSelected ? (stats.equippedAvatarFrame ?? 'none') : 'none'}
+                    showFrameGlow={isSelected}
+                  />
                 </div>
 
                 <div>
+                  <span className="inline-block text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 mb-1">
+                    {costume.priceGems >= 1000 ? '👑 EFSANEVİ' : costume.priceGems >= 600 ? '✨ DESTANSI' : '⭐ ÖZEL 3D'}
+                  </span>
                   <h4 className="text-xs font-black text-slate-900">{costume.name}</h4>
                   <p className="text-[10px] text-slate-500 font-medium leading-tight mt-0.5 line-clamp-2">
                     {costume.description}
@@ -883,7 +944,7 @@ export const Shop: React.FC = () => {
                   onClick={() => handleCostumeAction(costume)}
                   className={`w-full py-2 rounded-xl text-xs font-black transition ${
                     isSelected
-                      ? 'bg-amber-100 text-amber-900'
+                      ? 'bg-emerald-100 text-emerald-800'
                       : isUnlocked
                       ? 'bg-[#FFB800] text-slate-950 hover:bg-amber-400'
                       : 'bg-slate-900 text-amber-300'
@@ -895,7 +956,13 @@ export const Shop: React.FC = () => {
                   <button
                     onClick={() => {
                       buyCostumeDirect(costume.id);
-                      showToast(`🐻 "${costume.name}" açıldı ve kuşandı!`);
+                      setBearNotice({
+                        kind: 'purchased',
+                        costume: costume.id,
+                        rewardBadge: '🐻 YENİ 3D KOSTÜM KUŞANILDI',
+                        title: `${costume.name} Açıldı! 🎉`,
+                        message: 'Yeni 3D kostümün kalıcı olarak açıldı ve ayıcığına giydirildi!',
+                      });
                     }}
                     className="w-full py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-[11px] transition"
                   >
@@ -1029,11 +1096,11 @@ export const Shop: React.FC = () => {
             </div>
 
             <div className="p-6 text-center space-y-4">
-              <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center shadow-lg">
+              <div className="w-20 h-20 mx-auto rounded-3xl overflow-hidden border-2 border-amber-300 shadow-[0_0_24px_rgba(255,184,0,0.4)]">
                 <img
-                  src="/assets/knowza_main.png"
-                  alt="Knowza Sponsor"
-                  className="w-16 h-16 object-contain"
+                  src="/assets/knowza_icon.png"
+                  alt="Knowza"
+                  className="w-full h-full object-cover"
                 />
               </div>
 
@@ -1134,12 +1201,19 @@ export const Shop: React.FC = () => {
               ) : (
                 <button
                   onClick={() => {
-                    const success = buyFrameWithGems(previewFrame.id);
+                    const targetFrame = previewFrame;
+                    const success = buyFrameWithGems(targetFrame.id);
                     if (success) {
                       setPreviewFrame(null);
-                      showToast(`👑 "${previewFrame.name}" başarıyla satın alındı ve kuşandı!`);
+                      setBearNotice({
+                        kind: 'purchased',
+                        frameId: targetFrame.id,
+                        rewardBadge: '✨ YENİ VIP ÇERÇEVE KUŞANILDI',
+                        title: `${targetFrame.name} Alındı! 👑`,
+                        message: 'Özel animasyonlu Discord profil çerçeven kalıcı olarak açıldı ve kuşandı!',
+                      });
                     } else {
-                      showToast(`❌ Yetersiz elmas! (${previewFrame.priceGems} Elmas gerekli)`);
+                      showToast(`❌ Yetersiz elmas! (${targetFrame.priceGems} Elmas gerekli)`);
                     }
                   }}
                   className="w-full py-3 bg-gradient-to-r from-amber-400 to-[#FFB800] text-slate-950 font-black text-sm rounded-2xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2"

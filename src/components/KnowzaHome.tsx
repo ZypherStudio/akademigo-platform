@@ -34,6 +34,7 @@ import { sound } from '../utils/audio';
 import { useDarkMode } from '../utils/theme';
 import { KnowzaTab } from './KnowzaBottomNav';
 import { KnowzaAvatar } from './KnowzaAvatar';
+import { KnowzaTestLogo } from './KnowzaTestLogo';
 import { getLocalizedTrack } from '../i18n/locale';
 import { getCourseForRegion } from '../data/regionalCoursesData';
 import { loadCachedOfficialManifest, OfficialSyncManifest, syncOfficialTests } from '../utils/officialSync';
@@ -405,7 +406,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
                 className={`relative overflow-hidden rounded-[22px] p-3 text-left text-white shadow-md active:scale-95 transition-all bg-gradient-to-br ${meta.gradient}`}
               >
                 <div className="flex items-start justify-between gap-2 mb-1.5">
-                  <span className="text-2xl leading-none drop-shadow-xs">{meta.emoji}</span>
+                  <KnowzaTestLogo variant={toolId} size="sm" />
                   <span className="px-2 py-0.5 rounded-full bg-white/20 text-[9px] font-black uppercase tracking-wider">
                     {meta.badge}
                   </span>
@@ -518,8 +519,8 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             className="bg-white rounded-3xl p-4 border-2 border-[#FFE2A3] hover:border-[#FFB800] shadow-[0_8px_24px_rgba(255,184,0,0.1)] flex items-center justify-between cursor-pointer active:scale-98 transition-all group"
           >
             <div className="flex items-center gap-3.5 min-w-0 flex-1 pr-2">
-              <div className="w-12 h-12 rounded-2xl bg-[#FFF8E7] border border-[#FFE2A3] flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition-transform flex-shrink-0">
-                {currentCourse.icon}
+              <div className="group-hover:scale-105 transition-transform flex-shrink-0">
+                <KnowzaTestLogo variant={currentCourse.id} size="md" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="inline-flex items-center gap-1 bg-amber-100 px-2 py-0.5 rounded-full text-[10px] font-black text-amber-900 mb-0.5">
@@ -548,15 +549,18 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             <button
               key={lesson.id}
               onClick={() => handleLaunchLesson(lesson)}
-              className="bg-white p-3 rounded-2xl border border-[#F2E8D5] hover:border-[#FFB800] hover:bg-[#FFFDF7] shadow-xs flex flex-col justify-between text-left transition-all active:scale-95 h-22"
+              className="bg-white p-3 rounded-2xl border border-[#F2E8D5] hover:border-[#FFB800] hover:bg-[#FFFDF7] shadow-xs flex flex-col justify-between text-left transition-all active:scale-95 h-24"
             >
-              <div>
-                <span className="text-[9px] font-black text-[#FFB800] uppercase tracking-wider block">
-                  Bölüm {idx + 2} • +{lesson.xpReward} XP
-                </span>
-                <span className="font-black text-xs text-[#2A1E00] line-clamp-2 mt-0.5 leading-tight">
-                  {lesson.title}
-                </span>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <span className="text-[9px] font-black text-[#FFB800] uppercase tracking-wider block">
+                    Bölüm {idx + 2} • +{lesson.xpReward} XP
+                  </span>
+                  <span className="font-black text-xs text-[#2A1E00] line-clamp-2 mt-0.5 leading-tight">
+                    {lesson.title}
+                  </span>
+                </div>
+                <KnowzaTestLogo variant={currentCourse.id} size="sm" className="scale-90 -mr-1 -mt-0.5" />
               </div>
               <div className="flex items-center justify-between text-[10px] font-bold text-amber-600 mt-1">
                 <span>{lesson.questions.length} Soru</span>
@@ -695,11 +699,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
           </p>
         </div>
         <div className="relative w-14 h-14 p-1 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-          <img
-            src="/assets/knowza_main.png"
-            alt="Knowza Widget"
-            className="w-12 h-12 object-contain filter drop-shadow-md animate-bounceSubtle"
-          />
+          <KnowzaTestLogo variant="widget" size="md" />
         </div>
       </div>
 
@@ -723,12 +723,8 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             Sınırsız can, 2X XP desteği ve özel 3D kostümler!
           </p>
         </div>
-        <div className="w-12 h-12 relative z-10 flex-shrink-0 group-hover:scale-110 transition filter drop-shadow-md">
-          <img
-            src="/assets/knowza_avatar_circle.png"
-            alt="Knowza Mağaza"
-            className="w-full h-full object-contain"
-          />
+        <div className="w-12 h-12 relative z-10 flex-shrink-0 group-hover:scale-110 transition filter drop-shadow-md flex items-center justify-center">
+          <KnowzaAvatar size="md" costume="king" frameId="royal_crown" showFrameGlow={true} />
         </div>
       </div>
 

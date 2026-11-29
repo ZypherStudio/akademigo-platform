@@ -9,94 +9,138 @@ interface KnowzaBearModelProps {
 }
 
 interface FurPalette {
+  highlight: string;
   light: string;
   mid: string;
   dark: string;
+  deep: string;
   muzzleLight: string;
   muzzleDark: string;
   earInner: string;
+  irisOuter: string;
+  irisInner: string;
 }
 
 const FUR_PALETTES: Record<string, FurPalette> = {
   bal_sarisi: {
-    light: '#fde047',
-    mid: '#f59e0b',
-    dark: '#b45309',
-    muzzleLight: '#fef3c7',
-    muzzleDark: '#fde68a',
-    earInner: '#fb923c',
+    highlight: '#FEF08A',
+    light: '#FACC15',
+    mid: '#F59E0B',
+    dark: '#D97706',
+    deep: '#92400E',
+    muzzleLight: '#FFFBEB',
+    muzzleDark: '#FDE68A',
+    earInner: '#D97706',
+    irisOuter: '#451A03',
+    irisInner: '#92400E',
   },
   kraliyet_altini: {
-    light: '#fef08a',
-    mid: '#eab308',
-    dark: '#a16207',
-    muzzleLight: '#fefce8',
-    muzzleDark: '#fef08a',
-    earInner: '#f59e0b',
+    highlight: '#FEF9C3',
+    light: '#FDE047',
+    mid: '#EAB308',
+    dark: '#CA8A04',
+    deep: '#854D0E',
+    muzzleLight: '#FEFCE8',
+    muzzleDark: '#FEF08A',
+    earInner: '#CA8A04',
+    irisOuter: '#451A03',
+    irisInner: '#B45309',
   },
   kar_beyazi: {
-    light: '#ffffff',
-    mid: '#e2e8f0',
-    dark: '#94a3b8',
-    muzzleLight: '#ffffff',
-    muzzleDark: '#f1f5f9',
-    earInner: '#fbcfe8',
+    highlight: '#FFFFFF',
+    light: '#F8FAFC',
+    mid: '#E2E8F0',
+    dark: '#94A3B8',
+    deep: '#475569',
+    muzzleLight: '#FFFFFF',
+    muzzleDark: '#F1F5F9',
+    earInner: '#FDA4AF',
+    irisOuter: '#1E3A8A',
+    irisInner: '#3B82F6',
   },
   cikolata: {
-    light: '#d97706',
-    mid: '#92400e',
-    dark: '#451a03',
-    muzzleLight: '#fde68a',
-    muzzleDark: '#f59e0b',
-    earInner: '#b45309',
+    highlight: '#FCD34D',
+    light: '#D97706',
+    mid: '#92400E',
+    dark: '#78350F',
+    deep: '#451A03',
+    muzzleLight: '#FEF3C7',
+    muzzleDark: '#FCD34D',
+    earInner: '#B45309',
+    irisOuter: '#271202',
+    irisInner: '#78350F',
   },
   gece_siyahi: {
-    light: '#64748b',
+    highlight: '#94A3B8',
+    light: '#64748B',
     mid: '#334155',
-    dark: '#0f172a',
-    muzzleLight: '#cbd5e1',
-    muzzleDark: '#94a3b8',
+    dark: '#1E293B',
+    deep: '#0F172A',
+    muzzleLight: '#E2E8F0',
+    muzzleDark: '#94A3B8',
     earInner: '#475569',
+    irisOuter: '#0F172A',
+    irisInner: '#38BDF8',
   },
   pembe_seker: {
-    light: '#fbcfe8',
-    mid: '#f472b6',
-    dark: '#be185d',
-    muzzleLight: '#fdf2f8',
-    muzzleDark: '#fbcfe8',
-    earInner: '#fda4af',
+    highlight: '#FCE7F3',
+    light: '#F9A8D4',
+    mid: '#EC4899',
+    dark: '#DB2777',
+    deep: '#9D174D',
+    muzzleLight: '#FDF2F8',
+    muzzleDark: '#FBCFE8',
+    earInner: '#F43F5E',
+    irisOuter: '#500724',
+    irisInner: '#EC4899',
   },
   siber_neon: {
-    light: '#67e8f9',
-    mid: '#06b6d4',
-    dark: '#0e7490',
-    muzzleLight: '#ecfeff',
-    muzzleDark: '#cffafe',
-    earInner: '#22d3ee',
+    highlight: '#CFFAFE',
+    light: '#67E8F9',
+    mid: '#06B6D4',
+    dark: '#0891B2',
+    deep: '#164E63',
+    muzzleLight: '#ECFEFF',
+    muzzleDark: '#A5F3FC',
+    earInner: '#22D3EE',
+    irisOuter: '#083344',
+    irisInner: '#06B6D4',
   },
   obsidian_raven: {
-    light: '#a78bfa',
-    mid: '#5b21b6',
-    dark: '#1e1b4b',
-    muzzleLight: '#ddd6fe',
-    muzzleDark: '#c4b5fd',
-    earInner: '#7c3aed',
+    highlight: '#DDD6FE',
+    light: '#A78BFA',
+    mid: '#6D28D9',
+    dark: '#4C1D95',
+    deep: '#1E1B4B',
+    muzzleLight: '#EDE9FE',
+    muzzleDark: '#C4B5FD',
+    earInner: '#8B5CF6',
+    irisOuter: '#2E1065',
+    irisInner: '#A855F7',
   },
   moonlight_wolf: {
-    light: '#f8fafc',
-    mid: '#cbd5e1',
-    dark: '#64748b',
-    muzzleLight: '#ffffff',
-    muzzleDark: '#e2e8f0',
-    earInner: '#c4b5fd',
+    highlight: '#FFFFFF',
+    light: '#E2E8F0',
+    mid: '#94A3B8',
+    dark: '#64748B',
+    deep: '#334155',
+    muzzleLight: '#FFFFFF',
+    muzzleDark: '#E2E8F0',
+    earInner: '#A78BFA',
+    irisOuter: '#312E81',
+    irisInner: '#818CF8',
   },
   crimson_hero: {
-    light: '#fb7185',
-    mid: '#e11d48',
-    dark: '#881337',
-    muzzleLight: '#ffe4e6',
-    muzzleDark: '#fecdd3',
-    earInner: '#f43f5e',
+    highlight: '#FECDD3',
+    light: '#FB7185',
+    mid: '#E11D48',
+    dark: '#BE123C',
+    deep: '#881337',
+    muzzleLight: '#FFE4E6',
+    muzzleDark: '#FECDD3',
+    earInner: '#F43F5E',
+    irisOuter: '#4C0519',
+    irisInner: '#F43F5E',
   },
 };
 
@@ -108,333 +152,387 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
 }) => {
   const uid = useId().replace(/:/g, '');
   const pal = FUR_PALETTES[config.furColor] || FUR_PALETTES.bal_sarisi;
-  const earFill = `url(#${uid}-furGrad)`;
   const isCyber =
     config.eyewear === 'neon_visor' ||
     config.headwear === 'cyber_visor' ||
     config.outfit === 'cyber_suit';
+  const isClassicWink =
+    config.furColor === 'bal_sarisi' &&
+    config.headwear === 'graduate_cap' &&
+    config.eyewear === 'none' &&
+    !speaking;
 
   return (
     <svg
-      viewBox="14 10 92 94"
+      viewBox="10 8 100 100"
       width={size}
       height={size}
       className={`overflow-visible select-none pointer-events-none ${className}`}
     >
       <defs>
-        {/* 3D Fur Radial Shading */}
-        <radialGradient id={`${uid}-furGrad`} cx="36%" cy="28%" r="72%">
-          <stop offset="0%" stopColor={pal.light} />
-          <stop offset="52%" stopColor={pal.mid} />
-          <stop offset="100%" stopColor={pal.dark} />
+        {/* Multi-Stop 3D Fur Radial Shading (Pixar Vinyl/Plush Depth) */}
+        <radialGradient id={`${uid}-furGrad`} cx="35%" cy="25%" r="75%">
+          <stop offset="0%" stopColor={pal.highlight} />
+          <stop offset="28%" stopColor={pal.light} />
+          <stop offset="68%" stopColor={pal.mid} />
+          <stop offset="92%" stopColor={pal.dark} />
+          <stop offset="100%" stopColor={pal.deep} />
         </radialGradient>
 
-        <radialGradient id={`${uid}-muzzleGrad`} cx="45%" cy="30%" r="70%">
+        <radialGradient id={`${uid}-earInnerGrad`} cx="45%" cy="40%" r="65%">
+          <stop offset="0%" stopColor={pal.earInner} />
+          <stop offset="100%" stopColor={pal.deep} />
+        </radialGradient>
+
+        <radialGradient id={`${uid}-muzzleGrad`} cx="46%" cy="28%" r="72%">
           <stop offset="0%" stopColor={pal.muzzleLight} />
-          <stop offset="100%" stopColor={pal.muzzleDark} />
+          <stop offset="70%" stopColor={pal.muzzleDark} />
+          <stop offset="100%" stopColor={pal.light} />
         </radialGradient>
 
-        <radialGradient id={`${uid}-pandaDark`} cx="35%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#475569" />
-          <stop offset="100%" stopColor="#0f172a" />
+        <radialGradient id={`${uid}-irisGrad`} cx="45%" cy="55%" r="60%">
+          <stop offset="0%" stopColor={pal.irisInner} />
+          <stop offset="70%" stopColor={pal.irisOuter} />
+          <stop offset="100%" stopColor="#090605" />
         </radialGradient>
 
         <radialGradient id={`${uid}-cheekGlow`} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fb7185" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#fb7185" stopOpacity="0" />
+          <stop offset="0%" stopColor="#FB7185" stopOpacity="0.6" />
+          <stop offset="100%" stopColor="#FB7185" stopOpacity="0" />
         </radialGradient>
 
-        {/* Hoodie / Outfits */}
         <linearGradient id={`${uid}-hoodieGrad`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor={isCyber ? '#1e293b' : '#27272a'} />
-          <stop offset="100%" stopColor="#09090b" />
+          <stop offset="0%" stopColor={isCyber ? '#1E293B' : '#2E232A'} />
+          <stop offset="100%" stopColor="#120E10" />
         </linearGradient>
 
         <linearGradient id={`${uid}-royalGrad`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#dc2626" />
-          <stop offset="100%" stopColor="#7f1d1d" />
+          <stop offset="0%" stopColor="#EF4444" />
+          <stop offset="55%" stopColor="#B91C1C" />
+          <stop offset="100%" stopColor="#450A0A" />
         </linearGradient>
 
         <linearGradient id={`${uid}-goldGrad`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#fef08a" />
-          <stop offset="45%" stopColor="#f59e0b" />
-          <stop offset="100%" stopColor="#b45309" />
+          <stop offset="0%" stopColor="#FEF9C3" />
+          <stop offset="40%" stopColor="#FACC15" />
+          <stop offset="80%" stopColor="#D97706" />
+          <stop offset="100%" stopColor="#78350F" />
         </linearGradient>
 
         <linearGradient id={`${uid}-visorGrad`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#67e8f9" stopOpacity="0.82" />
-          <stop offset="50%" stopColor="#06b6d4" stopOpacity="0.65" />
-          <stop offset="100%" stopColor="#0284c7" stopOpacity="0.85" />
+          <stop offset="0%" stopColor="#A5F3FC" stopOpacity="0.88" />
+          <stop offset="50%" stopColor="#06B6D4" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#0369A1" stopOpacity="0.9" />
         </linearGradient>
 
         <linearGradient id={`${uid}-domeGlass`} x1="15%" y1="10%" x2="85%" y2="90%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.48" />
-          <stop offset="40%" stopColor="#bae6fd" stopOpacity="0.12" />
-          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.28" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.52" />
+          <stop offset="45%" stopColor="#BAE6FD" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.32" />
         </linearGradient>
 
         <filter id={`${uid}-softShadow`} x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#000000" floodOpacity="0.28" />
+          <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" floodColor="#000000" floodOpacity="0.32" />
         </filter>
       </defs>
 
-      {/* Subtle Ground Ambient Shadow */}
-      <ellipse cx="60" cy="112" rx="28" ry="5" fill="#000000" opacity="0.22" />
-
       {/* === 1. TORSO & OUTFIT === */}
-      <g className="animate-knowza-breathe" style={{ transformOrigin: '60px 95px' }}>
+      <g className="animate-knowza-breathe" style={{ transformOrigin: '60px 96px' }}>
         {config.outfit === 'royal_cape' ? (
           <g filter={`url(#${uid}-softShadow)`}>
-            <path d="M26 112 C28 84, 42 78, 60 78 C78 78, 92 84, 94 112 Z" fill={`url(#${uid}-royalGrad)`} />
-            {/* Ermine white collar */}
-            <path d="M35 83 Q60 95 85 83 Q82 76 60 76 Q38 76 35 83 Z" fill="#f8fafc" />
-            <circle cx="46" cy="83" r="1.4" fill="#1e293b" />
-            <circle cx="60" cy="85" r="1.4" fill="#1e293b" />
-            <circle cx="74" cy="83" r="1.4" fill="#1e293b" />
-            {/* Golden K Clasp */}
-            <circle cx="60" cy="94" r="7" fill={`url(#${uid}-goldGrad)`} stroke="#78350f" strokeWidth="1" />
-            <text x="60" y="97.5" textAnchor="middle" fontSize="9.5" fontWeight="900" fill="#451a03">K</text>
+            {/* Royal Velvet Cape */}
+            <path d="M22 112 C25 82, 40 76, 60 76 C80 76, 95 82, 98 112 Z" fill={`url(#${uid}-royalGrad)`} />
+            {/* Plush Ermine White Fur Collar */}
+            <path d="M31 82 Q60 97 89 82 Q85 74 60 74 Q35 74 31 82 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
+            <circle cx="43" cy="83" r="1.6" fill="#1E293B" />
+            <circle cx="53" cy="86" r="1.4" fill="#1E293B" />
+            <circle cx="67" cy="86" r="1.4" fill="#1E293B" />
+            <circle cx="77" cy="83" r="1.6" fill="#1E293B" />
+            {/* Ornate Golden K Medallion Clasp */}
+            <circle cx="60" cy="94" r="8" fill={`url(#${uid}-goldGrad)`} stroke="#78350F" strokeWidth="1.2" />
+            <text x="60" y="98" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#451A03">
+              K
+            </text>
           </g>
         ) : config.outfit === 'space_suit' ? (
           <g filter={`url(#${uid}-softShadow)`}>
-            <path d="M28 112 C30 85, 42 78, 60 78 C78 78, 90 85, 92 112 Z" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1.2" />
-            <path d="M38 82 Q60 90 82 82" fill="none" stroke="#f97316" strokeWidth="4" strokeLinecap="round" />
-            <rect x="52" y="93" width="16" height="10" rx="3" fill="#0f172a" stroke="#38bdf8" strokeWidth="1" />
-            <text x="60" y="101" textAnchor="middle" fontSize="7" fontWeight="900" fill="#38bdf8">K-01</text>
+            <path d="M24 112 C27 83, 41 76, 60 76 C79 76, 93 83, 96 112 Z" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
+            <path d="M35 81 Q60 90 85 81" fill="none" stroke="#F97316" strokeWidth="4.5" strokeLinecap="round" />
+            <rect x="49" y="91" width="22" height="12" rx="3.5" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.2" />
+            <text x="60" y="99.5" textAnchor="middle" fontSize="7.5" fontWeight="900" fill="#38BDF8">
+              K-01
+            </text>
+          </g>
+        ) : config.outfit === 'graduate_robe' ? (
+          <g filter={`url(#${uid}-softShadow)`}>
+            <path d="M24 112 C27 83, 41 76, 60 76 C79 76, 93 83, 96 112 Z" fill="#1E1B4B" />
+            {/* Golden Academic Stole */}
+            <path d="M44 78 L52 110 L60 110 L51 77 Z" fill={`url(#${uid}-goldGrad)`} />
+            <path d="M76 78 L68 110 L60 110 L69 77 Z" fill={`url(#${uid}-goldGrad)`} />
           </g>
         ) : (
           <g filter={`url(#${uid}-softShadow)`}>
-            {/* Default Cozy Knowza Hoodie / Cyber Jacket */}
-            <path
-              d="M29 112 C31 85, 43 78, 60 78 C77 78, 89 85, 91 112 Z"
-              fill={`url(#${uid}-hoodieGrad)`}
-            />
-            {/* Hoodie Collar Folds */}
-            <path d="M39 81 Q60 91 81 81" fill="none" stroke={isCyber ? '#22d3ee' : '#3f3f46'} strokeWidth="2.5" strokeLinecap="round" />
-            {/* Drawstrings */}
-            <path d="M51 85 L50 96" stroke={isCyber ? '#22d3ee' : '#facc15'} strokeWidth="1.8" strokeLinecap="round" />
-            <path d="M69 85 L70 96" stroke={isCyber ? '#22d3ee' : '#facc15'} strokeWidth="1.8" strokeLinecap="round" />
-            {/* Cyber neon circuit lines */}
+            {/* Signature Knowza Dark Hoodie / Cyber Jacket */}
+            <path d="M25 112 C28 83, 42 76, 60 76 C78 76, 92 83, 95 112 Z" fill={`url(#${uid}-hoodieGrad)`} />
+            <path d="M36 80 Q60 91 84 80" fill="none" stroke={isCyber ? '#22D3EE' : '#4A3B42'} strokeWidth="2.8" strokeLinecap="round" />
+            <path d="M50 84 L48 97" stroke={isCyber ? '#22D3EE' : '#FACC15'} strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M70 84 L72 97" stroke={isCyber ? '#22D3EE' : '#FACC15'} strokeWidth="2.2" strokeLinecap="round" />
             {isCyber && (
               <>
-                <path d="M37 94 L45 100 L45 110" fill="none" stroke="#22d3ee" strokeWidth="1.6" strokeLinecap="round" />
-                <path d="M83 94 L75 100 L75 110" fill="none" stroke="#22d3ee" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M34 93 L44 100 L44 110" fill="none" stroke="#22D3EE" strokeWidth="1.8" strokeLinecap="round" />
+                <path d="M86 93 L76 100 L76 110" fill="none" stroke="#22D3EE" strokeWidth="1.8" strokeLinecap="round" />
               </>
             )}
-            {/* Golden K Emblem */}
             <text
               x="60"
               y="104"
               textAnchor="middle"
-              fontSize="14"
+              fontSize="15"
               fontWeight="900"
-              fill={isCyber ? '#22d3ee' : `url(#${uid}-goldGrad)`}
+              fill={isCyber ? '#22D3EE' : `url(#${uid}-goldGrad)`}
             >
               K
             </text>
           </g>
         )}
 
-        {/* Left Waving / Thumbs-Up Paw */}
-        <g className="animate-wiggle" style={{ transformOrigin: '28px 92px' }}>
-          <ellipse cx="26" cy="92" rx="8.5" ry="7.5" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
-          <ellipse cx="24" cy="86" rx="3.2" ry="4.5" fill={`url(#${uid}-furGrad)`} transform="rotate(-12 24 86)" />
+        {/* Left Thumbs-Up / Waving 3D Paw */}
+        <g className="animate-wiggle" style={{ transformOrigin: '24px 90px' }}>
+          <ellipse cx="23" cy="91" rx="9.5" ry="8.5" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
+          <ellipse cx="21" cy="83" rx="3.8" ry="5.5" fill={`url(#${uid}-furGrad)`} transform="rotate(-14 21 83)" />
         </g>
 
         {/* Right Paw + Held Item */}
         <g>
           {config.heldItem === 'book' && (
-            <g transform="translate(76, 84) rotate(8)" filter={`url(#${uid}-softShadow)`}>
-              <rect x="0" y="0" width="18" height="22" rx="3" fill="#6d28d9" stroke="#a78bfa" strokeWidth="1" />
-              <rect x="2" y="2" width="3" height="18" rx="1" fill="#4c1d95" />
-              <text x="11" y="14.5" textAnchor="middle" fontSize="10" fontWeight="900" fill="#fde047">K</text>
+            <g transform="translate(76, 82) rotate(8)" filter={`url(#${uid}-softShadow)`}>
+              <rect x="0" y="0" width="19" height="23" rx="3.5" fill="#6D28D9" stroke="#C4B5FD" strokeWidth="1.2" />
+              <rect x="2" y="2" width="3.5" height="19" rx="1" fill="#4C1D95" />
+              <text x="11.5" y="15" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#FDE047">
+                K
+              </text>
             </g>
           )}
           {(config.heldItem === 'trophy' || config.heldItem === 'wand') && (
-            <g transform="translate(86, 68)" filter={`url(#${uid}-softShadow)`}>
-              <rect x="4" y="8" width="3.5" height="34" rx="1.75" fill={`url(#${uid}-goldGrad)`} />
-              <circle cx="5.75" cy="6" r="5.5" fill={config.heldItem === 'wand' ? '#22d3ee' : `url(#${uid}-goldGrad)`} />
-              <circle cx="5.75" cy="6" r="2.6" fill={config.heldItem === 'wand' ? '#e0f2fe' : '#ef4444'} />
+            <g transform="translate(86, 66)" filter={`url(#${uid}-softShadow)`}>
+              <rect x="4" y="8" width="4" height="36" rx="2" fill={`url(#${uid}-goldGrad)`} />
+              <circle cx="6" cy="6" r="6.5" fill={config.heldItem === 'wand' ? '#38BDF8' : `url(#${uid}-goldGrad)`} />
+              <circle cx="6" cy="6" r="3.2" fill={config.heldItem === 'wand' ? '#E0F2FE' : '#EF4444'} />
             </g>
           )}
           {config.heldItem === 'diploma' && (
-            <g transform="translate(78, 86) rotate(-18)" filter={`url(#${uid}-softShadow)`}>
-              <rect x="0" y="0" width="18" height="7" rx="3.5" fill="#fef3c7" stroke="#d97706" strokeWidth="1" />
-              <rect x="7" y="-1" width="4" height="9" rx="1" fill="#ef4444" />
+            <g transform="translate(77, 86) rotate(-18)" filter={`url(#${uid}-softShadow)`}>
+              <rect x="0" y="0" width="20" height="7.5" rx="3.5" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.2" />
+              <rect x="8" y="-1" width="4.5" height="9.5" rx="1" fill="#EF4444" />
             </g>
           )}
           {config.heldItem === 'torch' && (
-            <g transform="translate(84, 72)" filter={`url(#${uid}-softShadow)`}>
-              <rect x="4" y="14" width="4" height="22" rx="2" fill="#475569" />
-              <path d="M6 2 Q12 9 6 15 Q0 9 6 2 Z" fill="#f97316" />
-              <path d="M6 6 Q9 10 6 14 Q3 10 6 6 Z" fill="#fde047" />
+            <g transform="translate(85, 70)" filter={`url(#${uid}-softShadow)`}>
+              <rect x="4" y="14" width="4.2" height="23" rx="2" fill="#475569" />
+              <path d="M6 1 Q13 9 6 16 Q-1 9 6 1 Z" fill="#F97316" />
+              <path d="M6 5 Q9.5 10 6 14.5 Q2.5 10 6 5 Z" fill="#FEF08A" />
             </g>
           )}
-          <ellipse cx="89" cy="95" rx="8" ry="7" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
+          <ellipse cx="91" cy="94" rx="8.5" ry="7.5" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
         </g>
       </g>
 
-      {/* === 2. HEAD, EARS & LIVING FACE === */}
-      <g className="animate-knowza-breathe" style={{ transformOrigin: '60px 58px' }}>
-        {/* Left & Right Ears */}
-        <g className="animate-wiggle" style={{ transformOrigin: '34px 30px' }}>
-          <circle cx="33" cy="29" r="12.5" fill={earFill} filter={`url(#${uid}-softShadow)`} />
-          <circle cx="33" cy="29.5" r="7" fill={pal.earInner} opacity="0.88" />
+      {/* === 2. PLUSH 3D CHIBI HEAD, EARS & EXPRESSIVE FACE === */}
+      <g className="animate-knowza-breathe" style={{ transformOrigin: '60px 54px' }}>
+        {/* Left & Right Round 3D Ears */}
+        <g className="animate-wiggle" style={{ transformOrigin: '28px 31px' }}>
+          <circle cx="27" cy="31" r="14.5" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
+          <circle cx="27" cy="31.5" r="8.2" fill={`url(#${uid}-earInnerGrad)`} opacity="0.92" />
         </g>
-        <g className="animate-wiggle" style={{ transformOrigin: '86px 30px' }}>
-          <circle cx="87" cy="29" r="12.5" fill={earFill} filter={`url(#${uid}-softShadow)`} />
-          <circle cx="87" cy="29.5" r="7" fill={pal.earInner} opacity="0.88" />
-        </g>
-
-        {/* Main 3D Chibi Bear Head */}
-        <ellipse cx="60" cy="54" rx="33" ry="29.5" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
-
-        {/* Subtle Top-Head Rim Highlight */}
-        <ellipse cx="54" cy="34" rx="16" ry="6" fill="#ffffff" opacity="0.18" />
-
-        {/* Rosy Blushing Cheeks */}
-        <ellipse cx="36" cy="59" rx="6.5" ry="4" fill={`url(#${uid}-cheekGlow)`} />
-        <ellipse cx="84" cy="59" rx="6.5" ry="4" fill={`url(#${uid}-cheekGlow)`} />
-
-        {/* Expressive Eyebrows */}
-        <path d="M39 39 Q45 36 50 39" fill="none" stroke="#451a03" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M70 39 Q75 36 81 39" fill="none" stroke="#451a03" strokeWidth="2.4" strokeLinecap="round" />
-
-        {/* Glossy 3D Pixar Eyes with Real Blinking */}
-        <g className="animate-eye-blink" style={{ transformOrigin: '46px 50px' }}>
-          <circle cx="46" cy="50" r="7.2" fill="#18120e" />
-          <path d="M41 53 A6 6 0 0 0 51 53" fill="#92400e" opacity="0.55" />
-          <circle cx="43.5" cy="47.2" r="2.6" fill="#ffffff" />
-          <circle cx="48.5" cy="52.2" r="1.1" fill="#ffffff" opacity="0.85" />
+        <g className="animate-wiggle" style={{ transformOrigin: '92px 31px' }}>
+          <circle cx="93" cy="31" r="14.5" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
+          <circle cx="93" cy="31.5" r="8.2" fill={`url(#${uid}-earInnerGrad)`} opacity="0.92" />
         </g>
 
-        <g className="animate-eye-blink" style={{ transformOrigin: '74px 50px' }}>
-          <circle cx="74" cy="50" r="7.2" fill="#18120e" />
-          <path d="M69 53 A6 6 0 0 0 79 53" fill="#92400e" opacity="0.55" />
-          <circle cx="71.5" cy="47.2" r="2.6" fill="#ffffff" />
-          <circle cx="76.5" cy="52.2" r="1.1" fill="#ffffff" opacity="0.85" />
+        {/* Sculpted Chubby Cheek & Head Silhouette (Pixar 3D Bear Shape) */}
+        <path
+          d="M60 21 C82 21, 96 35, 97 54 C98 71, 83 84, 60 84 C37 84, 22 71, 23 54 C24 35, 38 21, 60 21 Z"
+          fill={`url(#${uid}-furGrad)`}
+          filter={`url(#${uid}-softShadow)`}
+        />
+
+        {/* Soft 3D Forehead Specular Highlight */}
+        <ellipse cx="52" cy="31" rx="18" ry="6.5" fill="#FFFFFF" opacity="0.22" />
+
+        {/* Warm Rosy Cheeks */}
+        <ellipse cx="33" cy="61" rx="7.5" ry="4.8" fill={`url(#${uid}-cheekGlow)`} />
+        <ellipse cx="87" cy="61" rx="7.5" ry="4.8" fill={`url(#${uid}-cheekGlow)`} />
+
+        {/* Thick Expressive 3D Eyebrows */}
+        <path d="M35 39 Q43 34.5 50 38.5" fill="none" stroke="#3E1F0D" strokeWidth="3.4" strokeLinecap="round" />
+        <path d="M70 38.5 Q77 34.5 85 39" fill="none" stroke="#3E1F0D" strokeWidth="3.4" strokeLinecap="round" />
+
+        {/* Left Eye: Large Glossy 3D Pixar Eye with White Sclera & Iris Depth */}
+        <g className="animate-eye-blink" style={{ transformOrigin: '44px 50px' }}>
+          <ellipse cx="44" cy="50.5" rx="9.5" ry="10" fill="#FFFFFF" />
+          <circle cx="45" cy="50.5" r="7.8" fill={`url(#${uid}-irisGrad)`} />
+          <circle cx="45" cy="50.5" r="4.8" fill="#120B07" />
+          {/* Primary & Secondary Catchlights */}
+          <circle cx="47.5" cy="47.2" r="2.6" fill="#FFFFFF" />
+          <circle cx="42.2" cy="53.5" r="1.2" fill="#FFFFFF" opacity="0.88" />
         </g>
 
-        {/* Cream 3D Muzzle */}
-        <ellipse cx="60" cy="61" rx="13.5" ry="10.2" fill={`url(#${uid}-muzzleGrad)`} />
+        {/* Right Eye: Signature Knowza Happy Wink (for Classic) or Glossy 3D Eye */}
+        {isClassicWink ? (
+          <path
+            d="M68 51 Q76 41 84 51"
+            fill="none"
+            stroke="#2D1606"
+            strokeWidth="4.2"
+            strokeLinecap="round"
+          />
+        ) : (
+          <g className="animate-eye-blink" style={{ transformOrigin: '76px 50px' }}>
+            <ellipse cx="76" cy="50.5" rx="9.5" ry="10" fill="#FFFFFF" />
+            <circle cx="75" cy="50.5" r="7.8" fill={`url(#${uid}-irisGrad)`} />
+            <circle cx="75" cy="50.5" r="4.8" fill="#120B07" />
+            <circle cx="77.5" cy="47.2" r="2.6" fill="#FFFFFF" />
+            <circle cx="72.2" cy="53.5" r="1.2" fill="#FFFFFF" opacity="0.88" />
+          </g>
+        )}
 
-        {/* 3D Button Nose */}
-        <ellipse cx="60" cy="56.8" rx="4.4" ry="3.1" fill="#1c1917" />
-        <ellipse cx="58.7" cy="55.7" rx="1.4" ry="0.8" fill="#ffffff" opacity="0.65" />
+        {/* Plush Cream 3D Muzzle */}
+        <ellipse cx="60" cy="62" rx="15" ry="11.5" fill={`url(#${uid}-muzzleGrad)`} />
 
-        {/* Happy Smile / Animated Speaking Mouth */}
+        {/* Glossy 3D Nose */}
+        <ellipse cx="60" cy="56.8" rx="5.2" ry="3.6" fill="#271206" />
+        <ellipse cx="58.4" cy="55.6" rx="1.8" ry="0.95" fill="#FFFFFF" opacity="0.72" />
+
+        {/* Joyful Open Smile / Speaking Mouth */}
         {speaking ? (
-          <g className="animate-knowza-talk" style={{ transformOrigin: '60px 64px' }}>
-            <ellipse cx="60" cy="64.5" rx="4.6" ry="3.8" fill="#450a0a" stroke="#292524" strokeWidth="1.4" />
-            <ellipse cx="60" cy="66" rx="2.8" ry="1.8" fill="#fb7185" />
+          <g className="animate-knowza-talk" style={{ transformOrigin: '60px 65px' }}>
+            <ellipse cx="60" cy="65.5" rx="5.5" ry="4.5" fill="#450A0A" stroke="#271206" strokeWidth="1.6" />
+            <ellipse cx="60" cy="67.2" rx="3.5" ry="2.2" fill="#FB7185" />
           </g>
         ) : (
-          <>
-            <path d="M54 62 Q57 65.5 60 62.5 Q63 65.5 66 62" fill="none" stroke="#292524" strokeWidth="1.9" strokeLinecap="round" />
-            <path d="M57.5 64.5 Q60 69 62.5 64.5 Z" fill="#fb7185" />
-          </>
+          <g>
+            <path
+              d="M52.5 61.5 Q60 66 67.5 61.5 Q65.5 70.5 60 70.5 Q54.5 70.5 52.5 61.5 Z"
+              fill="#451A03"
+              stroke="#271206"
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+            <path d="M55.5 66.5 Q60 64 64.5 66.5 Q63 70 60 70 Q57 70 55.5 66.5 Z" fill="#FB7185" />
+          </g>
         )}
 
         {/* === 3. EYEWEAR LAYER === */}
         {config.eyewear === 'neon_visor' && (
           <g filter={`url(#${uid}-softShadow)`}>
             <path
-              d="M32 45 L55 45 L60 49 L65 45 L88 45 L86 57 L64 57 L60 54 L56 57 L34 57 Z"
+              d="M28 43 L54 43 L60 47.5 L66 43 L92 43 L89.5 57.5 L64.5 57.5 L60 54 L55.5 57.5 L30.5 57.5 Z"
               fill={`url(#${uid}-visorGrad)`}
-              stroke="#67e8f9"
-              strokeWidth="1.6"
+              stroke="#67E8F9"
+              strokeWidth="2"
             />
-            <line x1="36" y1="49" x2="52" y2="49" stroke="#e0f2fe" strokeWidth="1" opacity="0.8" />
-            <line x1="68" y1="49" x2="84" y2="49" stroke="#e0f2fe" strokeWidth="1" opacity="0.8" />
+            <line x1="33" y1="48" x2="51" y2="48" stroke="#E0F2FE" strokeWidth="1.4" opacity="0.9" />
+            <line x1="69" y1="48" x2="87" y2="48" stroke="#E0F2FE" strokeWidth="1.4" opacity="0.9" />
+            <circle cx="44" cy="50.5" r="3.5" fill="none" stroke="#A5F3FC" strokeWidth="1" opacity="0.8" />
+            <circle cx="76" cy="50.5" r="3.5" fill="none" stroke="#A5F3FC" strokeWidth="1" opacity="0.8" />
           </g>
         )}
 
         {config.eyewear === 'professor' && (
           <g filter={`url(#${uid}-softShadow)`}>
-            <circle cx="46" cy="50" r="9.2" fill="#ffffff" fillOpacity="0.12" stroke={`url(#${uid}-goldGrad)`} strokeWidth="2.1" />
-            <circle cx="74" cy="50" r="9.2" fill="#ffffff" fillOpacity="0.12" stroke={`url(#${uid}-goldGrad)`} strokeWidth="2.1" />
-            <path d="M55.2 49.5 Q60 47 64.8 49.5" fill="none" stroke={`url(#${uid}-goldGrad)`} strokeWidth="2" />
+            <circle cx="44" cy="50.5" r="10.8" fill="#FFFFFF" fillOpacity="0.15" stroke={`url(#${uid}-goldGrad)`} strokeWidth="2.5" />
+            <circle cx="76" cy="50.5" r="10.8" fill="#FFFFFF" fillOpacity="0.15" stroke={`url(#${uid}-goldGrad)`} strokeWidth="2.5" />
+            <path d="M54.8 50 Q60 46.5 65.2 50" fill="none" stroke={`url(#${uid}-goldGrad)`} strokeWidth="2.4" />
           </g>
         )}
 
         {config.eyewear === 'star_glasses' && (
           <g filter={`url(#${uid}-softShadow)`}>
             <polygon
-              points="46,40 49,46 56,47 51,52 52,58 46,55 40,58 41,52 36,47 43,46"
-              fill="#ec4899"
-              fillOpacity="0.72"
-              stroke="#fde047"
-              strokeWidth="1.5"
+              points="44,38 47.5,45 55,46 49.5,51.5 51,59 44,55.5 37,59 38.5,51.5 33,46 40.5,45"
+              fill="#EC4899"
+              fillOpacity="0.78"
+              stroke="#FEF08A"
+              strokeWidth="1.8"
             />
             <polygon
-              points="74,40 77,46 84,47 79,52 80,58 74,55 68,58 69,52 64,47 71,46"
-              fill="#ec4899"
-              fillOpacity="0.72"
-              stroke="#fde047"
-              strokeWidth="1.5"
+              points="76,38 79.5,45 87,46 81.5,51.5 83,59 76,55.5 69,59 70.5,51.5 65,46 72.5,45"
+              fill="#EC4899"
+              fillOpacity="0.78"
+              stroke="#FEF08A"
+              strokeWidth="1.8"
             />
-            <line x1="55" y1="48" x2="65" y2="48" stroke="#fde047" strokeWidth="2" />
+            <line x1="53" y1="48" x2="67" y2="48" stroke="#FEF08A" strokeWidth="2.4" />
           </g>
         )}
 
         {/* === 4. HEADWEAR LAYER === */}
         {config.headwear === 'graduate_cap' && (
-          <g transform="translate(0, -2) rotate(-5 60 26)" filter={`url(#${uid}-softShadow)`}>
-            <path d="M44 27 L44 33 Q60 38 76 33 L76 27 Z" fill="#1e293b" />
-            <polygon points="60,13 92,23 60,32 28,23" fill="#334155" stroke="#0f172a" strokeWidth="1" />
-            <circle cx="60" cy="22.5" r="2.2" fill="#facc15" />
-            <path d="M60 22.5 L83 27 L83 39" fill="none" stroke="#facc15" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="83" cy="40" r="2.6" fill="#f59e0b" />
+          <g transform="translate(0, -3) rotate(-6 60 24)" filter={`url(#${uid}-softShadow)`}>
+            {/* 3D Mortarboard Skull Cap */}
+            <path d="M40 24 L40 32 Q60 38 80 32 L80 24 Z" fill="#1E1821" stroke="#3B2F40" strokeWidth="1" />
+            {/* 3D Mortarboard Diamond Top */}
+            <polygon points="60,8 98,20 60,31 22,20" fill="#2A222E" stroke="#4A3B52" strokeWidth="1.4" />
+            <polygon points="60,10 93,20 60,28 27,20" fill="#1E1821" />
+            {/* Center Button & Hanging Golden Tassel */}
+            <circle cx="60" cy="19.5" r="2.6" fill={`url(#${uid}-goldGrad)`} />
+            <path d="M60 19.5 L87 25 L88 40" fill="none" stroke="#FACC15" strokeWidth="2.6" strokeLinecap="round" />
+            <circle cx="88" cy="40" r="3" fill="#F59E0B" />
           </g>
         )}
 
         {config.headwear === 'royal_crown' && (
-          <g transform="translate(0, -3)" filter={`url(#${uid}-softShadow)`}>
+          <g transform="translate(0, -5)" filter={`url(#${uid}-softShadow)`}>
+            {/* 3D Imperial Golden Crown Base */}
             <path
-              d="M42 29 L40 15 L51 22 L60 11 L69 22 L80 15 L78 29 Z"
+              d="M37 30 L34 12 L48 21 L60 7 L72 21 L86 12 L83 30 Z"
               fill={`url(#${uid}-goldGrad)`}
-              stroke="#92400e"
-              strokeWidth="1.2"
+              stroke="#78350F"
+              strokeWidth="1.5"
               strokeLinejoin="round"
             />
-            <circle cx="60" cy="22" r="2.6" fill="#ef4444" />
-            <circle cx="49" cy="24" r="1.8" fill="#38bdf8" />
-            <circle cx="71" cy="24" r="1.8" fill="#10b981" />
+            <rect x="37" y="26" width="46" height="5" rx="2.5" fill={`url(#${uid}-goldGrad)`} stroke="#78350F" strokeWidth="1.2" />
+            {/* Crown Jewels & Pearls */}
+            <polygon points="60,14 64,20 60,25 56,20" fill="#EF4444" stroke="#FCA5A5" strokeWidth="0.8" />
+            <circle cx="46" cy="22" r="2.4" fill="#10B981" />
+            <circle cx="74" cy="22" r="2.4" fill="#3B82F6" />
+            <circle cx="34" cy="11" r="2" fill="#FEF9C3" />
+            <circle cx="60" cy="6" r="2.4" fill="#FEF9C3" />
+            <circle cx="86" cy="11" r="2" fill="#FEF9C3" />
           </g>
         )}
 
         {config.headwear === 'party_hat' && (
-          <g transform="translate(0, -3) rotate(8 60 25)" filter={`url(#${uid}-softShadow)`}>
-            <polygon points="60,6 45,30 75,30" fill="#ec4899" stroke="#f472b6" strokeWidth="1" />
-            <line x1="53" y1="18" x2="70" y2="22" stroke="#fde047" strokeWidth="2.5" />
-            <line x1="49" y1="24" x2="73" y2="27" stroke="#38bdf8" strokeWidth="2.5" />
-            <circle cx="60" cy="6" r="4.2" fill="#fef08a" />
+          <g transform="translate(0, -4) rotate(7 60 24)" filter={`url(#${uid}-softShadow)`}>
+            <polygon points="60,4 43,29 77,29" fill="#EC4899" stroke="#F472B6" strokeWidth="1.4" />
+            <line x1="51" y1="16" x2="71" y2="21" stroke="#FDE047" strokeWidth="3" strokeLinecap="round" />
+            <line x1="47" y1="23" x2="74" y2="27" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="60" cy="4" r="4.8" fill="#FEF08A" />
           </g>
         )}
 
         {config.headwear === 'wizard_hat' && (
-          <g transform="translate(0, -3) rotate(-6 60 26)" filter={`url(#${uid}-softShadow)`}>
-            <ellipse cx="60" cy="30" rx="26" ry="5.5" fill="#312e81" stroke="#818cf8" strokeWidth="1.2" />
-            <path d="M43 29 L58 6 L77 29 Z" fill="#4338ca" stroke="#a5b4fc" strokeWidth="1" />
-            <path d="M45 26 Q60 29 75 26" fill="none" stroke="#fde047" strokeWidth="2.4" />
-            <circle cx="58" cy="16" r="2" fill="#fef08a" />
-            <circle cx="65" cy="21" r="1.4" fill="#e0e7ff" />
+          <g transform="translate(0, -4) rotate(-6 60 25)" filter={`url(#${uid}-softShadow)`}>
+            <ellipse cx="60" cy="29" rx="29" ry="6" fill="#312E81" stroke="#818CF8" strokeWidth="1.4" />
+            <path d="M40 28 L58 3 L80 28 Z" fill="#4338CA" stroke="#A5B4FC" strokeWidth="1.2" />
+            <path d="M42 25 Q60 29 78 25" fill="none" stroke="#FDE047" strokeWidth="2.8" />
+            <path d="M59 12 A4 4 0 1 0 59 20 A3 3 0 1 1 59 12 Z" fill="#FEF08A" />
           </g>
         )}
 
         {config.headwear === 'cyber_visor' && (
           <g filter={`url(#${uid}-softShadow)`}>
-            <path d="M27 46 C27 19, 93 19, 93 46" fill="none" stroke="#1e293b" strokeWidth="6" strokeLinecap="round" />
-            <path d="M30 43 C30 22, 90 22, 90 43" fill="none" stroke="#22d3ee" strokeWidth="1.8" strokeLinecap="round" />
-            <rect x="21" y="40" width="9" height="19" rx="4.5" fill="#0f172a" stroke="#22d3ee" strokeWidth="1.8" />
-            <rect x="90" y="40" width="9" height="19" rx="4.5" fill="#0f172a" stroke="#22d3ee" strokeWidth="1.8" />
+            <path d="M23 46 C23 15, 97 15, 97 46" fill="none" stroke="#1E293B" strokeWidth="6.5" strokeLinecap="round" />
+            <path d="M26 43 C26 18, 94 18, 94 43" fill="none" stroke="#22D3EE" strokeWidth="2.2" strokeLinecap="round" />
+            <rect x="16" y="39" width="10" height="21" rx="5" fill="#0F172A" stroke="#22D3EE" strokeWidth="2" />
+            <rect x="94" y="39" width="10" height="21" rx="5" fill="#0F172A" stroke="#22D3EE" strokeWidth="2" />
           </g>
         )}
 
         {config.headwear === 'astronaut_helmet' && (
           <g>
-            <circle cx="60" cy="52" r="40" fill={`url(#${uid}-domeGlass)`} stroke="#e2e8f0" strokeWidth="2.6" />
-            <path d="M34 32 A26 26 0 0 1 56 18" fill="none" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" opacity="0.68" />
+            <circle cx="60" cy="52" r="43" fill={`url(#${uid}-domeGlass)`} stroke="#E2E8F0" strokeWidth="3" />
+            <path d="M31 30 A30 30 0 0 1 56 16" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" opacity="0.72" />
           </g>
         )}
       </g>

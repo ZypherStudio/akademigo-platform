@@ -383,6 +383,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ? Math.round((completedInActive / activeLessons.length) * 100)
       : 0;
     const currentLvl = Math.max(1, Math.floor((stats.xp || 0) / 100) + 1);
+    const todayIso = getTodayIsoDate();
+    const todayDone = stats.lastActiveDate === todayIso;
     const nativeBridge = (window as unknown as {
       KnowzaNativeWidget?: {
         updateWidget?: (
@@ -392,7 +394,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           courseTitle: string,
           progressPct: number,
           completedCount: number,
-          totalCount: number
+          totalCount: number,
+          todayDone: boolean,
+          streakFreeze: number
         ) => void;
       };
     }).KnowzaNativeWidget;
@@ -405,7 +409,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           activeCourse?.name || 'Knowza',
           progressPct,
           completedInActive,
-          activeLessons.length
+          activeLessons.length,
+          todayDone,
+          stats.inventory?.streakFreeze || 0
         );
       } catch {
         // Safe fallback on non-Android targets

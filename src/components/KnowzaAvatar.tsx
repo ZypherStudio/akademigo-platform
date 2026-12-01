@@ -1,7 +1,7 @@
 import React from 'react';
 import { KnowzaCostume, AvatarFrameId, CustomBearConfig } from '../types';
 import { getFrame } from '../data/framesData';
-import { KnowzaBearModel } from './KnowzaBearModel';
+import { KnowzaBearModel, BearReaction } from './KnowzaBearModel';
 
 export interface KnowzaAvatarProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -13,6 +13,7 @@ export interface KnowzaAvatarProps {
   customBear?: CustomBearConfig;
   fallbackImage?: boolean;
   speaking?: boolean;
+  reaction?: BearReaction;
 }
 
 /** Helper to derive default modular bear configuration from a costume */
@@ -1058,6 +1059,7 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
   showFrameGlow = true,
   customBear,
   speaking = false,
+  reaction = 'normal',
 }) => {
   const sizeMap: Record<string, { cls: string; px: number }> = {
     xs:    { cls: 'w-7 h-7',    px: 28  },
@@ -1122,6 +1124,7 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
           config={bearConfig}
           size={px}
           speaking={speaking}
+          reaction={reaction}
           className="relative z-[2] scale-[1.06] translate-y-[2%]"
         />
         {speaking && (

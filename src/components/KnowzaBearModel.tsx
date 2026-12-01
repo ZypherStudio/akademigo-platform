@@ -1,11 +1,22 @@
 import React, { useId } from 'react';
 import { CustomBearConfig } from '../types';
 
+export type BearReaction =
+  | 'normal'
+  | 'happy'
+  | 'pleading'
+  | 'angry'
+  | 'melting'
+  | 'frozen'
+  | 'sleeping'
+  | 'thinking';
+
 interface KnowzaBearModelProps {
   config: CustomBearConfig;
   size?: number;
   className?: string;
   speaking?: boolean;
+  reaction?: BearReaction;
 }
 
 interface FurPalette {
@@ -149,6 +160,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
   size = 64,
   className = '',
   speaking = false,
+  reaction = 'normal',
 }) => {
   const uid = useId().replace(/:/g, '');
   const pal = FUR_PALETTES[config.furColor] || FUR_PALETTES.bal_sarisi;
@@ -157,10 +169,18 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
     config.headwear === 'cyber_visor' ||
     config.outfit === 'cyber_suit';
   const isClassicWink =
+    reaction === 'normal' &&
     config.furColor === 'bal_sarisi' &&
     config.headwear === 'graduate_cap' &&
     config.eyewear === 'none' &&
     !speaking;
+  const isAngry = reaction === 'angry';
+  const isPleading = reaction === 'pleading';
+  const isMelting = reaction === 'melting';
+  const isFrozen = reaction === 'frozen';
+  const isSleeping = reaction === 'sleeping';
+  const isThinking = reaction === 'thinking';
+  const isHappy = reaction === 'happy';
 
   return (
     <svg
@@ -359,41 +379,94 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         {/* Soft 3D Forehead Specular Highlight */}
         <ellipse cx="52" cy="31" rx="18" ry="6.5" fill="#FFFFFF" opacity="0.22" />
 
-        {/* Warm Rosy Cheeks */}
-        <ellipse cx="33" cy="61" rx="7.5" ry="4.8" fill={`url(#${uid}-cheekGlow)`} />
-        <ellipse cx="87" cy="61" rx="7.5" ry="4.8" fill={`url(#${uid}-cheekGlow)`} />
+        {/* Warm Rosy Cheeks (Redder when Angry!) */}
+        <ellipse
+          cx="33"
+          cy="61"
+          rx={isAngry ? 9 : 7.5}
+          ry={isAngry ? 5.8 : 4.8}
+          fill={isAngry ? '#EF4444' : `url(#${uid}-cheekGlow)`}
+          opacity={isAngry ? 0.55 : 1}
+        />
+        <ellipse
+          cx="87"
+          cy="61"
+          rx={isAngry ? 9 : 7.5}
+          ry={isAngry ? 5.8 : 4.8}
+          fill={isAngry ? '#EF4444' : `url(#${uid}-cheekGlow)`}
+          opacity={isAngry ? 0.55 : 1}
+        />
 
-        {/* Thick Expressive 3D Eyebrows */}
-        <path d="M35 39 Q43 34.5 50 38.5" fill="none" stroke="#3E1F0D" strokeWidth="3.4" strokeLinecap="round" />
-        <path d="M70 38.5 Q77 34.5 85 39" fill="none" stroke="#3E1F0D" strokeWidth="3.4" strokeLinecap="round" />
-
-        {/* Left Eye: Large Glossy 3D Pixar Eye with White Sclera & Iris Depth */}
-        <g className="animate-eye-blink" style={{ transformOrigin: '44px 50px' }}>
-          <ellipse cx="44" cy="50.5" rx="9.5" ry="10" fill="#FFFFFF" />
-          <circle cx="45" cy="50.5" r="7.8" fill={`url(#${uid}-irisGrad)`} />
-          <circle cx="45" cy="50.5" r="4.8" fill="#120B07" />
-          {/* Primary & Secondary Catchlights */}
-          <circle cx="47.5" cy="47.2" r="2.6" fill="#FFFFFF" />
-          <circle cx="42.2" cy="53.5" r="1.2" fill="#FFFFFF" opacity="0.88" />
-        </g>
-
-        {/* Right Eye: Signature Knowza Happy Wink (for Classic) or Glossy 3D Eye */}
-        {isClassicWink ? (
-          <path
-            d="M68 51 Q76 41 84 51"
-            fill="none"
-            stroke="#2D1606"
-            strokeWidth="4.2"
-            strokeLinecap="round"
-          />
+        {/* Expressive Eyebrows (V-shape when angry, raised/sad when pleading, puzzled when thinking) */}
+        {isAngry ? (
+          <>
+            <path d="M34 36 L51 43" fill="none" stroke="#3E1F0D" strokeWidth="4" strokeLinecap="round" />
+            <path d="M86 36 L69 43" fill="none" stroke="#3E1F0D" strokeWidth="4" strokeLinecap="round" />
+          </>
+        ) : isPleading ? (
+          <>
+            <path d="M34 41 Q42 37 49 34" fill="none" stroke="#3E1F0D" strokeWidth="3.2" strokeLinecap="round" />
+            <path d="M86 41 Q78 37 71 34" fill="none" stroke="#3E1F0D" strokeWidth="3.2" strokeLinecap="round" />
+          </>
+        ) : isThinking ? (
+          <>
+            <path d="M35 35 Q43 31 50 35" fill="none" stroke="#3E1F0D" strokeWidth="3.4" strokeLinecap="round" />
+            <path d="M70 40 Q77 38 85 40" fill="none" stroke="#3E1F0D" strokeWidth="3.4" strokeLinecap="round" />
+          </>
         ) : (
-          <g className="animate-eye-blink" style={{ transformOrigin: '76px 50px' }}>
-            <ellipse cx="76" cy="50.5" rx="9.5" ry="10" fill="#FFFFFF" />
-            <circle cx="75" cy="50.5" r="7.8" fill={`url(#${uid}-irisGrad)`} />
-            <circle cx="75" cy="50.5" r="4.8" fill="#120B07" />
-            <circle cx="77.5" cy="47.2" r="2.6" fill="#FFFFFF" />
-            <circle cx="72.2" cy="53.5" r="1.2" fill="#FFFFFF" opacity="0.88" />
-          </g>
+          <>
+            <path d="M35 39 Q43 34.5 50 38.5" fill="none" stroke="#3E1F0D" strokeWidth="3.4" strokeLinecap="round" />
+            <path d="M70 38.5 Q77 34.5 85 39" fill="none" stroke="#3E1F0D" strokeWidth="3.4" strokeLinecap="round" />
+          </>
+        )}
+
+        {/* Eyes by Duolingo-style Reaction */}
+        {isSleeping ? (
+          <>
+            <path d="M36 51 Q44 57 52 51" fill="none" stroke="#2D1606" strokeWidth="3.6" strokeLinecap="round" />
+            <path d="M68 51 Q76 57 84 51" fill="none" stroke="#2D1606" strokeWidth="3.6" strokeLinecap="round" />
+            <text x="86" y="34" fontSize="10" fontWeight="900" fill="#A5B4FC">Z</text>
+            <text x="94" y="25" fontSize="13" fontWeight="900" fill="#818CF8">z</text>
+          </>
+        ) : isHappy ? (
+          <>
+            <path d="M36 51 Q44 41 52 51" fill="none" stroke="#2D1606" strokeWidth="4.2" strokeLinecap="round" />
+            <path d="M68 51 Q76 41 84 51" fill="none" stroke="#2D1606" strokeWidth="4.2" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            {/* Left Eye */}
+            <g className="animate-eye-blink" style={{ transformOrigin: '44px 50px' }}>
+              <ellipse cx="44" cy="50.5" rx={isPleading ? 10.5 : 9.5} ry={isPleading ? 11 : 10} fill="#FFFFFF" />
+              <circle cx={isAngry ? 47 : 45} cy="50.5" r={isPleading ? 8.6 : 7.8} fill={`url(#${uid}-irisGrad)`} />
+              <circle cx={isAngry ? 47 : 45} cy="50.5" r={isPleading ? 5.6 : 4.8} fill="#120B07" />
+              <circle cx="47.5" cy="47.2" r={isPleading ? 3.2 : 2.6} fill="#FFFFFF" />
+              <circle cx="42.2" cy="53.5" r={isPleading ? 1.8 : 1.2} fill="#FFFFFF" opacity="0.9" />
+              {isAngry && <path d="M33 43 L54 47 L54 39 L33 39 Z" fill={pal.mid} />}
+              {isPleading && <ellipse cx="38" cy="60" rx="2.2" ry="3.2" fill="#38BDF8" opacity="0.9" />}
+            </g>
+
+            {/* Right Eye */}
+            {isClassicWink ? (
+              <path
+                d="M68 51 Q76 41 84 51"
+                fill="none"
+                stroke="#2D1606"
+                strokeWidth="4.2"
+                strokeLinecap="round"
+              />
+            ) : (
+              <g className="animate-eye-blink" style={{ transformOrigin: '76px 50px' }}>
+                <ellipse cx="76" cy="50.5" rx={isPleading ? 10.5 : 9.5} ry={isPleading ? 11 : 10} fill="#FFFFFF" />
+                <circle cx={isAngry ? 79 : 75} cy="50.5" r={isPleading ? 8.6 : 7.8} fill={`url(#${uid}-irisGrad)`} />
+                <circle cx={isAngry ? 79 : 75} cy="50.5" r={isPleading ? 5.6 : 4.8} fill="#120B07" />
+                <circle cx="77.5" cy="47.2" r={isPleading ? 3.2 : 2.6} fill="#FFFFFF" />
+                <circle cx="72.2" cy="53.5" r={isPleading ? 1.8 : 1.2} fill="#FFFFFF" opacity="0.9" />
+                {isAngry && <path d="M66 47 L87 43 L87 39 L66 39 Z" fill={pal.mid} />}
+                {isPleading && <ellipse cx="82" cy="60" rx="2.2" ry="3.2" fill="#38BDF8" opacity="0.9" />}
+              </g>
+            )}
+          </>
         )}
 
         {/* Plush Cream 3D Muzzle */}
@@ -403,12 +476,20 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         <ellipse cx="60" cy="56.8" rx="5.2" ry="3.6" fill="#271206" />
         <ellipse cx="58.4" cy="55.6" rx="1.8" ry="0.95" fill="#FFFFFF" opacity="0.72" />
 
-        {/* Joyful Open Smile / Speaking Mouth */}
+        {/* Mouth by Reaction */}
         {speaking ? (
           <g className="animate-knowza-talk" style={{ transformOrigin: '60px 65px' }}>
             <ellipse cx="60" cy="65.5" rx="5.5" ry="4.5" fill="#450A0A" stroke="#271206" strokeWidth="1.6" />
             <ellipse cx="60" cy="67.2" rx="3.5" ry="2.2" fill="#FB7185" />
           </g>
+        ) : isAngry ? (
+          <path d="M53 66 Q60 61 67 66" fill="none" stroke="#271206" strokeWidth="2.8" strokeLinecap="round" />
+        ) : isPleading || isMelting ? (
+          <path d="M54 67 Q57 63 60 66 Q63 63 66 67" fill="none" stroke="#271206" strokeWidth="2.4" strokeLinecap="round" />
+        ) : isThinking ? (
+          <path d="M55 65 L65 63.5" fill="none" stroke="#271206" strokeWidth="2.4" strokeLinecap="round" />
+        ) : isSleeping ? (
+          <circle cx="60" cy="65" r="2.6" fill="#450A0A" />
         ) : (
           <g>
             <path
@@ -419,6 +500,23 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
               strokeLinejoin="round"
             />
             <path d="M55.5 66.5 Q60 64 64.5 66.5 Q63 70 60 70 Q57 70 55.5 66.5 Z" fill="#FB7185" />
+          </g>
+        )}
+
+        {/* Melting Sweat & Dripping Effects */}
+        {isMelting && (
+          <g>
+            <path d="M89 39 Q94 47 89 51 Q84 47 89 39 Z" fill="#38BDF8" stroke="#E0F2FE" strokeWidth="1" />
+            <path d="M35 80 Q38 92 42 82 Q45 94 49 82" fill="none" stroke={pal.light} strokeWidth="3.5" strokeLinecap="round" opacity="0.85" />
+          </g>
+        )}
+
+        {/* Frozen Streak-Freeze Ice Overlay */}
+        {isFrozen && (
+          <g opacity="0.72">
+            <rect x="20" y="18" width="80" height="72" rx="22" fill="#BAE6FD" fillOpacity="0.32" stroke="#7DD3FC" strokeWidth="2.5" />
+            <path d="M30 28 L42 40 M36 26 L36 42 M28 34 L44 34" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+            <path d="M84 62 L92 70 M88 60 L88 72 M82 66 L94 66" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
           </g>
         )}
 

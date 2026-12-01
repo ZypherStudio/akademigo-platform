@@ -6518,7 +6518,7 @@ export const COURSES: Course[] = [
 {
   "id": "dil_alm",
   "name": "Almanca (A1 - C2)",
-  "subTitle": "Goethe & Telc Hazırlık, Gramer & Günlük Konuşma",
+  "subTitle": "Goethe & Telc Hazırlık • A1, A2, B1, B2, C1-C2",
   "icon": "🇩🇪",
   "badge": "Avrupa Dili",
   "color": "#eab308",
@@ -6527,74 +6527,132 @@ export const COURSES: Course[] = [
     {
       "id": "alm-u1",
       "number": 1,
-      "title": "A1: Begrüßung & Sich Vorstellen",
-      "description": "Almanca selamlaşma, kendini tanıtma, sayılar ve artikeller (der, die, das)",
+      "title": "A1: Begrüßung & Artikel (Temel)",
+      "description": "Selamlaşma, kendini tanıtma ve der/die/das artikelleri",
       "color": "#eab308",
       "lessons": [
         {
           "id": "alm-u1-l1",
           "unitId": "alm-u1",
-          "title": "Hallo! Wie geht's?",
-          "description": "Temel diyaloglar ve kişisel zamirler.",
+          "title": "Hallo! Wie geht es Ihnen?",
+          "description": "Temel diyaloglar, sayılar ve artikeller.",
           "xpReward": 20,
           "gemReward": 5,
           "type": "lesson",
-          "summaryNotes": [
-            "'Guten Tag' = İyi günler, 'Auf Wiedersehen' = Hoşça kalın (resmi).",
-            "'Wie heißen Sie?' = İsminiz nedir? (Resmi), 'Ich heiße...' = Benim adım...",
-            "Artikeller: der (eril), die (dişil), das (nötr)."
-          ],
           "questions": [
             {
-              "id": "alm-q1",
+              "id": "alm-a1-1",
               "type": "multiple_choice",
               "prompt": "'Wie geht es Ihnen?' sorusuna resmi ve kibar bir karşılık hangisidir?",
               "difficulty": "kolay",
-              "explanation": "'Danke, mir geht es gut. Und Ihnen?' = Teşekkürler, iyiyim. Ya siz?",
+              "explanation": "'Danke, mir geht es gut. Und Ihnen?' resmi teşekkür ve hal hatır karşılığıdır.",
               "options": [
                 {
-                  "id": "ao1",
+                  "id": "alm-a1-1_o0",
                   "text": "Danke, mir geht es gut. Und Ihnen?",
                   "isCorrect": true
                 },
                 {
-                  "id": "ao2",
+                  "id": "alm-a1-1_o1",
                   "text": "Ich bin zwanzig Jahre alt.",
                   "isCorrect": false
                 },
                 {
-                  "id": "ao3",
+                  "id": "alm-a1-1_o2",
                   "text": "Auf Wiedersehen!",
                   "isCorrect": false
                 },
                 {
-                  "id": "ao4",
+                  "id": "alm-a1-1_o3",
                   "text": "Nein, danke.",
                   "isCorrect": false
                 }
               ]
             },
             {
-              "id": "alm-q2",
-              "type": "matching",
-              "prompt": "Almanca artikelleri doğru cinsiyetle eşleştirin:",
+              "id": "alm-a1-2",
+              "type": "multiple_choice",
+              "prompt": "'Kitap' anlamına gelen 'Buch' kelimesinin artikeli hangisidir?",
               "difficulty": "kolay",
-              "explanation": "der = eril (maskulin), die = dişil (feminin), das = nötr (neutral).",
-              "pairs": [
+              "explanation": "Almanca'da 'Buch' nötrdür ve 'das Buch' olarak kullanılır.",
+              "options": [
                 {
-                  "id": "ap1",
-                  "left": "der Tisch (Masa)",
-                  "right": "Eril (Maskulin)"
+                  "id": "alm-a1-2_o0",
+                  "text": "der Buch",
+                  "isCorrect": false
                 },
                 {
-                  "id": "ap2",
-                  "left": "die Sonne (Güneş)",
-                  "right": "Dişil (Feminin)"
+                  "id": "alm-a1-2_o1",
+                  "text": "die Buch",
+                  "isCorrect": false
                 },
                 {
-                  "id": "ap3",
-                  "left": "das Buch (Kitap)",
-                  "right": "Nötr (Neutral)"
+                  "id": "alm-a1-2_o2",
+                  "text": "das Buch",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-a1-2_o3",
+                  "text": "den Buch",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-a1-3",
+              "type": "multiple_choice",
+              "prompt": "'Ich ___ aus der Türkei.' cümlesinde boşluğa hangisi gelmelidir?",
+              "difficulty": "kolay",
+              "explanation": "'kommen' fiili 'ich' öznesiyle 'komme' şeklinde çekimlenir.",
+              "options": [
+                {
+                  "id": "alm-a1-3_o0",
+                  "text": "kommst",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-a1-3_o1",
+                  "text": "komme",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-a1-3_o2",
+                  "text": "kommt",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-a1-3_o3",
+                  "text": "kommen",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-a1-4",
+              "type": "multiple_choice",
+              "prompt": "Almanca'da 'Günaydın' ne demektir?",
+              "difficulty": "kolay",
+              "explanation": "'Guten Morgen' sabah saatlerinde günaydın anlamında kullanılır.",
+              "options": [
+                {
+                  "id": "alm-a1-4_o0",
+                  "text": "Gute Nacht",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-a1-4_o1",
+                  "text": "Guten Abend",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-a1-4_o2",
+                  "text": "Guten Morgen",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-a1-4_o3",
+                  "text": "Tschüss",
+                  "isCorrect": false
                 }
               ]
             }
@@ -6605,48 +6663,102 @@ export const COURSES: Course[] = [
     {
       "id": "alm-u2",
       "number": 2,
-      "title": "B1 - B2: Konjunktiv II & Berufsleben",
-      "description": "Dilek kipi (wäre/hätte), Passiv cümleler ve iş hayatı",
-      "color": "#ca8a04",
+      "title": "A2: Alltag & Perfekt (Günlük Yaşam)",
+      "description": "Geçmiş zaman (Perfekt), alışveriş ve günlük rutinler",
+      "color": "#eab308",
       "lessons": [
         {
           "id": "alm-u2-l1",
           "unitId": "alm-u2",
-          "title": "Konjunktiv II: Wenn ich Zeit hätte...",
-          "description": "Keşkeler, hayali durumlar ve nazik ricalar.",
-          "xpReward": 30,
-          "gemReward": 8,
+          "title": "Perfekt & Trennbare Verben",
+          "description": "haben/sein ile geçmiş zaman ve ayrılabilen fiiller.",
+          "xpReward": 25,
+          "gemReward": 6,
           "type": "lesson",
-          "summaryNotes": [
-            "'Wenn ich mehr Zeit hätte, würde ich mehr reisen.' = Daha çok zamanım olsaydı, daha çok seyahat ederdim.",
-            "'Könnten Sie mir bitte helfen?' = Bana yardımcı olabilir miydiniz lütfen?"
-          ],
           "questions": [
             {
-              "id": "alm-b1-q1",
+              "id": "alm-a2-1",
               "type": "multiple_choice",
-              "prompt": "'Wenn ich reich ______, ______ ich eine Weltreise machen.' Cümlesini tamamlayın:",
+              "prompt": "'Gestern ___ ich ins Kino gegangen.' cümlesinde doğru yardımcı fiil hangisidir?",
               "difficulty": "orta",
-              "explanation": "sein fiilinin Konjunktiv II hali 'wäre', yapmak fiilinin yardımcı kalıbı 'würde' kullanılır.",
+              "explanation": "Hareket bildiren 'gehen' fiili Perfekt'te 'sein' (bin) ile kurulur.",
               "options": [
                 {
-                  "id": "bo1",
-                  "text": "wäre / würde",
+                  "id": "alm-a2-1_o0",
+                  "text": "habe",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-a2-1_o1",
+                  "text": "bin",
                   "isCorrect": true
                 },
                 {
-                  "id": "bo2",
-                  "text": "bin / werde",
+                  "id": "alm-a2-1_o2",
+                  "text": "werde",
                   "isCorrect": false
                 },
                 {
-                  "id": "bo3",
-                  "text": "hätte / würde",
+                  "id": "alm-a2-1_o3",
+                  "text": "kann",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-a2-2",
+              "type": "multiple_choice",
+              "prompt": "'Ich kaufe im Supermarkt ___.' (einkaufen = alışveriş yapmak) boşluğu nasıl tamamlanır?",
+              "difficulty": "orta",
+              "explanation": "Ayrılabilen fiil 'einkaufen' cümle sonunda 'ein' önekini alır.",
+              "options": [
+                {
+                  "id": "alm-a2-2_o0",
+                  "text": "ein",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-a2-2_o1",
+                  "text": "an",
                   "isCorrect": false
                 },
                 {
-                  "id": "bo4",
-                  "text": "war / hatte",
+                  "id": "alm-a2-2_o2",
+                  "text": "auf",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-a2-2_o3",
+                  "text": "mit",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-a2-3",
+              "type": "multiple_choice",
+              "prompt": "'Wie viel kostet das?' sorusu ne anlama gelir?",
+              "difficulty": "kolay",
+              "explanation": "'Wie viel kostet das?' alışverişte 'Bu ne kadar?' demektir.",
+              "options": [
+                {
+                  "id": "alm-a2-3_o0",
+                  "text": "Saat kaç?",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-a2-3_o1",
+                  "text": "Bu ne kadar?",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-a2-3_o2",
+                  "text": "Nerede oturuyorsun?",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-a2-3_o3",
+                  "text": "Adın ne?",
                   "isCorrect": false
                 }
               ]
@@ -6658,49 +6770,316 @@ export const COURSES: Course[] = [
     {
       "id": "alm-u3",
       "number": 3,
-      "title": "C1 - C2: Nomen-Verb-Verbindungen & Usta Seviye (PRO)",
-      "description": "Akademik metinler, üst düzey kalıp fiiller ve ileri dil bilgisi",
-      "color": "#a16207",
-      "isPremiumOnly": true,
+      "title": "B1: Nebensätze & Meinung (Orta Seviye)",
+      "description": "weil, dass, obwohl bağlaçları ve fikir beyan etme",
+      "color": "#ca8a04",
       "lessons": [
         {
           "id": "alm-u3-l1",
           "unitId": "alm-u3",
-          "title": "Feste Wendungen & Stilistik",
-          "description": "'Zur Verfügung stehen', 'In Betracht ziehen' gibi C1/C2 kalıpları.",
-          "xpReward": 40,
-          "gemReward": 15,
+          "title": "Yan Cümleler (weil & obwohl)",
+          "description": "Fiili sona gönderen bağlaçlar ve bağlaç seçimi.",
+          "xpReward": 30,
+          "gemReward": 8,
           "type": "lesson",
-          "summaryNotes": [
-            "'In Betracht ziehen' = Göz önünde bulundurmak / Dikkate almak (berücksichtigen).",
-            "'Zur Verfügung stehen' = Kullanıma hazır olmak."
-          ],
           "questions": [
             {
-              "id": "alm-c1-q1",
+              "id": "alm-b1-1",
               "type": "multiple_choice",
-              "prompt": "'Wir müssen alle Möglichkeiten in Betracht ______.' Boşluğa hangi fiil gelir?",
-              "difficulty": "zor",
-              "explanation": "'in Betracht ziehen' sabit bir kalıp fiildir (Nomen-Verb-Verbindung).",
+              "prompt": "'Ich bleibe zu Hause, ___ es stark regnet.' (Çünkü şiddetli yağmur yağıyor)",
+              "difficulty": "orta",
+              "explanation": "Sebep bildiren ve fiili sona atan bağlaç 'weil'dır.",
               "options": [
                 {
-                  "id": "co1",
+                  "id": "alm-b1-1_o0",
+                  "text": "obwohl",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b1-1_o1",
+                  "text": "weil",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-b1-1_o2",
+                  "text": "aber",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b1-1_o3",
+                  "text": "sondern",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-b1-2",
+              "type": "multiple_choice",
+              "prompt": "'___ er müde war, ging er zur Arbeit.' (Yorgun olmasına rağmen işe gitti)",
+              "difficulty": "orta",
+              "explanation": "Zıtlık / '-e rağmen' anlamı veren bağlaç 'Obwohl'dur.",
+              "options": [
+                {
+                  "id": "alm-b1-2_o0",
+                  "text": "Weil",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b1-2_o1",
+                  "text": "Dass",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b1-2_o2",
+                  "text": "Obwohl",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-b1-2_o3",
+                  "text": "Wenn",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-b1-3",
+              "type": "multiple_choice",
+              "prompt": "'Ich hoffe, ___ du bald gesund wirst.' boşluğuna hangisi gelir?",
+              "difficulty": "orta",
+              "explanation": "Temenni ve aktarma cümlelerinde 'ki' anlamında 'dass' kullanılır.",
+              "options": [
+                {
+                  "id": "alm-b1-3_o0",
+                  "text": "dass",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-b1-3_o1",
+                  "text": "als",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b1-3_o2",
+                  "text": "obwohl",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b1-3_o3",
+                  "text": "denn",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alm-u4",
+      "number": 4,
+      "title": "B2: Konjunktiv II & Passiv (İleri Orta)",
+      "description": "Dilek-şart kipi, edilgen çatı ve iş dünyası Almancası",
+      "color": "#a16207",
+      "lessons": [
+        {
+          "id": "alm-u4-l1",
+          "unitId": "alm-u4",
+          "title": "Konjunktiv II & Vorgangspassiv",
+          "description": "wäre/hätte yapıları ve werden + Partizip II.",
+          "xpReward": 35,
+          "gemReward": 10,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "alm-b2-1",
+              "type": "multiple_choice",
+              "prompt": "'Wenn ich viel Geld ___, würde ich um die Welt reisen.' boşluğu hangisidir?",
+              "difficulty": "zor",
+              "explanation": "'haben' fiilinin Konjunktiv II çekimi 'hätte'dir.",
+              "options": [
+                {
+                  "id": "alm-b2-1_o0",
+                  "text": "habe",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b2-1_o1",
+                  "text": "hätte",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-b2-1_o2",
+                  "text": "hatte",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b2-1_o3",
+                  "text": "bin",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-b2-2",
+              "type": "multiple_choice",
+              "prompt": "'Der Brief ___ heute geschickt.' (Mektup bugün gönderiliyor - Edilgen)",
+              "difficulty": "zor",
+              "explanation": "Şimdiki zaman Passiv yapısı 'wird + Partizip II' ile kurulur.",
+              "options": [
+                {
+                  "id": "alm-b2-2_o0",
+                  "text": "hat",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b2-2_o1",
+                  "text": "ist",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b2-2_o2",
+                  "text": "wird",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-b2-2_o3",
+                  "text": "wurde",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-b2-3",
+              "type": "multiple_choice",
+              "prompt": "'An Ihrer Stelle ___ ich das Angebot annehmen.' (Sizin yerinizde olsam kabul ederdim)",
+              "difficulty": "orta",
+              "explanation": "Tavsiye verirken Konjunktiv II'de 'würde' kullanılır.",
+              "options": [
+                {
+                  "id": "alm-b2-3_o0",
+                  "text": "werde",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b2-3_o1",
+                  "text": "würde",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-b2-3_o2",
+                  "text": "will",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-b2-3_o3",
+                  "text": "soll",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alm-u5",
+      "number": 5,
+      "title": "C1 - C2: Akademik & Deyimsel Almanca",
+      "description": "Nomen-Verb-Verbindungen, akademik bağlaçlar ve C2 incelikleri",
+      "color": "#854d0e",
+      "lessons": [
+        {
+          "id": "alm-u5-l1",
+          "unitId": "alm-u5",
+          "title": "Nomen-Verb-Verbindungen & C2",
+          "description": "Üst düzey deyimsel fiil kalıpları.",
+          "xpReward": 45,
+          "gemReward": 12,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "alm-c1-1",
+              "type": "multiple_choice",
+              "prompt": "'Karar vermek' anlamındaki akademik kalıp 'eine Entscheidung ___' nasıl tamamlanır?",
+              "difficulty": "zor",
+              "explanation": "Almanca'da 'eine Entscheidung treffen' (karar vermek) sabit isim-fiil kalıbıdır.",
+              "options": [
+                {
+                  "id": "alm-c1-1_o0",
+                  "text": "machen",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-c1-1_o1",
+                  "text": "treffen",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-c1-1_o2",
+                  "text": "geben",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-c1-1_o3",
+                  "text": "nehmen",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-c1-2",
+              "type": "multiple_choice",
+              "prompt": "'Bir şeyi dikkate almak' anlamındaki 'in Betracht ___' kalıbı hangisidir?",
+              "difficulty": "zor",
+              "explanation": "'in Betracht ziehen' = göz önünde bulundurmak / dikkate almak.",
+              "options": [
+                {
+                  "id": "alm-c1-2_o0",
                   "text": "ziehen",
                   "isCorrect": true
                 },
                 {
-                  "id": "co2",
-                  "text": "nehmen",
-                  "isCorrect": false
-                },
-                {
-                  "id": "co3",
+                  "id": "alm-c1-2_o1",
                   "text": "bringen",
                   "isCorrect": false
                 },
                 {
-                  "id": "co4",
+                  "id": "alm-c1-2_o2",
                   "text": "stellen",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-c1-2_o3",
+                  "text": "legen",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "alm-c2-1",
+              "type": "multiple_choice",
+              "prompt": "'Nichtsdestotrotz' kelimesinin Türkçe tam karşılığı nedir?",
+              "difficulty": "zor",
+              "explanation": "'Nichtsdestotrotz' resmi metinlerde 'Buna rağmen / Yine de' anlamına gelir.",
+              "options": [
+                {
+                  "id": "alm-c2-1_o0",
+                  "text": "Bundan dolayı",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-c2-1_o1",
+                  "text": "Buna rağmen / Yine de",
+                  "isCorrect": true
+                },
+                {
+                  "id": "alm-c2-1_o2",
+                  "text": "Üstelik",
+                  "isCorrect": false
+                },
+                {
+                  "id": "alm-c2-1_o3",
+                  "text": "Özetle",
                   "isCorrect": false
                 }
               ]
@@ -6714,58 +7093,111 @@ export const COURSES: Course[] = [
 {
   "id": "dil_fra",
   "name": "Fransızca (A1 - C2)",
-  "subTitle": "DELF & DALF Hazırlık, Akıcı Telaffuz & Kültür",
+  "subTitle": "DELF & DALF Hazırlık • A1, A2, B1, B2, C1-C2",
   "icon": "🇫🇷",
-  "badge": "Diplomasi Dili",
+  "badge": "Avrupa Dili",
   "color": "#6366f1",
   "accentColor": "#4f46e5",
   "units": [
     {
       "id": "fra-u1",
       "number": 1,
-      "title": "A1: Bonjour & Premiers Pas",
-      "description": "Fransızca tanışma, être/avoir fiilleri ve temel diyaloglar",
+      "title": "A1: Bonjour & Premiers Pas (Temel)",
+      "description": "Selamlaşma, être/avoir fiilleri ve artikeller (le, la)",
       "color": "#6366f1",
       "lessons": [
         {
           "id": "fra-u1-l1",
           "unitId": "fra-u1",
-          "title": "Salutations & Présentation",
-          "description": "Bonjour, Enchanté, Je m'appelle ve temel selamlaşmalar.",
+          "title": "Temel Tanışma & Être / Avoir",
+          "description": "Kendini tanıtma ve temel fiil çekimleri.",
           "xpReward": 20,
           "gemReward": 5,
           "type": "lesson",
-          "summaryNotes": [
-            "'Enchanté(e)' = Tanıştığıma memnun oldum.",
-            "'Comment allez-vous ?' = Nasılsınız? (Resmi), 'Ça va ?' = Nasıl gidiyor? (Samimi).",
-            "Être (olmak): Je suis, Tu es, Il/Elle est."
-          ],
           "questions": [
             {
-              "id": "fra-q1",
+              "id": "fra-a1-1",
               "type": "multiple_choice",
-              "prompt": "'Comment vous appelez-vous ?' sorusuna doğru yanıt hangisidir?",
+              "prompt": "'Comment vous appelez-vous ?' sorusunun doğru cevabı hangisidir?",
               "difficulty": "kolay",
               "explanation": "'Je m'appelle...' = Benim adım...",
               "options": [
                 {
-                  "id": "fo1",
-                  "text": "Je m'appelle Lucas.",
+                  "id": "fra-a1-1_o0",
+                  "text": "Je m'appelle Can.",
                   "isCorrect": true
                 },
                 {
-                  "id": "fo2",
-                  "text": "J'ai vingt ans.",
+                  "id": "fra-a1-1_o1",
+                  "text": "J’ai vingt ans.",
                   "isCorrect": false
                 },
                 {
-                  "id": "fo3",
-                  "text": "Je suis français.",
+                  "id": "fra-a1-1_o2",
+                  "text": "Merci beaucoup.",
                   "isCorrect": false
                 },
                 {
-                  "id": "fo4",
-                  "text": "Très bien, merci.",
+                  "id": "fra-a1-1_o3",
+                  "text": "À bientôt.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-a1-2",
+              "type": "multiple_choice",
+              "prompt": "'Benim bir kitabım var' demek için 'avoir' fiili nasıl kullanılır?",
+              "difficulty": "kolay",
+              "explanation": "'J'ai un livre' = Bir kitabım var.",
+              "options": [
+                {
+                  "id": "fra-a1-2_o0",
+                  "text": "Je suis un livre",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-a1-2_o1",
+                  "text": "J'ai un livre",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-a1-2_o2",
+                  "text": "Je vais un livre",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-a1-2_o3",
+                  "text": "Je fais un livre",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-a1-3",
+              "type": "multiple_choice",
+              "prompt": "Fransızca'da 'Teşekkür ederim' ne demektir?",
+              "difficulty": "kolay",
+              "explanation": "'Merci' veya 'Merci beaucoup' teşekkür etmek için kullanılır.",
+              "options": [
+                {
+                  "id": "fra-a1-3_o0",
+                  "text": "Pardon",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-a1-3_o1",
+                  "text": "Bonjour",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-a1-3_o2",
+                  "text": "Merci",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-a1-3_o3",
+                  "text": "Au revoir",
                   "isCorrect": false
                 }
               ]
@@ -6777,48 +7209,102 @@ export const COURSES: Course[] = [
     {
       "id": "fra-u2",
       "number": 2,
-      "title": "B1 - B2: Le Subjonctif & L'Argumentation",
-      "description": "Dilek kipi, tartışma teknikleri ve bağlaçlar",
-      "color": "#4f46e5",
+      "title": "A2: Passé Composé & Vie Quotidienne",
+      "description": "Geçmiş zaman, günlük işler ve yön sorma",
+      "color": "#6366f1",
       "lessons": [
         {
           "id": "fra-u2-l1",
           "unitId": "fra-u2",
-          "title": "Le Subjonctif Présent",
-          "description": "İstek, şüphe ve zorunluluk bildiren kipler.",
-          "xpReward": 30,
-          "gemReward": 8,
+          "title": "Passé Composé (Geçmiş Zaman)",
+          "description": "avoir ve être ile geçmiş zaman kurulumu.",
+          "xpReward": 25,
+          "gemReward": 6,
           "type": "lesson",
-          "summaryNotes": [
-            "'Il faut que tu fasses tes devoirs.' = Ödevlerini yapman gerekir.",
-            "'Bien que' bağlacı her zaman subjonctif gerektirir."
-          ],
           "questions": [
             {
-              "id": "fra-b1-q1",
+              "id": "fra-a2-1",
               "type": "multiple_choice",
-              "prompt": "'Il est important que vous ______ à l'heure.' (être fiili)",
+              "prompt": "'Hier, je ___ allé au cinéma.' (Dün sinemaya gittim)",
               "difficulty": "orta",
-              "explanation": "Subjonctif 'vous' çekimi: soyez.",
+              "explanation": "'aller' (gitmek) fiili Passé Composé'de 'être' (suis) ile kurulur.",
               "options": [
                 {
-                  "id": "fbo1",
-                  "text": "soyez",
+                  "id": "fra-a2-1_o0",
+                  "text": "ai",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-a2-1_o1",
+                  "text": "suis",
                   "isCorrect": true
                 },
                 {
-                  "id": "fbo2",
-                  "text": "êtes",
+                  "id": "fra-a2-1_o2",
+                  "text": "vais",
                   "isCorrect": false
                 },
                 {
-                  "id": "fbo3",
-                  "text": "serez",
+                  "id": "fra-a2-1_o3",
+                  "text": "fais",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-a2-2",
+              "type": "multiple_choice",
+              "prompt": "'Où est la gare, s'il vous plaît ?' ne demektir?",
+              "difficulty": "kolay",
+              "explanation": "'Où est la gare ?' = Tren garı nerede?",
+              "options": [
+                {
+                  "id": "fra-a2-2_o0",
+                  "text": "Saat kaç?",
                   "isCorrect": false
                 },
                 {
-                  "id": "fbo4",
-                  "text": "étiez",
+                  "id": "fra-a2-2_o1",
+                  "text": "Tren garı nerede?",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-a2-2_o2",
+                  "text": "Bilet ne kadar?",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-a2-2_o3",
+                  "text": "Ne zaman gidiyoruz?",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-a2-3",
+              "type": "multiple_choice",
+              "prompt": "'Manger' fiilinin Passé Composé ortacı (participe passé) hangisidir?",
+              "difficulty": "orta",
+              "explanation": "-er ile biten düzenli fiillerin ortacı '-é' (mangé) olur.",
+              "options": [
+                {
+                  "id": "fra-a2-3_o0",
+                  "text": "mangé",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-a2-3_o1",
+                  "text": "manger",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-a2-3_o2",
+                  "text": "mangeais",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-a2-3_o3",
+                  "text": "mange",
                   "isCorrect": false
                 }
               ]
@@ -6830,49 +7316,316 @@ export const COURSES: Course[] = [
     {
       "id": "fra-u3",
       "number": 3,
-      "title": "C1 - C2: DALF & Style Soutenu (PRO)",
-      "description": "Edebi anlatım, ileri retorik ve atasözleri",
-      "color": "#3730a3",
-      "isPremiumOnly": true,
+      "title": "B1: Imparfait & Futur Simple (Orta)",
+      "description": "Hikaye geçmiş zamanı, gelecek zaman ve zamirler",
+      "color": "#4f46e5",
       "lessons": [
         {
           "id": "fra-u3-l1",
           "unitId": "fra-u3",
-          "title": "Le Passé Simple & Subjonctif Imparfait",
-          "description": "Edebi metinlerde kullanılan yüksek seviye zamanlar.",
-          "xpReward": 40,
-          "gemReward": 15,
+          "title": "Gelecek Zaman & Bağlaçlar",
+          "description": "Futur simple ve sebep-sonuç bağlaçları.",
+          "xpReward": 30,
+          "gemReward": 8,
           "type": "lesson",
-          "summaryNotes": [
-            "Fût-ce = öyle olsa bile (yüksek edebi stil).",
-            "'Avoir le cœur sur la main' = Çok cömert olmak."
-          ],
           "questions": [
             {
-              "id": "fra-c1-q1",
+              "id": "fra-b1-1",
               "type": "multiple_choice",
-              "prompt": "'Avoir le cœur sur la main' deyimi ne anlama gelir?",
-              "difficulty": "zor",
-              "explanation": "Fransızcada 'kalbi avucunda olmak', son derece cömert ve yardımsever insanları tanımlar.",
+              "prompt": "'Demain, nous ___ à Paris.' (Yarın Paris'e gideceğiz)",
+              "difficulty": "orta",
+              "explanation": "'aller' fiilinin Futur Simple 'nous' çekimi 'irons'dur.",
               "options": [
                 {
-                  "id": "fco1",
-                  "text": "Çok cömert ve iyiliksever olmak",
+                  "id": "fra-b1-1_o0",
+                  "text": "allons",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b1-1_o1",
+                  "text": "irons",
                   "isCorrect": true
                 },
                 {
-                  "id": "fco2",
-                  "text": "Çok korkak olmak",
+                  "id": "fra-b1-1_o2",
+                  "text": "sommes allés",
                   "isCorrect": false
                 },
                 {
-                  "id": "fco3",
-                  "text": "Kalp hastası olmak",
+                  "id": "fra-b1-1_o3",
+                  "text": "allions",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-b1-2",
+              "type": "multiple_choice",
+              "prompt": "'Je suis content ___ tu es venu.' (Geldiğin için mutluyum)",
+              "difficulty": "orta",
+              "explanation": "'parce que' = çünkü / -dığı için.",
+              "options": [
+                {
+                  "id": "fra-b1-2_o0",
+                  "text": "mais",
                   "isCorrect": false
                 },
                 {
-                  "id": "fco4",
-                  "text": "Aceleci davranmak",
+                  "id": "fra-b1-2_o1",
+                  "text": "parce que",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-b1-2_o2",
+                  "text": "donc",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b1-2_o3",
+                  "text": "ou",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-b1-3",
+              "type": "multiple_choice",
+              "prompt": "'Bien que' bağlacından sonra hangi kip gelir?",
+              "difficulty": "orta",
+              "explanation": "Zıtlık bildiren 'bien que' daima Subjonctif kipini gerektirir.",
+              "options": [
+                {
+                  "id": "fra-b1-3_o0",
+                  "text": "Indicatif",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b1-3_o1",
+                  "text": "Subjonctif",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-b1-3_o2",
+                  "text": "Futur",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b1-3_o3",
+                  "text": "Impératif",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fra-u4",
+      "number": 4,
+      "title": "B2: Le Subjonctif & Argumentation",
+      "description": "İstek-dilek kipi, tartışma ve koşullu cümleler",
+      "color": "#4338ca",
+      "lessons": [
+        {
+          "id": "fra-u4-l1",
+          "unitId": "fra-u4",
+          "title": "Subjonctif Présent",
+          "description": "Il faut que / Je veux que yapıları.",
+          "xpReward": 35,
+          "gemReward": 10,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "fra-b2-1",
+              "type": "multiple_choice",
+              "prompt": "'Il faut que tu ___ tes devoirs.' (Ödevlerini yapman gerek)",
+              "difficulty": "zor",
+              "explanation": "'faire' fiilinin Subjonctif Présent 'tu' çekimi 'fasses'dır.",
+              "options": [
+                {
+                  "id": "fra-b2-1_o0",
+                  "text": "fais",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b2-1_o1",
+                  "text": "feras",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b2-1_o2",
+                  "text": "fasses",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-b2-1_o3",
+                  "text": "faisais",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-b2-2",
+              "type": "multiple_choice",
+              "prompt": "'Si j'avais le temps, je ___ un livre.' (Vaktim olsaydı kitap okurdum)",
+              "difficulty": "orta",
+              "explanation": "Si + Imparfait sonrası Conditionnel Présent ('lirais') kullanılır.",
+              "options": [
+                {
+                  "id": "fra-b2-2_o0",
+                  "text": "lis",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b2-2_o1",
+                  "text": "lirai",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b2-2_o2",
+                  "text": "lirais",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-b2-2_o3",
+                  "text": "lu",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-b2-3",
+              "type": "multiple_choice",
+              "prompt": "'Néanmoins' bağlacı hangi anlamdadır?",
+              "difficulty": "orta",
+              "explanation": "'Néanmoins' = Buna rağmen / Yine de.",
+              "options": [
+                {
+                  "id": "fra-b2-3_o0",
+                  "text": "Böylece",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b2-3_o1",
+                  "text": "Buna rağmen",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-b2-3_o2",
+                  "text": "Örneğin",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-b2-3_o3",
+                  "text": "Üstelik",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fra-u5",
+      "number": 5,
+      "title": "C1 - C2: DALF & Style Soutenu",
+      "description": "Edebi Fransızca, resmi bağlaçlar ve üst düzey deyimler",
+      "color": "#312e81",
+      "lessons": [
+        {
+          "id": "fra-u5-l1",
+          "unitId": "fra-u5",
+          "title": "DALF C1-C2 İleri Yapılar",
+          "description": "Akademik üslup ve incelikli bağlaçlar.",
+          "xpReward": 45,
+          "gemReward": 12,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "fra-c1-1",
+              "type": "multiple_choice",
+              "prompt": "'Quoiqu'il en soit' ifadesi ne anlama gelir?",
+              "difficulty": "zor",
+              "explanation": "'Quoiqu'il en soit' resmi dilde 'Her neyse / Durum ne olursa olsun' demektir.",
+              "options": [
+                {
+                  "id": "fra-c1-1_o0",
+                  "text": "Özetlemek gerekirse",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-c1-1_o1",
+                  "text": "Her ne olursa olsun",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-c1-1_o2",
+                  "text": "Aksine",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-c1-1_o3",
+                  "text": "Bundan dolayı",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-c1-2",
+              "type": "multiple_choice",
+              "prompt": "'Être sur son trente-et-un' deyimi ne anlatır?",
+              "difficulty": "zor",
+              "explanation": "Bu deyim 'en şık kıyafetlerini giymek, çok özenli giyinmek' anlamına gelir.",
+              "options": [
+                {
+                  "id": "fra-c1-2_o0",
+                  "text": "Çok geç kalmak",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-c1-2_o1",
+                  "text": "Çok şık giyinmek",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-c1-2_o2",
+                  "text": "Çok sinirlenmek",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-c1-2_o3",
+                  "text": "Unutmak",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "fra-c2-1",
+              "type": "multiple_choice",
+              "prompt": "'Avoir maille à partir avec quelqu'un' ne demektir?",
+              "difficulty": "zor",
+              "explanation": "'Biriyle anlaşmazlığa düşmek / kozunu paylaşacak işi olmak' demektir.",
+              "options": [
+                {
+                  "id": "fra-c2-1_o0",
+                  "text": "Biriyle anlaşmazlık yaşamak",
+                  "isCorrect": true
+                },
+                {
+                  "id": "fra-c2-1_o1",
+                  "text": "Birine hediye almak",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-c2-1_o2",
+                  "text": "Yolculuğa çıkmak",
+                  "isCorrect": false
+                },
+                {
+                  "id": "fra-c2-1_o3",
+                  "text": "Aynı fikirde olmak",
                   "isCorrect": false
                 }
               ]
@@ -6886,58 +7639,111 @@ export const COURSES: Course[] = [
 {
   "id": "dil_isp",
   "name": "İspanyolca (A1 - C2)",
-  "subTitle": "DELE Hazırlık, Latin Amerika & İspanya Kültürü",
+  "subTitle": "DELE Hazırlık • A1, A2, B1, B2, C1-C2",
   "icon": "🇪🇸",
-  "badge": "Popüler Dil",
-  "color": "#ea580c",
-  "accentColor": "#c2410c",
+  "badge": "Avrupa Dili",
+  "color": "#f97316",
+  "accentColor": "#ea580c",
   "units": [
     {
       "id": "isp-u1",
       "number": 1,
-      "title": "A1: ¡Hola! & Primeros Pasos",
-      "description": "İspanyolca selamlaşma, Ser ve Estar farkı, günlük kelimeler",
-      "color": "#ea580c",
+      "title": "A1: ¡Hola! & Ser / Estar (Temel)",
+      "description": "Tanışma, temel kelimeler ve ser vs estar farkı",
+      "color": "#f97316",
       "lessons": [
         {
           "id": "isp-u1-l1",
           "unitId": "isp-u1",
-          "title": "Saludos & Presentaciones",
-          "description": "¡Hola! ¿Cómo estás?, Mucho gusto kalıpları.",
+          "title": "¡Hola! ¿Cómo estás?",
+          "description": "Selamlaşma ve ser/estar kullanımı.",
           "xpReward": 20,
           "gemReward": 5,
           "type": "lesson",
-          "summaryNotes": [
-            "'Mucho gusto' = Tanıştığıma çok memnun oldum.",
-            "'Ser' kalıcı özellikleri (kimlik, milliyet), 'Estar' geçici durumları (ruh hali, konum) ifade eder.",
-            "¿De dónde eres? = Nerelisin? (Soy de Turquía)."
-          ],
           "questions": [
             {
-              "id": "isp-q1",
+              "id": "isp-a1-1",
               "type": "multiple_choice",
-              "prompt": "'¿Cómo estás?' sorusuna en doğal yanıt hangisidir?",
+              "prompt": "'Çok teşekkür ederim' İspanyolca nasıl söylenir?",
               "difficulty": "kolay",
-              "explanation": "'Muy bien, gracias. ¿Y tú?' = Çok iyiyim teşekkürler. Ya sen?",
+              "explanation": "'Muchas gracias' = Çok teşekkür ederim.",
               "options": [
                 {
-                  "id": "io1",
-                  "text": "Muy bien, gracias. ¿Y tú?",
+                  "id": "isp-a1-1_o0",
+                  "text": "Buenos días",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-a1-1_o1",
+                  "text": "Muchas gracias",
                   "isCorrect": true
                 },
                 {
-                  "id": "io2",
-                  "text": "Me llamo Carlos.",
+                  "id": "isp-a1-1_o2",
+                  "text": "Lo siento",
                   "isCorrect": false
                 },
                 {
-                  "id": "io3",
-                  "text": "Tengo veinte años.",
+                  "id": "isp-a1-1_o3",
+                  "text": "Hasta luego",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-a1-2",
+              "type": "multiple_choice",
+              "prompt": "'Ben öğrenciyim' (kalıcı kimlik) derken hangisi kullanılır?",
+              "difficulty": "kolay",
+              "explanation": "Meslek ve kalıcı kimliklerde 'ser' (Soy estudiante) kullanılır.",
+              "options": [
+                {
+                  "id": "isp-a1-2_o0",
+                  "text": "Estoy estudiante",
                   "isCorrect": false
                 },
                 {
-                  "id": "io4",
-                  "text": "Adiós.",
+                  "id": "isp-a1-2_o1",
+                  "text": "Soy estudiante",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-a1-2_o2",
+                  "text": "Tengo estudiante",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-a1-2_o3",
+                  "text": "Voy estudiante",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-a1-3",
+              "type": "multiple_choice",
+              "prompt": "'Estoy en Madrid' cümlesinde neden 'estar' kullanılmıştır?",
+              "difficulty": "kolay",
+              "explanation": "Konum / yer belirtirken İspanyolca'da daima 'estar' kullanılır.",
+              "options": [
+                {
+                  "id": "isp-a1-3_o0",
+                  "text": "Meslek olduğu için",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-a1-3_o1",
+                  "text": "Konum/yer bildirdiği için",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-a1-3_o2",
+                  "text": "Saat olduğu için",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-a1-3_o3",
+                  "text": "İsim olduğu için",
                   "isCorrect": false
                 }
               ]
@@ -6949,48 +7755,102 @@ export const COURSES: Course[] = [
     {
       "id": "isp-u2",
       "number": 2,
-      "title": "B1 - B2: Subjuntivo & Cláusulas con Si",
-      "description": "Dilek kipi, varsayımlar ve akıcı sohbet",
-      "color": "#c2410c",
+      "title": "A2: Pretérito Indefinido (Günlük)",
+      "description": "Geçmiş zaman, seyahat ve restoran diyalogları",
+      "color": "#f97316",
       "lessons": [
         {
           "id": "isp-u2-l1",
           "unitId": "isp-u2",
-          "title": "Subjuntivo Presente",
-          "description": "Duygular, istekler ve belirsizlikler (Ojalá, Quiero que...).",
-          "xpReward": 30,
-          "gemReward": 8,
+          "title": "Geçmiş Zaman & Seyahat",
+          "description": "Dün ne yaptın? ve sipariş verme.",
+          "xpReward": 25,
+          "gemReward": 6,
           "type": "lesson",
-          "summaryNotes": [
-            "'Espero que tengas un buen día.' = Umarım güzel bir gün geçirirsin.",
-            "'Ojalá' = İnşallah / Keşke (Subjuntivo ile kullanılır)."
-          ],
           "questions": [
             {
-              "id": "isp-b1-q1",
+              "id": "isp-a2-1",
               "type": "multiple_choice",
-              "prompt": "'Quiero que tú ______ a mi fiesta.' (venir fiili)",
+              "prompt": "'Ayer ___ español durante dos horas.' (Dün iki saat İspanyolca çalıştım)",
               "difficulty": "orta",
-              "explanation": "'querer que' yapısından sonra subjuntivo 'vengas' gelir.",
+              "explanation": "'estudiar' fiilinin Pretérito Indefinido 'yo' çekimi 'estudié'dir.",
               "options": [
                 {
-                  "id": "ibo1",
-                  "text": "vengas",
+                  "id": "isp-a2-1_o0",
+                  "text": "estudio",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-a2-1_o1",
+                  "text": "estudié",
                   "isCorrect": true
                 },
                 {
-                  "id": "ibo2",
-                  "text": "vienes",
+                  "id": "isp-a2-1_o2",
+                  "text": "estudiaba",
                   "isCorrect": false
                 },
                 {
-                  "id": "ibo3",
-                  "text": "vendrás",
+                  "id": "isp-a2-1_o3",
+                  "text": "estudiaré",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-a2-2",
+              "type": "multiple_choice",
+              "prompt": "Restoranda 'Hesabı alabilir miyim lütfen?' nasıl denir?",
+              "difficulty": "kolay",
+              "explanation": "'La cuenta, por favor.' = Hesap lütfen.",
+              "options": [
+                {
+                  "id": "isp-a2-2_o0",
+                  "text": "La carta, por favor.",
                   "isCorrect": false
                 },
                 {
-                  "id": "ibo4",
-                  "text": "veniste",
+                  "id": "isp-a2-2_o1",
+                  "text": "La cuenta, por favor.",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-a2-2_o2",
+                  "text": "El agua, por favor.",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-a2-2_o3",
+                  "text": "La mesa, por favor.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-a2-3",
+              "type": "multiple_choice",
+              "prompt": "'Ir' (gitmek) fiilinin Indefinido 'yo' çekimi nedir?",
+              "difficulty": "orta",
+              "explanation": "'Ir' fiili Indefinido'da düzensizdir ve 'fui' olur.",
+              "options": [
+                {
+                  "id": "isp-a2-3_o0",
+                  "text": "iba",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-a2-3_o1",
+                  "text": "voy",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-a2-3_o2",
+                  "text": "fui",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-a2-3_o3",
+                  "text": "iré",
                   "isCorrect": false
                 }
               ]
@@ -7002,49 +7862,316 @@ export const COURSES: Course[] = [
     {
       "id": "isp-u3",
       "number": 3,
-      "title": "C1 - C2: Maestría & Refranes (PRO)",
-      "description": "Deyimsel ustalık, edebiyat ve anadil seviyesi nüanslar",
-      "color": "#9a3412",
-      "isPremiumOnly": true,
+      "title": "B1: Por vs Para & Imperfecto (Orta)",
+      "description": "por/para ayrımı, alışkanlık geçmişi ve gelecek zaman",
+      "color": "#ea580c",
       "lessons": [
         {
           "id": "isp-u3-l1",
           "unitId": "isp-u3",
-          "title": "Refranes & Giros Lingüísticos",
-          "description": "İleri İspanyolca atasözleri ve edebi ifadeler.",
-          "xpReward": 40,
-          "gemReward": 15,
+          "title": "Por vs Para Kullanımı",
+          "description": "Sebep (por) ve amaç/hedef (para) ayrımı.",
+          "xpReward": 30,
+          "gemReward": 8,
           "type": "lesson",
-          "summaryNotes": [
-            "'Más vale pájaro en mano que ciento volando' = Eldeki bir kuş daldaki yüz kuştan iyidir.",
-            "'Estar en las nubes' = Dalgın olmak / Hayal aleminde olmak."
-          ],
           "questions": [
             {
-              "id": "isp-c1-q1",
+              "id": "isp-b1-1",
               "type": "multiple_choice",
-              "prompt": "'Estar en las nubes' deyimi hangi anlamda kullanılır?",
-              "difficulty": "zor",
-              "explanation": "İspanyolcada bulutlarda olmak dalgın, aklı başka yerde olan kişileri tanımlar.",
+              "prompt": "'Este regalo es ___ ti.' (Bu hediye senin için - alıcı)",
+              "difficulty": "orta",
+              "explanation": "Alıcı veya hedef bildirirken 'para' kullanılır.",
               "options": [
                 {
-                  "id": "ico1",
-                  "text": "Dalgın veya hayallere dalmış olmak",
+                  "id": "isp-b1-1_o0",
+                  "text": "por",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b1-1_o1",
+                  "text": "para",
                   "isCorrect": true
                 },
                 {
-                  "id": "ico2",
-                  "text": "Çok zengin olmak",
+                  "id": "isp-b1-1_o2",
+                  "text": "de",
                   "isCorrect": false
                 },
                 {
-                  "id": "ico3",
-                  "text": "Uçak yolculuğu yapmak",
+                  "id": "isp-b1-1_o3",
+                  "text": "con",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-b1-2",
+              "type": "multiple_choice",
+              "prompt": "'Gracias ___ tu ayuda.' (Yardımın için teşekkürler - sebep)",
+              "difficulty": "orta",
+              "explanation": "Sebep/karşılık bildirirken 'por' (Gracias por...) kullanılır.",
+              "options": [
+                {
+                  "id": "isp-b1-2_o0",
+                  "text": "para",
                   "isCorrect": false
                 },
                 {
-                  "id": "ico4",
-                  "text": "Çok sinirli olmak",
+                  "id": "isp-b1-2_o1",
+                  "text": "por",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-b1-2_o2",
+                  "text": "a",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b1-2_o3",
+                  "text": "en",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-b1-3",
+              "type": "multiple_choice",
+              "prompt": "'Cuando era niño, ___ fútbol todos los días.' (Çocukken her gün oynardım)",
+              "difficulty": "orta",
+              "explanation": "Geçmişteki alışkanlıklarda Imperfecto ('jugaba') kullanılır.",
+              "options": [
+                {
+                  "id": "isp-b1-3_o0",
+                  "text": "jugué",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b1-3_o1",
+                  "text": "jugaba",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-b1-3_o2",
+                  "text": "juego",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b1-3_o3",
+                  "text": "jugaré",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "isp-u4",
+      "number": 4,
+      "title": "B2: Subjuntivo & Cláusulas con Si",
+      "description": "İstek kipi (Subjuntivo) ve varsayımsal koşul cümleleri",
+      "color": "#c2410c",
+      "lessons": [
+        {
+          "id": "isp-u4-l1",
+          "unitId": "isp-u4",
+          "title": "Subjuntivo & Si Cümleleri",
+          "description": "Ojalá que ve Si tuviera yapıları.",
+          "xpReward": 35,
+          "gemReward": 10,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "isp-b2-1",
+              "type": "multiple_choice",
+              "prompt": "'Ojalá que ___ buen tiempo mañana.' (Umarım yarın hava güzel olur)",
+              "difficulty": "zor",
+              "explanation": "'Ojalá que' sonrası Subjuntivo ('haga') kullanılır.",
+              "options": [
+                {
+                  "id": "isp-b2-1_o0",
+                  "text": "hace",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b2-1_o1",
+                  "text": "hará",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b2-1_o2",
+                  "text": "haga",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-b2-1_o3",
+                  "text": "hizo",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-b2-2",
+              "type": "multiple_choice",
+              "prompt": "'Si ___ más tiempo, aprendería otro idioma.' (Daha çok vaktim olsaydı...)",
+              "difficulty": "zor",
+              "explanation": "Gerçek dışı şimdiki koşulda Imperfecto de Subjuntivo ('tuviera') gelir.",
+              "options": [
+                {
+                  "id": "isp-b2-2_o0",
+                  "text": "tengo",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b2-2_o1",
+                  "text": "tendré",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b2-2_o2",
+                  "text": "tuviera",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-b2-2_o3",
+                  "text": "tuve",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-b2-3",
+              "type": "multiple_choice",
+              "prompt": "'No creo que él ___ la verdad.' (Doğruyu söylediğini sanmıyorum)",
+              "difficulty": "orta",
+              "explanation": "Olumsuz inanç ('No creo que') Subjuntivo ('diga') ister.",
+              "options": [
+                {
+                  "id": "isp-b2-3_o0",
+                  "text": "dice",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b2-3_o1",
+                  "text": "diga",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-b2-3_o2",
+                  "text": "dirá",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-b2-3_o3",
+                  "text": "dijo",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "isp-u5",
+      "number": 5,
+      "title": "C1 - C2: Maestría & Refranes (Ustalık)",
+      "description": "İleri deyimler, atasözleri ve DELE C1-C2 kalıpları",
+      "color": "#9a3412",
+      "lessons": [
+        {
+          "id": "isp-u5-l1",
+          "unitId": "isp-u5",
+          "title": "DELE C1-C2 Deyim ve Atasözleri",
+          "description": "Doğal ana dil seviyesinde ifadeler.",
+          "xpReward": 45,
+          "gemReward": 12,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "isp-c1-1",
+              "type": "multiple_choice",
+              "prompt": "'No hay mal que por bien no venga' atasözünün karşılığı nedir?",
+              "difficulty": "zor",
+              "explanation": "Türkçe'deki 'Her şerde bir hayır vardır' sözünün tam karşılığıdır.",
+              "options": [
+                {
+                  "id": "isp-c1-1_o0",
+                  "text": "Vakit nakittir",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-c1-1_o1",
+                  "text": "Her şerde bir hayır vardır",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-c1-1_o2",
+                  "text": "Damlaya damlaya göl olur",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-c1-1_o3",
+                  "text": "Sabreden derviş muradına erer",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-c1-2",
+              "type": "multiple_choice",
+              "prompt": "'Dar en el clavo' deyimi ne anlama gelir?",
+              "difficulty": "zor",
+              "explanation": "'Tam isabet ettirmek / meselenin özüne dokunmak' anlamındadır.",
+              "options": [
+                {
+                  "id": "isp-c1-2_o0",
+                  "text": "Tam isabet ettirmek",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-c1-2_o1",
+                  "text": "Hata yapmak",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-c1-2_o2",
+                  "text": "Pes etmek",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-c1-2_o3",
+                  "text": "Zaman kaybetmek",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "isp-c2-1",
+              "type": "multiple_choice",
+              "prompt": "'A pesar de que' hangi durumda Indicatif, hangi durumda Subjuntivo alır?",
+              "difficulty": "zor",
+              "explanation": "Bilinen kesin bir gerçekse Indicatif; varsayım veya gelecekse Subjuntivo kullanılır.",
+              "options": [
+                {
+                  "id": "isp-c2-1_o0",
+                  "text": "Her zaman Indicatif",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-c2-1_o1",
+                  "text": "Kesin gerçekse Indicatif, varsayımsa Subjuntivo",
+                  "isCorrect": true
+                },
+                {
+                  "id": "isp-c2-1_o2",
+                  "text": "Sadece geçmişte",
+                  "isCorrect": false
+                },
+                {
+                  "id": "isp-c2-1_o3",
+                  "text": "Hiçbir zaman Subjuntivo almaz",
                   "isCorrect": false
                 }
               ]
@@ -7058,7 +8185,7 @@ export const COURSES: Course[] = [
 {
   "id": "dil_bos",
   "name": "Boşnakça (A1 - C2)",
-  "subTitle": "Balkan Dilleri, Günlük Konuşma & Gramer",
+  "subTitle": "Balkanlar & Saraybosna • A1, A2, B1, B2, C1-C2",
   "icon": "🇧🇦",
   "badge": "Balkan Dili",
   "color": "#2563eb",
@@ -7067,49 +8194,102 @@ export const COURSES: Course[] = [
     {
       "id": "bos-u1",
       "number": 1,
-      "title": "A1: Dobar Dan & Upoznavanje",
-      "description": "Boşnakça selamlaşma, kendini tanıtma ve temel kalıplar",
+      "title": "A1: Dobar Dan & Upoznavanje (Temel)",
+      "description": "Günlük selamlaşma, sayılar ve temel sorular",
       "color": "#2563eb",
       "lessons": [
         {
           "id": "bos-u1-l1",
           "unitId": "bos-u1",
-          "title": "Pozdravi & Osnovne Rečenice",
-          "description": "Dobar dan, Kako ste, Hvala lijepa kalıpları.",
+          "title": "Dobar Dan! Kako ste?",
+          "description": "Selamlaşma ve tanışma kalıpları.",
           "xpReward": 20,
           "gemReward": 5,
           "type": "lesson",
-          "summaryNotes": [
-            "'Dobar dan' = İyi günler, 'Dobro jutro' = Günaydın.",
-            "'Kako ste?' = Nasılsınız? (Resmi), 'Kako si?' = Nasılsın? (Samimi).",
-            "'Drago mi je' = Memnun oldum."
-          ],
           "questions": [
             {
-              "id": "bos-q1",
+              "id": "bos-a1-1",
               "type": "multiple_choice",
-              "prompt": "'Kako ste?' sorusuna en yaygın ve nazik yanıt hangisidir?",
+              "prompt": "Boşnakça'da 'İyi günler, nasılsınız?' nasıl söylenir?",
               "difficulty": "kolay",
-              "explanation": "'Dobro sam, hvala. A vi?' = İyiyim, teşekkürler. Ya siz?",
+              "explanation": "'Dobar dan, kako ste?' resmi selamlaşma kalıbıdır.",
               "options": [
                 {
-                  "id": "bo1",
-                  "text": "Dobro sam, hvala. A vi?",
+                  "id": "bos-a1-1_o0",
+                  "text": "Dobar dan, kako ste?",
                   "isCorrect": true
                 },
                 {
-                  "id": "bo2",
-                  "text": "Zovem se Mirza.",
+                  "id": "bos-a1-1_o1",
+                  "text": "Laku noć!",
                   "isCorrect": false
                 },
                 {
-                  "id": "bo3",
-                  "text": "Doviđenja!",
+                  "id": "bos-a1-1_o2",
+                  "text": "Hvala puno.",
                   "isCorrect": false
                 },
                 {
-                  "id": "bo4",
-                  "text": "Nema na čemu.",
+                  "id": "bos-a1-1_o3",
+                  "text": "Vidimo se sutra.",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-a1-2",
+              "type": "multiple_choice",
+              "prompt": "'Hvala lijepa' ifadesi ne anlama gelir?",
+              "difficulty": "kolay",
+              "explanation": "'Hvala lijepa' = Çok teşekkür ederim.",
+              "options": [
+                {
+                  "id": "bos-a1-2_o0",
+                  "text": "Hoş geldiniz",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-a1-2_o1",
+                  "text": "Çok teşekkür ederim",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-a1-2_o2",
+                  "text": "İyi akşamlar",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-a1-2_o3",
+                  "text": "Görüşürüz",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-a1-3",
+              "type": "multiple_choice",
+              "prompt": "'Zovem se...' kalıbı ne için kullanılır?",
+              "difficulty": "kolay",
+              "explanation": "'Zovem se...' = Benim adım...",
+              "options": [
+                {
+                  "id": "bos-a1-3_o0",
+                  "text": "Yaş söylemek için",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-a1-3_o1",
+                  "text": "Adını söylemek için",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-a1-3_o2",
+                  "text": "Adres sormak için",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-a1-3_o3",
+                  "text": "Saat sormak için",
                   "isCorrect": false
                 }
               ]
@@ -7121,48 +8301,102 @@ export const COURSES: Course[] = [
     {
       "id": "bos-u2",
       "number": 2,
-      "title": "B1 - B2: Padeži & Složene Rečenice",
-      "description": "Boşnakça 7 ismin hali (padeži) ve akıcı konuşma",
-      "color": "#1d4ed8",
+      "title": "A2: Svakodnevni Život (Günlük Yaşam)",
+      "description": "Alışveriş, yemek siparişi ve şimdiki zaman",
+      "color": "#2563eb",
       "lessons": [
         {
           "id": "bos-u2-l1",
           "unitId": "bos-u2",
-          "title": "7 Padeža (İsmin Halleri)",
-          "description": "Nominativ, Genitiv, Dativ, Akuzativ, Vokativ, Instrumental, Lokativ.",
-          "xpReward": 30,
-          "gemReward": 8,
+          "title": "Saraybosna’da Günlük Pratik",
+          "description": "Kahve, yemek siparişi ve fiyat sorma.",
+          "xpReward": 25,
+          "gemReward": 6,
           "type": "lesson",
-          "summaryNotes": [
-            "Vokativ = Seslenme halidir: Prijatelj -> Prijatelju! (Ey dostum / Arkadaşım!).",
-            "Lokativ yer bildirmede 'u' veya 'na' edatlarıyla kullanılır: u Sarajevu."
-          ],
           "questions": [
             {
-              "id": "bos-b1-q1",
+              "id": "bos-a2-1",
               "type": "multiple_choice",
-              "prompt": "'Sarajevo' kelimesi 'Sarajevo\\'da yaşıyorum' derken Lokativ halinde nasıl çekimlenir?",
-              "difficulty": "orta",
-              "explanation": "Boşnakçada Lokativ halinde 'Živim u Sarajevu' denir.",
+              "prompt": "'Koliko košta ovo?' sorusu ne demektir?",
+              "difficulty": "kolay",
+              "explanation": "'Koliko košta ovo?' = Bu ne kadar?",
               "options": [
                 {
-                  "id": "bbo1",
-                  "text": "u Sarajevu",
+                  "id": "bos-a2-1_o0",
+                  "text": "Neredesiniz?",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-a2-1_o1",
+                  "text": "Bu ne kadar?",
                   "isCorrect": true
                 },
                 {
-                  "id": "bbo2",
-                  "text": "u Sarajevo",
+                  "id": "bos-a2-1_o2",
+                  "text": "Ne içersiniz?",
                   "isCorrect": false
                 },
                 {
-                  "id": "bbo3",
-                  "text": "sa Sarajevom",
+                  "id": "bos-a2-1_o3",
+                  "text": "Saat kaç?",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-a2-2",
+              "type": "multiple_choice",
+              "prompt": "'Molim vas jednu bosansku kafu.' ne demektir?",
+              "difficulty": "kolay",
+              "explanation": "'Lütfen bir Boşnak kahvesi.' sipariş kalıbıdır.",
+              "options": [
+                {
+                  "id": "bos-a2-2_o0",
+                  "text": "Lütfen hesabı getirin",
                   "isCorrect": false
                 },
                 {
-                  "id": "bbo4",
-                  "text": "od Sarajeva",
+                  "id": "bos-a2-2_o1",
+                  "text": "Lütfen bir Boşnak kahvesi",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-a2-2_o2",
+                  "text": "Menüyü görebilir miyim",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-a2-2_o3",
+                  "text": "Afiyet olsun",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-a2-3",
+              "type": "multiple_choice",
+              "prompt": "'Govorim malo bosanski.' cümlesinin anlamı nedir?",
+              "difficulty": "orta",
+              "explanation": "'Biraz Boşnakça konuşuyorum.' demektir.",
+              "options": [
+                {
+                  "id": "bos-a2-3_o0",
+                  "text": "Hiç Boşnakça bilmiyorum",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-a2-3_o1",
+                  "text": "Biraz Boşnakça konuşuyorum",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-a2-3_o2",
+                  "text": "Boşnakça öğretmeniyim",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-a2-3_o3",
+                  "text": "Yarın gidiyorum",
                   "isCorrect": false
                 }
               ]
@@ -7174,49 +8408,316 @@ export const COURSES: Course[] = [
     {
       "id": "bos-u3",
       "number": 3,
-      "title": "C1 - C2: Majstorski Jezik & Idiomi (PRO)",
-      "description": "İleri Balkan edebiyatı, atasözleri ve usta seviye",
-      "color": "#1e40af",
-      "isPremiumOnly": true,
+      "title": "B1: Prošlo Vrijeme (Geçmiş Zaman)",
+      "description": "Geçmiş zaman (Perfekat) ve fiil cinsiyet uyumu",
+      "color": "#1d4ed8",
       "lessons": [
         {
           "id": "bos-u3-l1",
           "unitId": "bos-u3",
-          "title": "Idiomi & Mudrosti",
-          "description": "Boşnakça zengin deyim ve felsefi deyişler.",
-          "xpReward": 40,
-          "gemReward": 15,
+          "title": "Perfekat & Gelecek Zaman",
+          "description": "Bio sam / Bila sam ve ću kullanımı.",
+          "xpReward": 30,
+          "gemReward": 8,
           "type": "lesson",
-          "summaryNotes": [
-            "'Gledati kroz prste' = Hoşgörmek / Kusurları görmezden gelmek.",
-            "'Biti na konju' = İşi yoluna koymuş, başarılı olmak."
-          ],
           "questions": [
             {
-              "id": "bos-c1-q1",
+              "id": "bos-b1-1",
               "type": "multiple_choice",
-              "prompt": "'Gledati kroz prste' deyimi Boşnakçada ne anlama gelir?",
-              "difficulty": "zor",
-              "explanation": "Parmakların arasından bakmak, hataları görmezden gelip hoşgörmek anlamına gelir.",
+              "prompt": "Bir kadın 'Saraybosna'daydım' demek için hangisini kullanır?",
+              "difficulty": "orta",
+              "explanation": "Boşnakça'da geçmiş zaman ortacı dişil öznede '-la' (bila) alır.",
               "options": [
                 {
-                  "id": "bco1",
-                  "text": "Kusurları hoşgörmek / Görmezden gelmek",
+                  "id": "bos-b1-1_o0",
+                  "text": "Bio sam u Sarajevu",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b1-1_o1",
+                  "text": "Bila sam u Sarajevu",
                   "isCorrect": true
                 },
                 {
-                  "id": "bco2",
-                  "text": "Çok dikkatli incelemek",
+                  "id": "bos-b1-1_o2",
+                  "text": "Biću u Sarajevu",
                   "isCorrect": false
                 },
                 {
-                  "id": "bco3",
-                  "text": "Utanıp yüzünü kapatmak",
+                  "id": "bos-b1-1_o3",
+                  "text": "Jesam u Sarajevu",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-b1-2",
+              "type": "multiple_choice",
+              "prompt": "'Sutra ću učiti.' cümlesi hangi zamandadır?",
+              "difficulty": "orta",
+              "explanation": "'ću + mastar' gelecek zaman (Futur I) kurar: Yarın çalışacağım.",
+              "options": [
+                {
+                  "id": "bos-b1-2_o0",
+                  "text": "Şimdiki zaman",
                   "isCorrect": false
                 },
                 {
-                  "id": "bco4",
-                  "text": "Korkarak bakmak",
+                  "id": "bos-b1-2_o1",
+                  "text": "Geçmiş zaman",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b1-2_o2",
+                  "text": "Gelecek zaman",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-b1-2_o3",
+                  "text": "Emir kipi",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-b1-3",
+              "type": "multiple_choice",
+              "prompt": "'Prijatno!' kelimesi hangi durumda söylenir?",
+              "difficulty": "kolay",
+              "explanation": "'Prijatno!' yemek yerken 'Afiyet olsun!' anlamında kullanılır.",
+              "options": [
+                {
+                  "id": "bos-b1-3_o0",
+                  "text": "Yemek yerken (Afiyet olsun)",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-b1-3_o1",
+                  "text": "Uyumadan önce",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b1-3_o2",
+                  "text": "Özür dilerken",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b1-3_o3",
+                  "text": "Vedalaşırken",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bos-u4",
+      "number": 4,
+      "title": "B2: Padeži & Složene Rečenice",
+      "description": "İsmin 7 hali (Padeži), Lokativ ve Akuzativ yapıları",
+      "color": "#1e40af",
+      "lessons": [
+        {
+          "id": "bos-u4-l1",
+          "unitId": "bos-u4",
+          "title": "İsmin Halleri (Padeži)",
+          "description": "Lokativ, Akuzativ ve Instrumental kullanımı.",
+          "xpReward": 35,
+          "gemReward": 10,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "bos-b2-1",
+              "type": "multiple_choice",
+              "prompt": "'Živim u Sarajevu' cümlesinde 'Sarajevu' hangi haldedir?",
+              "difficulty": "zor",
+              "explanation": "Sabit bulunma bildiren 'u + yer' yapısı Lokativ halindedir.",
+              "options": [
+                {
+                  "id": "bos-b2-1_o0",
+                  "text": "Nominativ",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b2-1_o1",
+                  "text": "Genitiv",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b2-1_o2",
+                  "text": "Lokativ",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-b2-1_o3",
+                  "text": "Vokativ",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-b2-2",
+              "type": "multiple_choice",
+              "prompt": "'Idem s prijateljem u školu.' (Arkadaşımla okula gidiyorum) hangi haldir?",
+              "difficulty": "zor",
+              "explanation": "Birliktelik bildiren 's/sa' edatı Instrumental halini kullanır.",
+              "options": [
+                {
+                  "id": "bos-b2-2_o0",
+                  "text": "Dativ",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b2-2_o1",
+                  "text": "Instrumental",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-b2-2_o2",
+                  "text": "Akuzativ",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b2-2_o3",
+                  "text": "Lokativ",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-b2-3",
+              "type": "multiple_choice",
+              "prompt": "'Bez obzira na to' bağlacı ne anlama gelir?",
+              "difficulty": "orta",
+              "explanation": "'Buna bakılmaksızın / Buna rağmen' anlamındadır.",
+              "options": [
+                {
+                  "id": "bos-b2-3_o0",
+                  "text": "Bunun sayesinde",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b2-3_o1",
+                  "text": "Buna rağmen / bakılmaksızın",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-b2-3_o2",
+                  "text": "Örnek olarak",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-b2-3_o3",
+                  "text": "Sonuç olarak",
+                  "isCorrect": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bos-u5",
+      "number": 5,
+      "title": "C1 - C2: Majstorski Jezik & Idiomi",
+      "description": "İleri Balkan deyimleri, atasözleri ve edebi dil",
+      "color": "#1e3a8a",
+      "lessons": [
+        {
+          "id": "bos-u5-l1",
+          "unitId": "bos-u5",
+          "title": "Boşnakça İleri Deyimler (C1-C2)",
+          "description": "Atasözleri ve kültürel ifadeler.",
+          "xpReward": 45,
+          "gemReward": 12,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "bos-c1-1",
+              "type": "multiple_choice",
+              "prompt": "'Ko drugom jamu kopa, sam u nju pada' atasözünün Türkçe karşılığı nedir?",
+              "difficulty": "zor",
+              "explanation": "'Başkasına kuyu kazan kendi düşer' atasözünün birebir karşılığıdır.",
+              "options": [
+                {
+                  "id": "bos-c1-1_o0",
+                  "text": "Acele işe şeytan karışır",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-c1-1_o1",
+                  "text": "Başkasına kuyu kazan kendi düşer",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-c1-1_o2",
+                  "text": "İyilik eden iyilik bulur",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-c1-1_o3",
+                  "text": "Güneş girmeyen eve doktor girer",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-c1-2",
+              "type": "multiple_choice",
+              "prompt": "'Svaka čast!' ifadesi hangi anlamda kullanılır?",
+              "difficulty": "orta",
+              "explanation": "Takdir ve övgü için 'Helal olsun! / Tebrikler!' anlamında kullanılır.",
+              "options": [
+                {
+                  "id": "bos-c1-2_o0",
+                  "text": "Dikkat et!",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-c1-2_o1",
+                  "text": "Helal olsun / Bravo!",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-c1-2_o2",
+                  "text": "Üzgünüm",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-c1-2_o3",
+                  "text": "Acele et",
+                  "isCorrect": false
+                }
+              ]
+            },
+            {
+              "id": "bos-c2-1",
+              "type": "multiple_choice",
+              "prompt": "'U svakom slučaju' resmi bağlacı ne demektir?",
+              "difficulty": "orta",
+              "explanation": "'Her halükarda / Her durumda' anlamındadır.",
+              "options": [
+                {
+                  "id": "bos-c2-1_o0",
+                  "text": "Hiçbir şekilde",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-c2-1_o1",
+                  "text": "Her halükarda",
+                  "isCorrect": true
+                },
+                {
+                  "id": "bos-c2-1_o2",
+                  "text": "Tesadüfen",
+                  "isCorrect": false
+                },
+                {
+                  "id": "bos-c2-1_o3",
+                  "text": "İlk olarak",
                   "isCorrect": false
                 }
               ]

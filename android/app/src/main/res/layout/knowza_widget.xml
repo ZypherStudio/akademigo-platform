@@ -16,10 +16,10 @@
 
         <ImageView
             android:id="@+id/widget_logo"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
             android:contentDescription="@string/app_name"
-            android:src="@drawable/knowza_mascot_3d" />
+            android:src="@drawable/knowza_widget_happy" />
 
         <TextView
             android:id="@+id/widget_brand"
@@ -48,6 +48,19 @@
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <!-- Duolingo-Style Reactive Bear Message -->
+    <TextView
+        android:id="@+id/widget_mood_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="☀️ Hadi bugün ilk testini çöz, serini yak!"
+        android:textColor="#FFD56B"
+        android:textSize="11.5sp"
+        android:textStyle="bold" />
 
     <!-- Active Course + Level & Real XP -->
     <LinearLayout

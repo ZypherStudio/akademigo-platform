@@ -1,6 +1,6 @@
 {
-  "version": "2026.11",
-  "updatedAt": "2026-11-16T22:30:00Z",
+  "version": "2026.12",
+  "updatedAt": "2026-12-02T01:50:00Z",
   "sources": {
     "TR": "MEB e-Sınav & ÖSYM 2026 Resmi Müfredat",
     "US": "DMV Official Handbook & College Board SAT 2026",
@@ -10,5 +10,125 @@
     "ES": "DGT Oficial & Ministerio EvAU 2026",
     "GLOBAL": "International Road Rules & IB/SAT 2026"
   },
-  "updates": {}
+  "updates": {
+    "TR": {
+      "yks": [
+        {
+          "id": "sync-tr-yks-2026-12",
+          "unitId": "yks-u1",
+          "title": "2026 ÖSYM Güncel Karma Deneme (Canlı Sync)",
+          "description": "Sunucudan otomatik güncellenen 2026 TYT/AYT yeni nesil sorular.",
+          "xpReward": 35,
+          "gemReward": 10,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "sync-yks-1",
+              "type": "multiple_choice",
+              "prompt": "Bir mağaza %20 kârla sattığı ürüne satış fiyatı üzerinden %10 indirim yaparsa başlangıç maliyetine göre kâr-zarar durumu ne olur?",
+              "difficulty": "orta",
+              "explanation": "Maliyet 100 TL -> %20 kârla 120 TL. 120 TL'nin %10'u 12 TL indirim -> 108 TL. Sonuç %8 kâr!",
+              "options": [
+                { "id": "sy1_0", "text": "%8 kâr", "isCorrect": true },
+                { "id": "sy1_1", "text": "%10 kâr", "isCorrect": false },
+                { "id": "sy1_2", "text": "%2 zarar", "isCorrect": false },
+                { "id": "sy1_3", "text": "Ne kâr ne zarar", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-yks-2",
+              "type": "multiple_choice",
+              "prompt": "Aşağıdaki cümlelerin hangisinde 'de' bağlacının yazımıyla ilgili bir yanlışlık yapılmıştır?",
+              "difficulty": "kolay",
+              "explanation": "'Sen de bizimle gel' cümlesindeki 'de' bağlaçtır ve ayrı yazılır; 'Ev de kimse yoktu' ise bulunma hal eki olduğu için bitişik ('Evde') yazılmalıdır.",
+              "options": [
+                { "id": "sy2_0", "text": "Sen de bizimle kütüphaneye gel.", "isCorrect": false },
+                { "id": "sy2_1", "text": "Ev de kimse olmadığı için geri döndüm.", "isCorrect": true },
+                { "id": "sy2_2", "text": "Kitabı da defteri de çantasına koydu.", "isCorrect": false },
+                { "id": "sy2_3", "text": "Bu soruyu Ali de çok hızlı çözdü.", "isCorrect": false }
+              ]
+            }
+          ]
+        }
+      ],
+      "kpss": [
+        {
+          "id": "sync-tr-kpss-2026-12",
+          "unitId": "kpss-u1",
+          "title": "2026 KPSS Güncel Bilgiler & Vatandaşlık",
+          "description": "Canlı güncellenen güncel genel kültür & anayasa soruları.",
+          "xpReward": 35,
+          "gemReward": 10,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "sync-kpss-1",
+              "type": "multiple_choice",
+              "prompt": "1982 Anayasası'na göre aşağıdakilerden hangisi yürütme organı içinde yer alır?",
+              "difficulty": "kolay",
+              "explanation": "2017 anayasa değişikliği ile yürütme yetkisi ve görevi tek başına Cumhurbaşkanı'na aittir.",
+              "options": [
+                { "id": "sk1_0", "text": "TBMM Başkanı", "isCorrect": false },
+                { "id": "sk1_1", "text": "Cumhurbaşkanı", "isCorrect": true },
+                { "id": "sk1_2", "text": "Anayasa Mahkemesi", "isCorrect": false },
+                { "id": "sk1_3", "text": "Sayıştay", "isCorrect": false }
+              ]
+            }
+          ]
+        }
+      ],
+      "lgs": [
+        {
+          "id": "sync-tr-lgs-2026-12",
+          "unitId": "lgs-u1",
+          "title": "2026 MEB LGS Güncel Fen & Matematik",
+          "description": "Sunucudan gelen güncel LGS örnek soru paketi.",
+          "xpReward": 30,
+          "gemReward": 8,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "sync-lgs-1",
+              "type": "multiple_choice",
+              "prompt": "Kuzey Yarım Küre'de en uzun gündüz ve yaz mevsiminin başlangıcı hangi tarihte yaşanır?",
+              "difficulty": "kolay",
+              "explanation": "21 Haziran tarihinde güneş ışınları Yengeç Dönencesi'ne dik gelir ve Kuzey Yarım Küre'de en uzun gündüz yaşanır.",
+              "options": [
+                { "id": "sl1_0", "text": "21 Mart", "isCorrect": false },
+                { "id": "sl1_1", "text": "21 Haziran", "isCorrect": true },
+                { "id": "sl1_2", "text": "23 Eylül", "isCorrect": false },
+                { "id": "sl1_3", "text": "21 Aralık", "isCorrect": false }
+              ]
+            }
+          ]
+        }
+      ],
+      "ehliyet": [
+        {
+          "id": "sync-tr-ehliyet-2026-12",
+          "unitId": "ehliyet-tr-u1",
+          "title": "2026 MEB e-Sınav Güncel Trafik & İlk Yardım",
+          "description": "Canlı güncellenen güncel sürücü belgesi soruları.",
+          "xpReward": 30,
+          "gemReward": 8,
+          "type": "lesson",
+          "questions": [
+            {
+              "id": "sync-ehl-1",
+              "type": "multiple_choice",
+              "prompt": "Otoyolda 120 km/s hızla seyreden bir aracın önündeki araçla bırakması gereken en az takip mesafesi kaç metre olmalıdır?",
+              "difficulty": "kolay",
+              "explanation": "Takip mesafesi saatteki hızın metre cinsinden en az yarısıdır: 120 / 2 = 60 metre.",
+              "options": [
+                { "id": "se1_0", "text": "30 metre", "isCorrect": false },
+                { "id": "se1_1", "text": "45 metre", "isCorrect": false },
+                { "id": "se1_2", "text": "60 metre", "isCorrect": true },
+                { "id": "se1_3", "text": "90 metre", "isCorrect": false }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
 }

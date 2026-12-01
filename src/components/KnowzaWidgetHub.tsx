@@ -23,6 +23,8 @@ import { useGame } from '../context/GameContext';
 import { COURSES } from '../data/coursesData';
 import { sound } from '../utils/audio';
 import { KnowzaTab } from './KnowzaBottomNav';
+import { KnowzaAvatar } from './KnowzaAvatar';
+import { BearReaction } from './KnowzaBearModel';
 
 interface KnowzaWidgetHubProps {
   onBack: () => void;
@@ -42,6 +44,7 @@ export const KnowzaWidgetHub: React.FC<KnowzaWidgetHubProps> = ({
   const [activeTab, setActiveTab] = useState<HubView>('gallery');
   const [sizeFilter, setSizeFilter] = useState<WidgetSize>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [previewReaction, setPreviewReaction] = useState<BearReaction>('happy');
   const jsDay = new Date().getDay(); // 0=Paz, 1=Pzt, ..., 6=Cmt
   const todayIdx = (jsDay + 6) % 7; // 0=Pzt, ..., 6=Paz
   const [activeDayIndex, setActiveDayIndex] = useState<number>(todayIdx);
@@ -169,12 +172,54 @@ export const KnowzaWidgetHub: React.FC<KnowzaWidgetHubProps> = ({
               </p>
             </div>
 
-            <div className="w-20 h-20 flex-shrink-0 filter drop-shadow-md animate-bounceSubtle">
-              <img
-                src="/assets/knowza_avatar_3d.png"
-                alt="Knowza Maskot"
-                className="w-full h-full object-contain"
+            <div className="flex-shrink-0">
+              <KnowzaAvatar
+                size="xl"
+                animate={previewReaction === 'happy' ? 'bounce' : previewReaction === 'angry' || previewReaction === 'melting' ? 'wiggle' : false}
+                costume={stats.selectedCostume}
+                frameId={stats.equippedAvatarFrame ?? 'none'}
+                customBear={stats.customBear}
+                reaction={previewReaction}
               />
+            </div>
+          </div>
+
+          {/* Duolingo-Style Widget Reaction Switcher */}
+          <div className="mt-3 pt-3 border-t border-amber-300/60 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-black text-[#6B531C] uppercase tracking-wider">
+              <span>🐻 Canlı Widget Tepkisi (Saate & Seriye Göre)</span>
+              <span>{
+                previewReaction === 'happy' ? '🎉 Mutlu' :
+                previewReaction === 'pleading' ? '🥺 Yalvaran' :
+                previewReaction === 'angry' ? '😠 Sinirli' :
+                previewReaction === 'melting' ? '🫠 Eriyen' :
+                previewReaction === 'frozen' ? '🧊 Buzlu' : '😴 Uyuyan'
+              }</span>
+            </div>
+            <div className="grid grid-cols-6 gap-1">
+              {([
+                { id: 'happy', label: '🎉 Mutlu' },
+                { id: 'pleading', label: '🥺 Üzgün' },
+                { id: 'angry', label: '😠 Trip' },
+                { id: 'melting', label: '🫠 Panik' },
+                { id: 'frozen', label: '🧊 Buz' },
+                { id: 'sleeping', label: '😴 Gece' },
+              ] as { id: BearReaction; label: string }[]).map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    sound.playClick();
+                    setPreviewReaction(m.id);
+                  }}
+                  className={`py-1.5 rounded-xl text-[10px] font-black transition ${
+                    previewReaction === m.id
+                      ? 'bg-[#2A1E00] text-amber-300 shadow-xs'
+                      : 'bg-white/75 text-[#2A1E00] hover:bg-white'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
           </div>
 

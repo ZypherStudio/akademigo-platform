@@ -34,6 +34,7 @@ import { sound } from '../utils/audio';
 import { useDarkMode } from '../utils/theme';
 import { KnowzaTab } from './KnowzaBottomNav';
 import { KnowzaAvatar } from './KnowzaAvatar';
+import { BearReaction } from './KnowzaBearModel';
 import { KnowzaTestLogo } from './KnowzaTestLogo';
 import { getLocalizedTrack } from '../i18n/locale';
 import { getCourseForRegion } from '../data/regionalCoursesData';
@@ -123,6 +124,26 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
 
   const currentStreak = stats.streak ?? 0;
   const streakTier = getStreakTier(currentStreak);
+  const nowDate = new Date();
+  const localTodayIso = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
+  const isTodayDone = stats.lastActiveDate === localTodayIso;
+  const currentHour = nowDate.getHours();
+  const freezeCount = stats.inventory?.streakFreeze || 0;
+
+  const heroBearReaction: BearReaction = isTodayDone
+    ? currentHour >= 22
+      ? 'sleeping'
+      : 'happy'
+    : currentHour >= 21
+    ? 'melting'
+    : currentHour >= 17
+    ? 'angry'
+    : freezeCount > 0 && currentStreak > 0
+    ? 'frozen'
+    : currentHour >= 11 && currentStreak > 0
+    ? 'pleading'
+    : 'normal';
+
   const currentGems = stats.gems ?? 0;
   const formattedGems =
     currentGems >= 10000
@@ -313,10 +334,21 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             {/* Mascot Speech Bubble */}
             <div className="bg-white/95 rounded-2xl p-2.5 border border-amber-200 shadow-xs text-left relative">
               <p className="text-xs font-black text-slate-800 leading-snug">
-                {currentStreak === 0
+                {heroBearReaction === 'sleeping'
+                  ? `İyi geceler ${displayIdentity.handle}! 😴 Bugünün hedefi tamam, serin güvende.`
+                  : heroBearReaction === 'happy'
+                  ? `Harikasın ${displayIdentity.handle}! 🎉 Bugünkü serini tamamladın (${currentStreak} gün 🔥)!`
+                  : heroBearReaction === 'melting'
+                  ? `${displayIdentity.handle}, seri eriyor! 🫠 Gece yarısına az kaldı, hemen 1 test çöz!`
+                  : heroBearReaction === 'angry'
+                  ? `${displayIdentity.handle}! 😠 Akşam oldu, hâlâ bugünkü testini çözmedin mi?`
+                  : heroBearReaction === 'frozen'
+                  ? `Buz koruman aktif ${displayIdentity.handle} 🧊 Ama yine de 1 test çözüp serini ısıtalım!`
+                  : heroBearReaction === 'pleading'
+                  ? `3 dakikan var mı ${displayIdentity.handle}? 🥺 ${currentStreak} günlük serini birlikte koruyalım!`
+                  : currentStreak === 0
                   ? `Selam ${displayIdentity.handle}! 🎓 Bugün senin ilk günün. İlk testini çözüp serini 1 güne çıkaralım mı?`
-                  : `Harikasın ${displayIdentity.handle}! 🔥 ${currentStreak} gündür aralıksız çalışıyorsun. Bugünün hedefini tamamla!`
-                }
+                  : `Harikasın ${displayIdentity.handle}! 🔥 ${currentStreak} gündür aralıksız çalışıyorsun. Bugünün hedefini tamamla!`}
               </p>
             </div>
 
@@ -343,23 +375,22 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
 
           </div>
 
-          {/* Right Column: 3D Mascot with Illuminated Golden Pedestal */}
+          {/* Right Column: Reactive 3D Mascot with Illuminated Golden Pedestal */}
           <div className="relative w-28 sm:w-32 flex flex-col items-center justify-center flex-shrink-0">
-            
-            {/* 3D Illuminated Golden Stage Base */}
-            <div className="absolute bottom-0 w-24 sm:w-28 h-8 bg-gradient-to-r from-amber-400/40 via-yellow-300/80 to-amber-400/40 rounded-[100%] blur-[1px] border border-amber-300/60 shadow-[0_6px_16px_rgba(245,158,11,0.3)]" />
-            <div className="absolute bottom-1 w-20 h-4 bg-amber-500/20 rounded-[100%] blur-[2px]" />
+            <div className="absolute bottom-0 w-24 sm:w-28 h-7 bg-amber-400/35 rounded-[100%] border border-amber-300/60" />
 
-            {/* Mascot Character with Clean Float & Shadow */}
-            <div 
+            <div
               onClick={() => onNavigateTab('aicoach')}
-              className="relative z-10 w-24 sm:w-28 filter drop-shadow-[0_8px_16px_rgba(245,158,11,0.25)] hover:scale-105 active:scale-95 transition-transform duration-200 cursor-pointer"
+              className="relative z-10 hover:scale-105 active:scale-95 transition-transform duration-200 cursor-pointer pb-1"
               title="3D Knowza Ayıcığı - Tıkla ve Koçuna Soru Sor!"
             >
-              <img
-                src="/assets/knowza_reading.png"
-                alt="Knowza 3D Maskot"
-                className="w-full h-auto object-contain animate-float"
+              <KnowzaAvatar
+                size="xl"
+                animate={heroBearReaction === 'happy' ? 'bounce' : heroBearReaction === 'angry' || heroBearReaction === 'melting' ? 'wiggle' : false}
+                costume={stats.selectedCostume}
+                frameId={stats.equippedAvatarFrame ?? 'none'}
+                customBear={stats.customBear}
+                reaction={heroBearReaction}
               />
             </div>
 
@@ -368,7 +399,6 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
               <Flame className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
               <span>{currentStreak} Gün Seri</span>
             </div>
-
           </div>
 
         </div>

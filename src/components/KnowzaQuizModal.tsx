@@ -7,6 +7,7 @@ import { CourseCategory } from '../types';
 import { KnowzaSuccessScreen } from './KnowzaSuccessScreen';
 import { AdInterstitialModal } from './AdInterstitialModal';
 import { KnowzaTestLogo } from './KnowzaTestLogo';
+import { Mascot } from './Mascot';
 
 interface KnowzaQuizModalProps {
   subject: string;
@@ -177,8 +178,25 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
       </div>
 
       <div className="max-w-md md:max-w-2xl w-full mx-auto my-auto flex flex-col items-center py-4">
-        <div className="filter drop-shadow-md -mb-4 z-10 animate-bounceSubtle">
-          <KnowzaTestLogo variant={subject} size="lg" />
+        <div className="w-full flex items-center justify-between gap-2 mb-3">
+          <Mascot
+            compact
+            mood={
+              isAnswered
+                ? selectedOption === activeQuestion.correctIndex
+                  ? 'cheering'
+                  : 'pleading'
+                : 'idle'
+            }
+            speech={
+              isAnswered
+                ? selectedOption === activeQuestion.correctIndex
+                  ? 'Süpersin! Tam isabet! 🎯'
+                  : 'Olsun, doğrusunu öğrendin! 🥺'
+                : 'Hadi bu soruyu çözelim! ✨'
+            }
+          />
+          <KnowzaTestLogo variant={subject} size="md" />
         </div>
 
         <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-[#FFE2A3] shadow-[0_10px_30px_rgba(255,184,0,0.12)] w-full text-center space-y-3">

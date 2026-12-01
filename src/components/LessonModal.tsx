@@ -340,6 +340,37 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
               )}
             </div>
 
+            {/* Duolingo-Style Reactive Corner Mascot */}
+            <div className="flex items-center justify-between gap-2 bg-amber-50/70 dark:bg-[#1a2c35]/70 px-3 py-2 rounded-2xl border border-amber-200/70 dark:border-[#2b3d45]">
+              <Mascot
+                compact
+                mood={
+                  status === 'correct'
+                    ? 'cheering'
+                    : status === 'wrong'
+                    ? stats.hearts <= 1 && !stats.isPro && !stats.isFounder
+                      ? 'melting'
+                      : 'pleading'
+                    : showHint
+                    ? 'thinking'
+                    : !stats.isPro && !stats.isFounder && stats.hearts <= 1
+                    ? 'melting'
+                    : 'idle'
+                }
+                speech={
+                  status === 'correct'
+                    ? 'Harika! Aynen böyle devam şampiyon! 🔥'
+                    : status === 'wrong'
+                    ? stats.hearts <= 1 && !stats.isPro && !stats.isFounder
+                      ? 'Son canın kaldı! Dikkatli oku! 🫠'
+                      : 'Ah! Neredeyse oluyordu, bir sonrakini kaparsın! 🥺'
+                    : showHint
+                    ? 'Hmm... İpucunu incele, cevabı bulacaksın! 🤔'
+                    : 'Soruyu dikkatle oku, yanındayım! 🎓'
+                }
+              />
+            </div>
+
             {showHint && currentQ.hint && (
               <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 rounded-2xl text-xs font-bold animate-pop">
                 💡 İpucu: {currentQ.hint}

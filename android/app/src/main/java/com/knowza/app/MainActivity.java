@@ -77,7 +77,9 @@ public class MainActivity extends BridgeActivity {
             String courseTitle,
             int progressPct,
             int completedCount,
-            int totalCount
+            int totalCount,
+            boolean todayDone,
+            int streakFreeze
         ) {
             SharedPreferences prefs = appContext.getSharedPreferences(
                 KnowzaWidgetProvider.PREFS_NAME,
@@ -95,6 +97,8 @@ public class MainActivity extends BridgeActivity {
                 .putInt(KnowzaWidgetProvider.KEY_PROGRESS_PCT, Math.max(0, Math.min(100, progressPct)))
                 .putInt(KnowzaWidgetProvider.KEY_COMPLETED_COUNT, Math.max(0, completedCount))
                 .putInt(KnowzaWidgetProvider.KEY_TOTAL_COUNT, Math.max(0, totalCount))
+                .putBoolean(KnowzaWidgetProvider.KEY_TODAY_DONE, todayDone)
+                .putInt(KnowzaWidgetProvider.KEY_STREAK_FREEZE, Math.max(0, streakFreeze))
                 .apply();
 
             KnowzaWidgetProvider.updateAllWidgets(appContext);

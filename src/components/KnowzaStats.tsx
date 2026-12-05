@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
-import { ArrowLeft, Flame, Check, Trophy, Share2, TrendingUp, Target, BookOpen, Star } from 'lucide-react';
+import { ArrowLeft, Flame, Check, Trophy, Share2, TrendingUp, Target, BookOpen, Star, Sparkles } from 'lucide-react';
 import { sound } from '../utils/audio';
 import { getDisplayIdentity } from '../utils/accountStorage';
+import { KnowzaWrappedModal } from './KnowzaWrappedModal';
 
 interface KnowzaStatsProps {
   onBack: () => void;
@@ -10,6 +11,7 @@ interface KnowzaStatsProps {
 
 export const KnowzaStats: React.FC<KnowzaStatsProps> = ({ onBack }) => {
   const { stats } = useGame();
+  const [showWrapped, setShowWrapped] = useState(false);
 
   const userLevel = Math.max(1, Math.floor((stats.xp || 0) / 100) + 1);
   const currentLevelXp = (stats.xp || 0) % 100;
@@ -60,12 +62,17 @@ export const KnowzaStats: React.FC<KnowzaStatsProps> = ({ onBack }) => {
         </h1>
 
         <button
-          onClick={() => sound.playClick()}
-          className="w-10 h-10 rounded-full bg-white border border-[#F2E8D5] flex items-center justify-center text-[#70685A] active:scale-90 transition-all shadow-sm"
+          onClick={() => {
+            sound.playClick();
+            setShowWrapped(true);
+          }}
+          className="px-3 h-10 rounded-full bg-gradient-to-r from-[#4C1D95] to-[#DB2777] text-white text-xs font-black flex items-center gap-1.5 active:scale-90 transition-all shadow-sm"
         >
-          <Share2 className="w-4 h-4" />
+          <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+          <span>Özetim</span>
         </button>
       </div>
+      {showWrapped && <KnowzaWrappedModal onClose={() => setShowWrapped(false)} />}
 
       {/* User Progress Header Card */}
       <div className="bg-white rounded-3xl p-4 sm:p-5 border-2 border-[#FFE2A3] shadow-[0_8px_24px_rgba(255,184,0,0.1)] flex items-center gap-4">

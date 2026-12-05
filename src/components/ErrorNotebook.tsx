@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
-import { BookMarked, CheckCircle2, Trash2, RotateCcw, Sparkles, Filter, AlertTriangle } from 'lucide-react';
+import { BookMarked, CheckCircle2, Trash2, RotateCcw, Sparkles, Filter, AlertTriangle, Play } from 'lucide-react';
 import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
 import { Mascot } from './Mascot';
+import { buildSpacedReviewLesson } from '../utils/spacedRepetition';
 
 export const ErrorNotebook: React.FC = () => {
-  const { stats, removeMistake, clearAllMistakes } = useGame();
+  const { stats, removeMistake, clearAllMistakes, startLesson } = useGame();
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
 
   const mistakes = stats.errorList || [];
@@ -37,6 +38,19 @@ export const ErrorNotebook: React.FC = () => {
           <p className="text-white/90 text-xs sm:text-sm font-semibold mt-1">
             Yanlış yaptığın sorular burada toplanır. Tekrar çözüp hatalarını temizledikçe elmas ve XP kazanırsın!
           </p>
+          {mistakes.length > 0 && (
+            <button
+              onClick={() => {
+                sound.playClick();
+                const reviewLesson = buildSpacedReviewLesson(filteredMistakes.length > 0 ? filteredMistakes : mistakes);
+                if (reviewLesson) startLesson(reviewLesson);
+              }}
+              className="mt-3 px-4 py-2.5 rounded-2xl bg-[#FFC700] hover:bg-amber-300 text-slate-950 font-black text-xs shadow-md border-b-4 border-[#CC8800] active:border-b-0 active:translate-y-0.5 transition inline-flex items-center gap-2"
+            >
+              <Play className="w-4 h-4 fill-slate-950" />
+              <span>AKILLI TEKRAR TESTİNİ BAŞLAT ({mistakes.length} Soru • +40 XP)</span>
+            </button>
+          )}
         </div>
         <div className="text-5xl animate-bounceSubtle">📕</div>
       </div>

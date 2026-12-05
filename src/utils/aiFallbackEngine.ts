@@ -408,7 +408,7 @@ export async function generateSmartCoachReply(
   }
 
   // 1. Interactive quiz request ("soru sor", "quiz", "yeni soru", "test")
-  const wantsQuiz = /\b(soru\s*sor|yeni\s*soru|örnek\s*soru|quiz|test\s*çöz|deneme\s*soru|sor bakalım)\b/i.test(lower);
+  const wantsQuiz = /\b(soru\s*sor|ikiz\s*soru|benzer\s*soru|pekiştir|yeni\s*soru|örnek\s*soru|quiz|test\s*çöz|deneme\s*soru|sor bakalım)\b/i.test(lower);
   if (wantsQuiz) {
     const pool = INTERACTIVE_QUESTION_BANK[track] || INTERACTIVE_QUESTION_BANK.yks;
     const candidates = pool.map(

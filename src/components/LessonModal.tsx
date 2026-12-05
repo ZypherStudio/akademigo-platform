@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useGame } from '../context/GameContext';
 import { Lesson, Question, MatchingPair } from '../types';
-import { X, Heart, CheckCircle2, XCircle, Lightbulb, Sparkles, Award, Volume2 } from 'lucide-react';
+import { X, Heart, CheckCircle2, XCircle, Lightbulb, Sparkles, Award, Volume2, BookOpen } from 'lucide-react';
 import { sound } from '../utils/audio';
 import { speakText, stopSpeech } from '../utils/speech';
 import { Mascot } from './Mascot';
@@ -21,7 +21,7 @@ interface LessonModalProps {
 }
 
 export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => {
-  const { stats, loseHeart, completeLesson, refillHearts, nextHeartInSec, appLang, regionCode, upgradeToPro } = useGame();
+  const { stats, loseHeart, completeLesson, refillHearts, nextHeartInSec, appLang, regionCode, upgradeToPro, addMistake, removeMistake } = useGame();
   const [adMode, setAdMode] = useState<'interstitial' | 'rewarded_heart' | null>(null);
   const pricing = getGeoPricing(regionCode, appLang);
 
@@ -29,6 +29,15 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [showHint, setShowHint] = useState(false);
+  const [showTopicSummary, setShowTopicSummary] = useState(false);
+
+  const effectiveSummaryNotes =
+    lesson.summaryNotes && lesson.summaryNotes.length > 0
+      ? lesson.summaryNotes
+      : lesson.questions
+          .map((q) => q.explanation)
+          .filter((exp): exp is string => Boolean(exp && exp.trim().length > 8))
+          .slice(0, 4);
   const [isCompleted, setIsCompleted] = useState(false);
   const [mistakesCount, setMistakesCount] = useState(0);
 
@@ -107,24 +116,47 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
     if (!currentQ) return;
 
     let isCorrect = false;
+    let correctText = '';
+    let userText = '';
 
     if (currentQ.type === 'multiple_choice') {
       const option = currentQ.options.find(o => o.id === selectedAnswer);
+      const rightOpt = currentQ.options.find(o => o.isCorrect);
       isCorrect = !!option?.isCorrect;
+      correctText = rightOpt?.text || '';
+      userText = option?.text || '';
     } else if (currentQ.type === 'true_false') {
       const boolAnswer = selectedAnswer === 'true';
       isCorrect = boolAnswer === currentQ.correctAnswer;
+      correctText = currentQ.correctAnswer ? 'Doğru' : 'Yanlış';
+      userText = boolAnswer ? 'Doğru' : 'Yanlış';
     } else if (currentQ.type === 'code_fill') {
       isCorrect = selectedFillOption === currentQ.correctAnswer;
+      correctText = currentQ.correctAnswer;
+      userText = selectedFillOption || '';
     }
 
     if (isCorrect) {
       sound.playCorrect();
       setStatus('correct');
+      if (lesson.id === 'smart-spaced-review') {
+        removeMistake(currentQ.id);
+      }
     } else {
       loseHeart();
       setMistakesCount(m => m + 1);
       setStatus('wrong');
+      if (correctText) {
+        addMistake({
+          id: currentQ.id || `err_${Date.now()}`,
+          prompt: currentQ.prompt,
+          correctAnswer: correctText,
+          userAnswer: userText || 'Boş / Yanlış',
+          explanation: currentQ.explanation || `Doğru cevap: ${correctText}`,
+          subject: lesson.title,
+          addedAt: new Date().toLocaleDateString('tr-TR'),
+        });
+      }
     }
   };
 
@@ -329,16 +361,47 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                 )}
               </div>
 
-              {currentQ.hint && (
-                <button
-                  onClick={() => setShowHint(!showHint)}
-                  className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800"
-                >
-                  <Lightbulb className="w-3.5 h-3.5" />
-                  {showHint ? 'İpucunu Gizle' : 'İpucu Gör'}
-                </button>
-              )}
+              <div className="flex items-center gap-1.5">
+                {effectiveSummaryNotes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playClick();
+                      setShowTopicSummary(!showTopicSummary);
+                    }}
+                    className="flex items-center gap-1 text-xs font-black text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>{showTopicSummary ? 'Özeti Gizle' : 'Konu Özeti'}</span>
+                  </button>
+                )}
+
+                {currentQ.hint && (
+                  <button
+                    onClick={() => setShowHint(!showHint)}
+                    className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800"
+                  >
+                    <Lightbulb className="w-3.5 h-3.5" />
+                    {showHint ? 'İpucunu Gizle' : 'İpucu Gör'}
+                  </button>
+                )}
+              </div>
             </div>
+
+            {/* Special Topic Summary & Formula Notes ("Özel Konu Özeti & Doğru Kurallar") */}
+            {showTopicSummary && effectiveSummaryNotes.length > 0 && (
+              <div className="p-3.5 bg-indigo-50/90 dark:bg-indigo-950/40 border-2 border-indigo-200 dark:border-indigo-800 rounded-2xl space-y-1.5 animate-pop">
+                <div className="text-xs font-black text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                  <BookOpen className="w-4 h-4 text-indigo-600" />
+                  <span>📘 Özel Konu Özeti & Püf Noktaları</span>
+                </div>
+                <ul className="space-y-1 text-xs font-semibold text-indigo-950 dark:text-indigo-100 list-disc pl-4">
+                  {effectiveSummaryNotes.map((note, nIdx) => (
+                    <li key={nIdx}>{note}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Duolingo-Style Reactive Corner Mascot */}
             <div className="flex items-center justify-between gap-2 bg-amber-50/70 dark:bg-[#1a2c35]/70 px-3 py-2 rounded-2xl border border-amber-200/70 dark:border-[#2b3d45]">

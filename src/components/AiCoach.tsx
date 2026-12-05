@@ -419,6 +419,11 @@ export const AiCoach: React.FC = () => {
 
     setIsTyping(false);
     setMessages((prev) => [...prev, aiMsg]);
+    if (/harikasın,\s*doğru\s*cevap|tebrikler.*doğru/i.test(result.text)) {
+      addXpAndGems(20, 3);
+      sound.playVictory();
+      confetti({ particleCount: 55, spread: 60 });
+    }
     setMascotMood('excited');
     if (voiceEnabled) speakText(result.text);
   };
@@ -685,16 +690,48 @@ export const AiCoach: React.FC = () => {
                     >
                       {isAi ? renderRichCoachText(msg.text) : msg.text}
                       {isAi && (
-                        <div className="mt-2 pt-1.5 border-t border-amber-200/60 flex items-center justify-between gap-2 text-[10px] font-black text-amber-800">
-                          <span>{msg.cardTip || '🐻 Knowza Koç'}</span>
-                          <button
-                            onClick={() => (isSpeaking ? stopSpeaking() : speakText(msg.text))}
-                            className="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 inline-flex items-center gap-1"
-                            title={isSpeaking ? 'Durdur' : 'Sesli Dinle'}
-                          >
-                            <Volume2 className="w-3 h-3" />
-                            <span>{isSpeaking ? 'Durdur' : 'Dinle'}</span>
-                          </button>
+                        <div className="mt-2 pt-1.5 border-t border-amber-200/60 space-y-1.5">
+                          {/* Interactive A/B/C/D Answer Buttons when AI asks a Twin Question */}
+                          {msg.text.includes('A)') && msg.text.includes('B)') && msg.text.includes('C)') && (
+                            <div className="grid grid-cols-4 gap-1.5 pb-1">
+                              {(['A', 'B', 'C', 'D'] as const).map((letter) => (
+                                <button
+                                  key={letter}
+                                  type="button"
+                                  disabled={isTyping}
+                                  onClick={() => handleSendMessage(letter)}
+                                  className="py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs shadow-2xs active:scale-95 transition"
+                                >
+                                  {letter} Şıkkı
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-black text-amber-800 flex-wrap">
+                            <span>{msg.cardTip || '🐻 Knowza Koç'}</span>
+                            <div className="flex items-center gap-1.5">
+                              {!(msg.text.includes('A)') && msg.text.includes('B)')) && (
+                                <button
+                                  type="button"
+                                  disabled={isTyping}
+                                  onClick={() => handleSendMessage('Bu konuyu pekiştirmek için bana 1 adet ikiz soru sor!')}
+                                  className="px-2 py-0.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-900 inline-flex items-center gap-1"
+                                >
+                                  <Zap className="w-3 h-3 text-indigo-600" />
+                                  <span>🎯 İkiz Soru Sor (+20 XP)</span>
+                                </button>
+                              )}
+                              <button
+                                onClick={() => (isSpeaking ? stopSpeaking() : speakText(msg.text))}
+                                className="px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 inline-flex items-center gap-1"
+                                title={isSpeaking ? 'Durdur' : 'Sesli Dinle'}
+                              >
+                                <Volume2 className="w-3 h-3" />
+                                <span>{isSpeaking ? 'Durdur' : 'Dinle'}</span>
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       )}
                     </div>

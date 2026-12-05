@@ -221,6 +221,26 @@ export const KnowzaWidgetHub: React.FC<KnowzaWidgetHubProps> = ({
                 </button>
               ))}
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                sound.playVictory();
+                const bridge = (window as unknown as {
+                  KnowzaNativeNotifications?: {
+                    sendPreviewNotification?: (mood: string, streak: number) => void;
+                  };
+                }).KnowzaNativeNotifications;
+                if (bridge?.sendPreviewNotification) {
+                  bridge.sendPreviewNotification(previewReaction === 'melting' ? 'melting' : 'angry', userStreak);
+                }
+                setSavedToast(true);
+                setTimeout(() => setSavedToast(false), 2500);
+              }}
+              className="w-full py-2 rounded-xl bg-[#2A1E00] hover:bg-black text-amber-300 text-[11px] font-black transition flex items-center justify-center gap-1.5 shadow-xs"
+            >
+              <span>🔔 Kilit Ekranı Bildirimini Şimdi Test Et (20:00 & 22:30 Aktif)</span>
+            </button>
           </div>
 
           {/* Quick Stats Pill Bar */}

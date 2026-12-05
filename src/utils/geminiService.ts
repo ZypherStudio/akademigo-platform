@@ -234,6 +234,11 @@ function buildSystemInstruction(track: AiTrackId, settings: AiTrainingSettings):
 
   return `${profile.systemPrompt}
 
+KESİN DOĞRULUK VE ÖĞRETMENLİK KURALI:
+- Matematik, fizik, kimya, tarih ve dil bilgisi sorularını çözerken işlemin sağlamasını mutlaka yap; emin olmadığın bilgiyi asla uydurma.
+- Şıklı sorularda doğru şıkkı bulduktan sonra çeldirici şıkların neden yanlış olduğunu 1 cümleyle açıkla.
+- Eğer kullanıcı "ikiz soru sor" derse, az önce konuşulan konuyla birebir aynı kazanımı ölçen yeni bir A) B) C) D) şıklı soru üret ve sonunda "Cevabını **A, B, C veya D** olarak yaz, anında kontrol edeyim!" de (cevabı önceden söyleme).
+
 ${styleMap[settings.teachingStyle]}
 ${settings.includeFormulas ? 'Gerekli yerlerde formül, kural veya hafıza kodlamasını kutucuk/madde olarak mutlaka vurgula.' : ''}
 ${settings.askFollowUpQuestion ? 'Cevabının sonunda öğrencinin konuyu anlayıp anlamadığını ölçen kısa 1 kontrol sorusu veya sonraki adım önerisi ekle.' : ''}
@@ -270,23 +275,25 @@ export async function askGeminiCoach(
         text: userText || 'Bu görseldeki ödev sorusunu veya notu inceleyip adım adım açıkla.',
       });
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${customKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: sysPrompt }] },
-            contents: [...history, { role: 'user', parts: userParts }],
-          }),
-        }
-      );
+      for (const modelName of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${customKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sysPrompt }] },
+              contents: [...history, { role: 'user', parts: userParts }],
+            }),
+          }
+        );
 
-      if (response.ok) {
-        const data = await response.json();
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (reply) {
-          return { text: reply, success: true };
+        if (response.ok) {
+          const data = await response.json();
+          const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (reply) {
+            return { text: reply, success: true };
+          }
         }
       }
     } catch {
@@ -307,7 +314,7 @@ export async function askGeminiCoach(
       ? 'https://akademigo-platform.onrender.com/api/ai/chat'
       : '/api/ai/chat';
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 2500);
+    const timer = window.setTimeout(() => controller.abort(), 9000);
     const apiRes = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

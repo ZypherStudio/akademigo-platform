@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useGame } from '../context/GameContext';
-import { Swords, Trophy, Timer, CheckCircle2, Users, Share2, Copy, KeyRound, Play, Bot, ShieldCheck, History } from 'lucide-react';
+import { Swords, Trophy, Timer, CheckCircle2, Users, Share2, Copy, KeyRound, Play, Bot, ShieldCheck, History, Flame, RotateCcw, TrendingUp, BookOpen } from 'lucide-react';
 import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
 import { KnowzaAvatar } from './KnowzaAvatar';
@@ -262,11 +262,36 @@ const getTrainingOpponents = (userElo: number): DuelOpponent[] => [
 ];
 
 export const QuizDuel: React.FC = () => {
-  const { stats, updateElo, addXpAndGems } = useGame();
+  const { stats, leaderboard, updateElo, addXpAndGems } = useGame();
   const displayIdentity = getDisplayIdentity(stats);
   const trainingPool = getTrainingOpponents(stats.eloRating);
 
+  const [lobbyView, setLobbyView] = useState<'arena' | 'league'>('arena');
   const [phase, setPhase] = useState<'lobby' | 'matchmaking' | 'room_lobby' | 'battle' | 'result'>('lobby');
+  const [playerTaunt, setPlayerTaunt] = useState<string | null>(null);
+  const [opponentTaunt, setOpponentTaunt] = useState<string | null>(null);
+
+  const winStreak = (() => {
+    let s = 0;
+    for (const m of stats.duelHistory || []) {
+      if (m.won) s++;
+      else break;
+    }
+    return s;
+  })();
+
+  const sendDuelTaunt = (msg: string) => {
+    sound.playClick();
+    setPlayerTaunt(msg);
+    setTimeout(() => setPlayerTaunt(null), 2200);
+    if (duelMode === 'bot') {
+      const replies = ['😤 Göreceğiz!', '⚡ Hızımı izle!', '🤔 İyi hamle!', '🔥 Pes etmem!'];
+      setTimeout(() => {
+        setOpponentTaunt(replies[Math.floor(Math.random() * replies.length)]);
+        setTimeout(() => setOpponentTaunt(null), 2000);
+      }, 650);
+    }
+  };
   const [opponent, setOpponent] = useState<DuelOpponent>(trainingPool[0]);
   const [duelMode, setDuelMode] = useState<'bot' | 'live_room'>('bot');
   const [activeQuestions, setActiveQuestions] = useState<DuelQuestion[]>(() => pickRandomDuelQuestions(5));
@@ -299,6 +324,29 @@ export const QuizDuel: React.FC = () => {
 
   const currentTier = getEloTier(stats.eloRating);
   const q = activeQuestions[currentRound] || DUEL_QUESTIONS[0];
+
+  const leagueStandings = (() => {
+    const base = [...leaderboard];
+    if (base.length < 8) {
+      const baseXp = Math.max(120, stats.xp || 0);
+      const cohortRivals = [
+        { id: 'lg-1', name: 'Zeynep K. (1140 ELO)', avatar: '🦊', xp: baseXp + 180, tier: 'silver' as const, isCurrentUser: false },
+        { id: 'lg-2', name: 'Kerem A. (1095 ELO)', avatar: '🦁', xp: baseXp + 95, tier: 'bronze' as const, isCurrentUser: false },
+        { id: 'lg-3', name: 'Elif S. (1060 ELO)', avatar: '🦉', xp: baseXp + 40, tier: 'bronze' as const, isCurrentUser: false },
+        { id: 'lg-4', name: 'Mert T. (1020 ELO)', avatar: '🐺', xp: Math.max(60, baseXp - 25), tier: 'bronze' as const, isCurrentUser: false },
+        { id: 'lg-5', name: 'Defne Y. (995 ELO)', avatar: '🐼', xp: Math.max(45, baseXp - 50), tier: 'bronze' as const, isCurrentUser: false },
+        { id: 'lg-6', name: 'Can B. (970 ELO)', avatar: '🐯', xp: Math.max(30, baseXp - 75), tier: 'bronze' as const, isCurrentUser: false },
+        { id: 'lg-7', name: 'Ece D. (940 ELO)', avatar: '🐨', xp: Math.max(15, baseXp - 100), tier: 'bronze' as const, isCurrentUser: false },
+      ];
+      for (const rival of cohortRivals) {
+        if (base.length >= 8) break;
+        if (!base.some((u) => u.name === rival.name)) {
+          base.push(rival);
+        }
+      }
+    }
+    return base.sort((a, b) => b.xp - a.xp);
+  })();
 
   // Round countdown timer
   useEffect(() => {
@@ -571,10 +619,9 @@ export const QuizDuel: React.FC = () => {
     setPhase('result');
     const isTie = finalUser === finalOpponent;
     const won = finalUser > finalOpponent;
+    const streakBonus = won && winStreak >= 1 ? 10 : 0;
     const delta = won
-      ? opponent.elo > stats.eloRating
-        ? 40
-        : 32
+      ? (opponent.elo > stats.eloRating ? 40 : 32) + streakBonus
       : isTie
       ? 10
       : -18;
@@ -605,9 +652,109 @@ export const QuizDuel: React.FC = () => {
   return (
     <div className="flex-1 w-full max-w-md md:max-w-3xl lg:max-w-4xl mx-auto py-4 px-3 space-y-4 pb-24 select-none">
       
-      {/* 1. Lobby Phase: Quick Play or Friend Room */}
+      {/* 1. Lobby Phase: Quick Play, Friend Room, or Weekly League */}
       {phase === 'lobby' && (
         <div className="space-y-4 animate-pop">
+          {/* Arena vs Weekly League Switcher */}
+          <div className="flex items-center bg-white dark:bg-[#1a2c35] p-1 rounded-2xl border-2 border-amber-200/80 dark:border-[#2b3d45] shadow-xs">
+            <button
+              onClick={() => {
+                sound.playClick();
+                setLobbyView('arena');
+              }}
+              className={`flex-1 py-2.5 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 ${
+                lobbyView === 'arena'
+                  ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Swords className="w-3.5 h-3.5" />
+              <span>1v1 Düello Arenası</span>
+            </button>
+            <button
+              onClick={() => {
+                sound.playClick();
+                setLobbyView('league');
+              }}
+              className={`flex-1 py-2.5 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 ${
+                lobbyView === 'league'
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              <span>Haftalık Lig Tablosu</span>
+            </button>
+          </div>
+
+          {lobbyView === 'league' ? (
+            <div className="space-y-3 animate-pop">
+              <div className="bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-700 rounded-3xl p-5 text-white text-center shadow-lg">
+                <div className="inline-flex items-center gap-1.5 bg-white/20 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider mb-1.5">
+                  💎 Haftalık Türkiye Ligi
+                </div>
+                <h3 className="text-xl font-black">{currentTier.title} Kümesi</h3>
+                <p className="text-white/85 text-xs font-semibold mt-1">
+                  Test ve Düello çözerek XP topla! İlk 3 bir üst lige yükselir, son 2 küme düşer.
+                </p>
+              </div>
+
+              <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-3 flex items-center gap-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <TrendingUp className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <span>İlk 3 sıra Şampiyonlar Ligine terfi eder ve +150 💎 ödül kazanır!</span>
+              </div>
+
+              <div className="bg-white dark:bg-[#1a2c35] rounded-3xl border-2 border-gray-200 dark:border-[#2b3d45] overflow-hidden divide-y divide-gray-100 dark:divide-[#2b3d45] shadow-xs">
+                {leagueStandings.map((u, idx) => {
+                  const rank = idx + 1;
+                  const isPromo = rank <= 3;
+                  const isDemote = leagueStandings.length >= 5 && rank > leagueStandings.length - 2;
+                  return (
+                    <div
+                      key={u.id}
+                      className={`flex items-center justify-between px-4 py-3 ${
+                        u.isCurrentUser ? 'bg-amber-50/90 dark:bg-amber-950/30' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-6 text-center font-black text-sm">
+                          {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank}
+                        </span>
+                        <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">
+                          {u.isCurrentUser ? (
+                            <KnowzaAvatar size="xs" costume={stats.selectedCostume} />
+                          ) : (
+                            u.avatar
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-black text-slate-900 dark:text-white truncate">
+                              {u.name}
+                            </span>
+                            {u.isCurrentUser && (
+                              <span className="text-[9px] font-black bg-amber-400 text-slate-950 px-1.5 py-0.2 rounded">
+                                SEN
+                              </span>
+                            )}
+                          </div>
+                          <span className={`text-[10px] font-bold ${
+                            isPromo ? 'text-emerald-600' : isDemote ? 'text-rose-500' : 'text-slate-400'
+                          }`}>
+                            {isPromo ? '⬆️ Terfi Bölgesi' : isDemote ? '⬇️ Düşme Hattı' : 'Güvenli Bölge'}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-xs font-black text-amber-600 dark:text-amber-400 whitespace-nowrap">
+                        {u.xp} XP
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <>
           {/* Header Banner */}
           <div className="bg-gradient-to-r from-red-600 via-orange-600 to-amber-600 rounded-3xl p-5 text-white shadow-xl text-center relative overflow-hidden">
             <div className="inline-flex items-center gap-1.5 bg-black/20 px-3.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider mb-2">
@@ -619,6 +766,12 @@ export const QuizDuel: React.FC = () => {
             <p className="text-white/90 text-xs font-semibold max-w-xs mx-auto mt-1">
               Rakiplerinle veya arkadaşlarınla canlı yarış, soruları ışık hızında cevapla ve zirveye tırman!
             </p>
+            {winStreak >= 2 && (
+              <div className="mt-2.5 inline-flex items-center gap-1.5 bg-amber-300 text-slate-950 px-3 py-1 rounded-full text-[11px] font-black shadow-sm">
+                <Flame className="w-3.5 h-3.5 fill-orange-600 text-orange-600" />
+                <span>{winStreak} Maçlık Galibiyet Serisi (+10 Bonus ELO!)</span>
+              </div>
+            )}
           </div>
 
           {/* Rating Profile Card */}
@@ -772,7 +925,8 @@ export const QuizDuel: React.FC = () => {
               </p>
             )}
           </div>
-
+          </>
+          )}
         </div>
       )}
 
@@ -889,9 +1043,9 @@ export const QuizDuel: React.FC = () => {
         <div className="space-y-6 animate-pop">
           
           {/* Split Screen Score Bar: Player vs Opponent */}
-          <div className="grid grid-cols-2 gap-2 sm:gap-3 bg-gray-900 text-white p-3 sm:p-4 rounded-3xl border-2 border-gray-800 shadow-lg">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 bg-gray-900 text-white p-3 sm:p-4 rounded-3xl border-2 border-gray-800 shadow-lg relative">
             {/* Player */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 relative">
               <div className="flex-shrink-0">
                 <KnowzaAvatar size="sm" costume={stats.selectedCostume} frameId={stats.equippedAvatarFrame ?? 'none'} />
               </div>
@@ -901,10 +1055,15 @@ export const QuizDuel: React.FC = () => {
                 </div>
                 <div className="text-lg sm:text-2xl font-black">{userScore} Puan</div>
               </div>
+              {playerTaunt && (
+                <div className="absolute -bottom-7 left-1 z-20 bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-md animate-bounce">
+                  {playerTaunt}
+                </div>
+              )}
             </div>
 
             {/* Opponent */}
-            <div className="flex items-center justify-end gap-2 sm:gap-3 text-right min-w-0">
+            <div className="flex items-center justify-end gap-2 sm:gap-3 text-right min-w-0 relative">
               <div className="min-w-0">
                 <div className="text-[10px] sm:text-xs font-black text-red-400 truncate">{opponent.name} ({opponent.elo})</div>
                 <div className="text-lg sm:text-2xl font-black">{opponentScore} Puan</div>
@@ -912,6 +1071,28 @@ export const QuizDuel: React.FC = () => {
               <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-red-600/30 border border-red-400 flex items-center justify-center text-xl sm:text-2xl flex-shrink-0">
                 {opponent.avatar}
               </div>
+              {opponentTaunt && (
+                <div className="absolute -bottom-7 right-1 z-20 bg-rose-500 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-md animate-bounce">
+                  {opponentTaunt}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Live Duel Taunt / Reaction Bar */}
+          <div className="flex items-center justify-between gap-1.5 bg-white dark:bg-[#1a2c35] px-2.5 py-1.5 rounded-2xl border border-amber-200/80 dark:border-[#2b3d45]">
+            <span className="text-[10px] font-black text-slate-500 pl-1">Tepki Gönder:</span>
+            <div className="flex items-center gap-1">
+              {['🔥 Yandın!', '😎 Kolay!', '🤔 Zor Soru!', '⚡ Hızlan!'].map((emote) => (
+                <button
+                  key={emote}
+                  type="button"
+                  onClick={() => sendDuelTaunt(emote)}
+                  className="px-2 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-slate-800 text-[10px] font-black text-slate-800 dark:text-slate-100 active:scale-95 transition"
+                >
+                  {emote}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -998,12 +1179,37 @@ export const QuizDuel: React.FC = () => {
             </div>
           </div>
 
-          <button
-            onClick={() => setPhase('lobby')}
-            className="w-full bg-[#58cc02] hover:bg-[#46a302] text-white font-black py-4 rounded-2xl border-b-4 border-[#46a302] active:border-b-0 active:translate-y-1 transition-all text-xs uppercase tracking-wider"
-          >
-            ARENAYA DÖN
-          </button>
+          {/* Pedagogical Duel Question Review ("Doğru Şeyleri Öğren") */}
+          <div className="text-left bg-amber-50/70 dark:bg-[#202f36] rounded-2xl p-3.5 border border-amber-200/80 dark:border-[#2b3d45] space-y-2">
+            <div className="flex items-center gap-1.5 text-xs font-black text-amber-900 dark:text-amber-300">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Maç Sorularının Doğru Cevap Özeti</span>
+            </div>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+              {activeQuestions.map((dq, i) => (
+                <div key={dq.id} className="text-[11px] bg-white dark:bg-[#1a2c35] p-2 rounded-xl border border-amber-100 dark:border-slate-700">
+                  <p className="font-bold text-slate-800 dark:text-slate-100">{i + 1}. {dq.prompt}</p>
+                  <p className="font-black text-emerald-700 dark:text-emerald-400 mt-0.5">✓ Doğru: {dq.correctAnswer}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              onClick={handleStartMatchmaking}
+              className="w-full bg-[#FFB800] hover:bg-amber-400 text-slate-950 font-black py-3.5 rounded-2xl border-b-4 border-[#CC8800] active:border-b-0 active:translate-y-1 transition-all text-xs uppercase tracking-wider flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>RÖVANŞ OYNA</span>
+            </button>
+            <button
+              onClick={() => setPhase('lobby')}
+              className="w-full bg-[#58cc02] hover:bg-[#46a302] text-white font-black py-3.5 rounded-2xl border-b-4 border-[#46a302] active:border-b-0 active:translate-y-1 transition-all text-xs uppercase tracking-wider"
+            >
+              ARENAYA DÖN
+            </button>
+          </div>
         </div>
       )}
 

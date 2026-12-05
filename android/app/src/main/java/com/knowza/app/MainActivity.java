@@ -1,11 +1,16 @@
 package com.knowza.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import com.getcapacitor.BridgeActivity;
 import com.unity3d.ads.IUnityAdsInitializationListener;
 import com.unity3d.ads.IUnityAdsLoadListener;
@@ -43,6 +48,18 @@ public class MainActivity extends BridgeActivity {
             public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {}
         });
 
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    new String[] { Manifest.permission.POST_NOTIFICATIONS },
+                    901
+                );
+            }
+        }
+        KnowzaStreakReminderReceiver.scheduleDailyReminders(getApplicationContext());
+
         if (getBridge() != null) {
             WebView webView = getBridge().getWebView();
             if (webView != null) {
@@ -53,6 +70,10 @@ public class MainActivity extends BridgeActivity {
                 webView.addJavascriptInterface(
                     new KnowzaAdsBridge(this, webView),
                     "KnowzaNativeAds"
+                );
+                webView.addJavascriptInterface(
+                    new KnowzaNotificationBridge(getApplicationContext()),
+                    "KnowzaNativeNotifications"
                 );
             }
         }
@@ -102,6 +123,36 @@ public class MainActivity extends BridgeActivity {
                 .apply();
 
             KnowzaWidgetProvider.updateAllWidgets(appContext);
+            KnowzaStreakReminderReceiver.scheduleDailyReminders(appContext);
+        }
+    }
+
+    public static class KnowzaNotificationBridge {
+        private final Context appContext;
+
+        public KnowzaNotificationBridge(Context appContext) {
+            this.appContext = appContext;
+        }
+
+        @JavascriptInterface
+        public void sendPreviewNotification(String mood, int streak) {
+            if ("melting".equals(mood)) {
+                KnowzaStreakReminderReceiver.postBearNotification(
+                    appContext,
+                    1002,
+                    "\uD83E\uDEE0 Seri eriyor! Gece yar\u0131s\u0131na az kald\u0131!",
+                    "\uD83D\uDD25 " + Math.max(1, streak) + " g\u00fcnl\u00fck serini kurtarmak i\u00e7in dokun ve 1 h\u0131zl\u0131 test \u00e7\u00f6z!",
+                    R.drawable.knowza_widget_melting
+                );
+            } else {
+                KnowzaStreakReminderReceiver.postBearNotification(
+                    appContext,
+                    1001,
+                    "\uD83D\uDE20 Ay\u0131c\u0131\u011f\u0131n kollar\u0131n\u0131 ba\u011flad\u0131 bekliyor...",
+                    "3 dakikan yok mu? \uD83D\uDD25 " + Math.max(1, streak) + " g\u00fcnl\u00fck serini korumak i\u00e7in tek 1 test yeter!",
+                    R.drawable.knowza_widget_angry
+                );
+            }
         }
     }
 

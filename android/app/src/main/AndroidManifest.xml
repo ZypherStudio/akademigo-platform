@@ -38,6 +38,16 @@
                 android:resource="@xml/knowza_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".KnowzaStreakReminderReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.knowza.app.ACTION_EVENING_REMINDER" />
+                <action android:name="com.knowza.app.ACTION_MELTING_REMINDER" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -52,4 +62,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>

@@ -862,12 +862,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  // Error Notebook actions
+  // Error Notebook actions (deduplicated by prompt so repeated mistakes update cleanly)
   const addMistake = (mistake: MistakeItem) => {
-    setStats(prev => ({
-      ...prev,
-      errorList: [mistake, ...prev.errorList]
-    }));
+    setStats(prev => {
+      const existing = prev.errorList || [];
+      const filtered = existing.filter(e => e.prompt !== mistake.prompt && e.id !== mistake.id);
+      return {
+        ...prev,
+        errorList: [mistake, ...filtered].slice(0, 50),
+      };
+    });
   };
 
   const removeMistake = (id: string) => {

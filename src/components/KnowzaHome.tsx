@@ -36,6 +36,9 @@ import { KnowzaTab } from './KnowzaBottomNav';
 import { KnowzaAvatar } from './KnowzaAvatar';
 import { BearReaction } from './KnowzaBearModel';
 import { KnowzaTestLogo } from './KnowzaTestLogo';
+import { KnowzaWrappedModal } from './KnowzaWrappedModal';
+import { LuckyWheelModal } from './LuckyWheelModal';
+import { buildSpacedReviewLesson } from '../utils/spacedRepetition';
 import { getLocalizedTrack } from '../i18n/locale';
 import { getCourseForRegion } from '../data/regionalCoursesData';
 import { loadCachedOfficialManifest, OfficialSyncManifest, syncOfficialTests } from '../utils/officialSync';
@@ -59,6 +62,9 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
   const { stats, selectedCourseId, setSelectedCourseId, startLesson, regionCode } = useGame();
   const [showAllCategoriesModal, setShowAllCategoriesModal] = useState(false);
   const [showStreakSheet, setShowStreakSheet] = useState(false);
+  const [showWrappedModal, setShowWrappedModal] = useState(false);
+  const [showLuckyWheel, setShowLuckyWheel] = useState(false);
+  const [showTopicGuideModal, setShowTopicGuideModal] = useState(false);
   const [isMusicPlaying, setIsMusicPlaying] = useState(() => sound.getBgmEnabled());
   const [isDark, toggleDarkMode] = useDarkMode();
   const [officialManifest, setOfficialManifest] = useState<OfficialSyncManifest | null>(() =>
@@ -403,6 +409,94 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
 
         </div>
 
+      </div>
+
+      {/* ================= UNUTMA EĞRİSİ TEKRAR + SPOTIFY WRAPPED ÖZET + ŞANS ÇARKI ================= */}
+      <div className="space-y-2.5">
+        {/* Smart Spaced Repetition OR Special Topic Summary Card */}
+        {(stats.errorList?.length || 0) > 0 ? (
+          <div
+            onClick={() => {
+              sound.playClick();
+              const review = buildSpacedReviewLesson(stats.errorList);
+              if (review) startLesson(review);
+            }}
+            className="bg-gradient-to-r from-rose-600 via-pink-600 to-orange-500 rounded-3xl p-3.5 text-white shadow-md flex items-center justify-between gap-3 cursor-pointer active:scale-98 transition"
+          >
+            <div className="min-w-0 flex-1">
+              <span className="inline-block text-[9px] font-black uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-full mb-1">
+                🧠 UNUTMA EĞRİSİ • AKILLI TEKRAR
+              </span>
+              <h4 className="text-xs sm:text-sm font-black leading-tight">
+                Kaçırdığın {stats.errorList.length} Soruyu Tekrar Çöz (+40 XP)
+              </h4>
+              <p className="text-[10px] font-bold text-white/90 truncate mt-0.5">
+                Doğru çözdüklerin Hata Defterinden otomatik temizlenir!
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-2xl bg-white text-rose-600 flex items-center justify-center flex-shrink-0 shadow-sm font-black">
+              <Play className="w-4 h-4 fill-rose-600 ml-0.5" />
+            </div>
+          </div>
+        ) : primaryLesson ? (
+          <div
+            onClick={() => {
+              sound.playClick();
+              setShowTopicGuideModal(true);
+            }}
+            className="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 rounded-3xl p-3.5 text-white shadow-md flex items-center justify-between gap-3 cursor-pointer active:scale-98 transition"
+          >
+            <div className="min-w-0 flex-1">
+              <span className="inline-block text-[9px] font-black uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-full mb-1">
+                📘 ÖZEL KONU ÖZETİ & KURAL REHBERİ
+              </span>
+              <h4 className="text-xs sm:text-sm font-black leading-tight truncate">
+                {primaryLesson.title} — Önce Konuyu Öğren!
+              </h4>
+              <p className="text-[10px] font-bold text-white/90 truncate mt-0.5">
+                Teste girmeden önce temel formülleri ve püf noktalarını incele
+              </p>
+            </div>
+            <div className="w-10 h-10 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
+              <BookOpen className="w-4 h-4 text-white" />
+            </div>
+          </div>
+        ) : null}
+
+        {/* Spotify Wrapped Style Summary + Daily Lucky Wheel Strip */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            onClick={() => {
+              sound.playClick();
+              setShowWrappedModal(true);
+            }}
+            className="bg-gradient-to-br from-[#13072E] via-[#4C1D95] to-[#DB2777] rounded-2xl p-3 text-left text-white shadow-md active:scale-95 transition relative overflow-hidden"
+          >
+            <span className="inline-block text-[8px] font-black uppercase tracking-wider bg-[#1ED760] text-slate-950 px-2 py-0.5 rounded-full mb-1">
+              SPOTIFY TARZI
+            </span>
+            <p className="text-xs font-black leading-tight">Knowza Özetim ✨</p>
+            <p className="text-[10px] font-bold text-white/80 mt-0.5 truncate">
+              Karakterin & Story Kartı
+            </p>
+          </button>
+
+          <button
+            onClick={() => {
+              sound.playClick();
+              setShowLuckyWheel(true);
+            }}
+            className="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 rounded-2xl p-3 text-left text-white shadow-md active:scale-95 transition relative overflow-hidden"
+          >
+            <span className="inline-block text-[8px] font-black uppercase tracking-wider bg-white/25 text-white px-2 py-0.5 rounded-full mb-1">
+              GÜNLÜK HEDİYE
+            </span>
+            <p className="text-xs font-black leading-tight">Şans Çarkı 🎡</p>
+            <p className="text-[10px] font-bold text-white/85 mt-0.5 truncate">
+              Ücretsiz XP, 💎 & Koruma
+            </p>
+          </button>
+        </div>
       </div>
 
       {/* ================= SENİN İÇİN HIZLI GİRİŞ ================= */}
@@ -847,6 +941,64 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
                 );
               })}
             </div>
+          </div>
+        </div>
+      )}
+
+      {showWrappedModal && <KnowzaWrappedModal onClose={() => setShowWrappedModal(false)} />}
+      {showLuckyWheel && <LuckyWheelModal onClose={() => setShowLuckyWheel(false)} />}
+
+      {/* Özel Konu Özeti & Doğru Kurallar Rehberi Modalı */}
+      {showTopicGuideModal && primaryLesson && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 animate-fade"
+          onClick={() => setShowTopicGuideModal(false)}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-3xl p-5 border-2 border-indigo-200 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-black uppercase tracking-wider bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-full">
+                📘 ÖZEL KONU ÖZETİ • {currentCourse?.name}
+              </span>
+              <button
+                onClick={() => setShowTopicGuideModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <h3 className="text-lg font-black text-slate-900">{primaryLesson.title}</h3>
+              <p className="text-xs font-semibold text-slate-500 mt-0.5">{primaryLesson.description}</p>
+            </div>
+
+            <div className="bg-indigo-50/80 rounded-2xl p-3.5 border border-indigo-200/80 space-y-2 max-h-64 overflow-y-auto">
+              {(primaryLesson.summaryNotes && primaryLesson.summaryNotes.length > 0
+                ? primaryLesson.summaryNotes
+                : primaryLesson.questions.map((q) => q.explanation).filter(Boolean).slice(0, 5)
+              ).map((rule, idx) => (
+                <div key={idx} className="flex items-start gap-2 text-xs font-bold text-slate-800">
+                  <span className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center flex-shrink-0 mt-0.5">
+                    {idx + 1}
+                  </span>
+                  <span className="leading-relaxed">{rule}</span>
+                </div>
+              ))}
+            </div>
+
+            <button
+              onClick={() => {
+                setShowTopicGuideModal(false);
+                handleLaunchLesson(primaryLesson);
+              }}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#FFC700] to-[#FFB800] text-slate-950 font-black text-xs border-b-4 border-[#CC8800] active:border-b-0 active:translate-y-0.5 transition flex items-center justify-center gap-2 shadow-md"
+            >
+              <Play className="w-4 h-4 fill-slate-950" />
+              <span>KONUYU ÖĞRENDİM, TESTE BAŞLA (+{primaryLesson.xpReward} XP)</span>
+            </button>
           </div>
         </div>
       )}

@@ -689,22 +689,25 @@ async function handleApi(req, res, pathname, urlObj) {
         }
         userParts.push({ text: userText || 'Bu soruyu adım adım açıkla.' });
 
-        const gRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${serverGeminiKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
-              contents: [...history, { role: 'user', parts: userParts }],
-            }),
-          }
-        );
-        if (gRes.ok) {
-          const gData = await gRes.json();
-          const reply = gData?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (reply) {
-            return sendJson(res, 200, { ok: true, text: reply, provider: 'gemini' });
+        const candidateModels = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+        for (const modelName of candidateModels) {
+          const gRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${serverGeminiKey}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
+                contents: [...history, { role: 'user', parts: userParts }],
+              }),
+            }
+          );
+          if (gRes.ok) {
+            const gData = await gRes.json();
+            const reply = gData?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (reply) {
+              return sendJson(res, 200, { ok: true, text: reply, provider: 'gemini', model: modelName });
+            }
           }
         }
       } catch (err) {

@@ -9,10 +9,10 @@ export interface OfficialSyncManifest {
 }
 
 const CACHE_KEY = 'knowza_official_manifest_v1';
-const REMOTE_MANIFEST_URL =
+const GITHUB_RAW_MANIFEST_URL =
   'https://raw.githubusercontent.com/ZypherStudio/akademigo-platform/main/public/official-tests/manifest.json';
-const RENDER_MANIFEST_URL =
-  'https://akademigo-platform.onrender.com/official-tests/manifest.json';
+const GITHUB_PAGES_MANIFEST_URL =
+  'https://zypherstudio.github.io/akademigo-platform/official-tests/manifest.json';
 
 export function loadCachedOfficialManifest(): OfficialSyncManifest | null {
   try {
@@ -61,8 +61,8 @@ export async function syncOfficialTests(): Promise<OfficialSyncManifest | null> 
     // ignore local fetch error
   }
 
-  // Check live OTA endpoints for even newer curriculum updates
-  const remoteUrls = [REMOTE_MANIFEST_URL, RENDER_MANIFEST_URL];
+  // Check GitHub Raw & GitHub Pages OTA endpoints for newer curriculum updates
+  const remoteUrls = [GITHUB_RAW_MANIFEST_URL, GITHUB_PAGES_MANIFEST_URL];
   for (const url of remoteUrls) {
     try {
       const controller = new AbortController();

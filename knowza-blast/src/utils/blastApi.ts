@@ -28,7 +28,7 @@ export interface PendingBlastGift {
 export type LeaderboardTab = 'daily' | 'endless' | 'sprint' | 'level';
 
 export function buildBlastShareUrl(params: Record<string, string> = {}): string {
-  if (typeof window === 'undefined') return 'https://akademigo-platform.onrender.com/blast/';
+  if (typeof window === 'undefined') return 'https://zypherstudio.github.io/akademigo-platform/blast/';
   const url = new URL(window.location.pathname || './', window.location.origin);
   Object.entries(params).forEach(([k, v]) => {
     if (v) url.searchParams.set(k, v);

@@ -20,17 +20,35 @@ import {
 } from './firebaseClient';
 
 const SESSION_TOKEN_KEY = 'knowza_session_token';
-const CLOUD_API_ORIGIN = 'https://akademigo-platform.onrender.com';
+const CUSTOM_API_ORIGIN = (
+  ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_ORIGIN) || ''
+).trim();
+
+function isCapacitorNativeRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  const proto = window.location?.protocol || '';
+  const host = window.location?.hostname || '';
+  return (
+    proto === 'capacitor:' ||
+    proto === 'file:' ||
+    (host === 'localhost' && window.location?.port !== '5173' && window.location?.port !== '4173')
+  );
+}
+
+function hasRestBackend(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (CUSTOM_API_ORIGIN) return true;
+  if (isCapacitorNativeRuntime()) return false;
+  // GitHub Pages is static-only; REST API is only available when running with local Node backend
+  return !window.location.hostname.endsWith('github.io');
+}
 
 function apiUrl(path: string): string {
   if (typeof window === 'undefined') return path;
-  const proto = window.location?.protocol || '';
-  const host = window.location?.hostname || '';
-  const isCapacitorMobile =
-    proto === 'capacitor:' ||
-    proto === 'file:' ||
-    (host === 'localhost' && window.location?.port !== '5173' && window.location?.port !== '4173');
-  return isCapacitorMobile ? `${CLOUD_API_ORIGIN}${path}` : path;
+  if (CUSTOM_API_ORIGIN && isCapacitorNativeRuntime()) {
+    return `${CUSTOM_API_ORIGIN}${path}`;
+  }
+  return path;
 }
 
 export interface AuthResponse {
@@ -96,6 +114,7 @@ export function setSessionToken(token: string): void {
 }
 
 async function postJson(url: string, body: unknown, token?: string): Promise<{ status: number; data: any } | null> {
+  if (!hasRestBackend() && url.startsWith('/')) return null;
   try {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -359,6 +378,7 @@ export async function fetchServerLeaderboard(): Promise<ServerLeaderboardPlayer[
     const fbPlayers = await fetchFirestoreLeaderboard();
     if (fbPlayers.length > 0) return fbPlayers;
   }
+  if (!hasRestBackend()) return [];
 
   try {
     const res = await fetch(apiUrl('/api/leaderboard'));
@@ -406,6 +426,7 @@ export async function joinLiveDuelRoom(params: {
 }
 
 export async function fetchLiveDuelRoom(code: string): Promise<LiveDuelRoom | null> {
+  if (!hasRestBackend()) return null;
   try {
     const res = await fetch(apiUrl(`/api/duel/room?code=${encodeURIComponent(code)}`));
     if (!res.ok) return null;

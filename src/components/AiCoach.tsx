@@ -232,7 +232,16 @@ export const AiCoach: React.FC = () => {
     setIsSpeaking(true);
     setMascotMood('speaking');
 
-    const ttsEndpoints = ['/api/tts', 'https://akademigo-platform.onrender.com/api/tts'];
+    const isStaticMobile =
+      typeof window !== 'undefined' &&
+      (window.location.protocol === 'capacitor:' ||
+        window.location.protocol === 'file:' ||
+        window.location.hostname.endsWith('github.io') ||
+        (window.location.hostname === 'localhost' && window.location.port === ''));
+    const customOrigin = (
+      ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_ORIGIN) || ''
+    ).trim();
+    const ttsEndpoints = customOrigin ? [`${customOrigin}/api/tts`] : isStaticMobile ? [] : ['/api/tts'];
     for (const url of ttsEndpoints) {
       try {
         const res = await fetch(url, {

@@ -301,18 +301,23 @@ export async function askGeminiCoach(
     }
   }
 
-  // Try Knowza backend AI endpoint (/api/ai/chat) in case server has GEMINI_API_KEY configured
+  // Try optional local/custom AI backend (/api/ai/chat) when running with Node backend (no dead Render URL)
   try {
     const cap = (typeof window !== 'undefined' ? (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor : undefined);
-    const isNativeOrFile =
+    const customApiOrigin = (
+      ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_ORIGIN) || ''
+    ).trim();
+    const isStaticHost =
       typeof window !== 'undefined' &&
       (Boolean(cap?.isNativePlatform?.()) ||
         window.location.protocol === 'capacitor:' ||
         window.location.protocol === 'file:' ||
+        window.location.hostname.endsWith('github.io') ||
         (window.location.hostname === 'localhost' && window.location.port === ''));
-    const endpoint = isNativeOrFile
-      ? 'https://akademigo-platform.onrender.com/api/ai/chat'
-      : '/api/ai/chat';
+    if (isStaticHost && !customApiOrigin) {
+      throw new Error('static_runtime_skip_api');
+    }
+    const endpoint = customApiOrigin ? `${customApiOrigin}/api/ai/chat` : '/api/ai/chat';
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 9000);
     const apiRes = await fetch(endpoint, {

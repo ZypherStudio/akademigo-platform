@@ -16,6 +16,8 @@
 }
 -keep class com.unity3d.ads.** { *; }
 -dontwarn com.unity3d.ads.**
+-keep class com.android.billingclient.** { *; }
+-dontwarn com.android.billingclient.**
 -dontwarn com.facebook.**
 -dontwarn com.apple.**
 -keep class io.capawesome.capacitorjs.plugins.firebase.authentication.** { *; }

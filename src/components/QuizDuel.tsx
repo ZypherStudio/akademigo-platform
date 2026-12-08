@@ -18,6 +18,7 @@ import {
   isFirebaseConfigured,
   subscribeFirestoreDuelRoom,
 } from '../utils/firebaseClient';
+import { getDivisionInfo, getLeagueWeekCountdown } from '../utils/weeklyLeague';
 
 interface DuelQuestion {
   id: number;
@@ -323,6 +324,10 @@ export const QuizDuel: React.FC = () => {
   const [roomBusy, setRoomBusy] = useState(false);
   const [roomCopied, setRoomCopied] = useState(false);
   const [roomFriendJoined, setRoomFriendJoined] = useState(false);
+  const [leagueClaimToast, setLeagueClaimToast] = useState<string | null>(null);
+  const { claimWeeklyLeagueReward } = useGame();
+  const divisionInfo = getDivisionInfo(stats.leagueDivisionIndex);
+  const weekCountdown = getLeagueWeekCountdown();
 
   // ELO Tier Name
   const getEloTier = (elo: number) => {
@@ -750,23 +755,70 @@ export const QuizDuel: React.FC = () => {
 
           {lobbyView === 'league' ? (
             <div className="space-y-3 animate-pop">
-              <div className="bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-700 rounded-3xl p-5 text-white text-center shadow-lg">
-                <div className="inline-flex items-center gap-1.5 bg-white/20 px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider mb-1.5">
-                  💎 Haftalık Türkiye Ligi
+              {/* Division & Live Season Countdown Banner */}
+              <div className={`bg-gradient-to-r ${divisionInfo.gradient} rounded-3xl p-5 text-white text-center shadow-lg relative overflow-hidden`}>
+                <div className="flex items-center justify-center gap-2 mb-1.5">
+                  <span className="inline-flex items-center gap-1 bg-white/20 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider">
+                    {divisionInfo.emoji} Haftalık Lig
+                  </span>
+                  <span className="inline-flex items-center gap-1 bg-black/25 px-2.5 py-0.5 rounded-full text-[10px] font-black">
+                    ⏳ {weekCountdown.labelTr}
+                  </span>
                 </div>
-                <h3 className="text-xl font-black">{currentTier.title} Kümesi</h3>
-                <p className="text-white/85 text-xs font-semibold mt-1">
-                  Test ve Düello çözerek XP topla! İlk 3 bir üst lige yükselir, son 2 küme düşer.
+                <h3 className="text-xl font-black">{divisionInfo.nameTr}</h3>
+                <p className="text-white/90 text-xs font-semibold mt-1">
+                  Bu hafta <span className="font-black text-amber-200">{stats.weeklyLeagueXp || 0} Haftalık XP</span> topladın! İlk 3 üst kümeye çıkar.
                 </p>
+                {/* Exact Division Rewards Row */}
+                <div className="mt-3 grid grid-cols-3 gap-1.5 bg-black/20 rounded-2xl p-2 text-[10px] font-black">
+                  <div className="text-amber-200">🥇 +{divisionInfo.top1Gems} 💎</div>
+                  <div className="text-slate-100">🥈 +{divisionInfo.top2Gems} 💎</div>
+                  <div className="text-orange-200">🥉 +{divisionInfo.top3Gems} 💎</div>
+                </div>
               </div>
+
+              {/* Claimable Pending Weekly Reward Card (when ISO week rolls over) */}
+              {stats.pendingLeagueReward && (
+                <div className="bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 rounded-3xl p-4 text-slate-950 shadow-lg border-2 border-amber-200 flex items-center justify-between gap-3 animate-bounceSubtle">
+                  <div>
+                    <span className="text-[10px] font-black uppercase bg-slate-950 text-amber-300 px-2 py-0.5 rounded-full">
+                      HAFTALIK ÖDÜL HAZIR
+                    </span>
+                    <h4 className="font-black text-sm mt-1">
+                      #{stats.pendingLeagueReward.rank}. Sıra • {stats.pendingLeagueReward.newDivision}
+                    </h4>
+                    <p className="text-xs font-bold text-slate-900">
+                      +{stats.pendingLeagueReward.rewardGems} 💎 ve +{stats.pendingLeagueReward.rewardXp} XP kazan!
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const claimed = claimWeeklyLeagueReward();
+                      if (claimed) {
+                        setLeagueClaimToast(`🎉 +${claimed.gems} 💎 ve +${claimed.xp} XP hesabına eklendi!`);
+                        window.setTimeout(() => setLeagueClaimToast(null), 3500);
+                      }
+                    }}
+                    className="px-4 py-2.5 rounded-2xl bg-slate-950 text-amber-300 font-black text-xs shadow-md active:scale-95 transition whitespace-nowrap"
+                  >
+                    Ödülü Al 🎁
+                  </button>
+                </div>
+              )}
+
+              {leagueClaimToast && (
+                <div className="bg-emerald-600 text-white text-xs font-black px-4 py-2.5 rounded-2xl text-center shadow-md">
+                  {leagueClaimToast}
+                </div>
+              )}
 
               <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                 <div className="flex items-center gap-2 min-w-0">
                   <TrendingUp className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <span className="leading-snug">
                     {leaderboard.length > 1
-                      ? `Canlı Oyuncular + Sezon Grubu (${leaderboard.length} kayıtlı) • İlk 3 terfi (+150 💎)!`
-                      : 'İlk 3 sıra Şampiyonlar Ligine terfi eder (+150 💎) • Rakibine ⚔️ butonundan meydan oku!'}
+                      ? `Canlı Sıralama (${leaderboard.length} oyuncu) • Hafta bitince ödüller otomatik verilir!`
+                      : `Sezon Grubu Aktif • İlk 3'e girip hafta bitiminde +${divisionInfo.top3Gems}–${divisionInfo.top1Gems} 💎 kazan!`}
                   </span>
                 </div>
               </div>

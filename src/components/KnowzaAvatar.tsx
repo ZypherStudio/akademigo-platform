@@ -1132,7 +1132,7 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
     ? 'bg-gradient-to-br from-emerald-900 via-teal-800/80 to-slate-950'
     : isKing
     ? 'bg-gradient-to-br from-amber-900/85 via-amber-700/65 to-slate-950/95'
-    : 'bg-gradient-to-br from-amber-500/25 via-amber-200/20 to-slate-900/50';
+    : 'bg-[radial-gradient(circle_at_35%_25%,#FFFBEB_0%,#FDE68A_55%,#F59E0B_100%)] border border-amber-300/80';
 
   return (
     <div
@@ -1161,7 +1161,7 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
           speaking={speaking}
           reaction={reaction}
           pose={pose}
-          className="relative z-[2] scale-[0.92] translate-y-[1%]"
+          className="relative z-[2] scale-[0.98] translate-y-[4%]"
         />
         {speaking && (
           <div className="absolute inset-0 rounded-full border-2 border-amber-300/75 animate-ping pointer-events-none z-[5]" />

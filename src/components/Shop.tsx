@@ -99,6 +99,7 @@ export const Shop: React.FC = () => {
   }, []);
 
   const isPlayConnected = isNativePlayBillingAvailable();
+  const canUseTestPreview = Boolean(stats.isFounder || !isPlayConnected);
 
   const resolvePackagePrice = (pkg: StorePackageItem) => {
     const fallback = pricing.isTurkey ? pkg.priceTR : pkg.priceUSD;
@@ -1562,25 +1563,31 @@ export const Shop: React.FC = () => {
             </div>
 
             <p className="text-[11px] font-medium text-slate-500 leading-snug">
-              Play Console &rarr; Para Kazanma panelinde bu SKU tanımlandığında gerçek Google Play ödeme penceresi açılır. Şimdi test/önizleme olarak paketi deneyebilirsin.
+              {canUseTestPreview
+                ? 'Play Console -> Para Kazanma panelinde bu SKU tanımlandığında gerçek Google Play ödeme penceresi açılır. Kurucu / Test modunda önizleme olarak deneyebilirsin.'
+                : 'Bu ürün şu anda Google Play Mağazasında etkinleşiyor veya Play Store bağlantısı kurulamadı. İnternet bağlantını kontrol edip tekrar deneyebilirsin.'}
             </p>
 
             <div className="space-y-2">
-              <button
-                onClick={() => {
-                  const fn = pendingPlayPreview.onConfirmPreview;
-                  setPendingPlayPreview(null);
-                  fn();
-                }}
-                className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#FFC700] to-[#FFB800] text-slate-950 font-black text-xs shadow-md active:scale-95 transition"
-              >
-                ✨ Test Önizlemesi ile Paketi Aç
-              </button>
+              {canUseTestPreview && (
+                <button
+                  onClick={() => {
+                    const fn = pendingPlayPreview.onConfirmPreview;
+                    setPendingPlayPreview(null);
+                    fn();
+                  }}
+                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#FFC700] to-[#FFB800] text-slate-950 font-black text-xs shadow-md active:scale-95 transition"
+                >
+                  ✨ Kurucu / Test Önizlemesi ile Aç
+                </button>
+              )}
               <button
                 onClick={() => setPendingPlayPreview(null)}
-                className="w-full py-2 text-xs font-bold text-slate-500"
+                className={`w-full py-2.5 rounded-2xl text-xs font-black ${
+                  canUseTestPreview ? 'text-slate-500' : 'bg-slate-900 text-amber-300'
+                }`}
               >
-                İptal
+                {canUseTestPreview ? 'İptal' : 'Tamam'}
               </button>
             </div>
           </div>

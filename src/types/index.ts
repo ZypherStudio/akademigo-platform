@@ -338,6 +338,18 @@ export interface UserStats {
   xpMultiplierBonus?: number;
   activeBearPose?: BearPoseId;
   playBillingTokens?: Record<string, string>;
+  weeklyLeagueKey?: string;
+  weeklyLeagueXp?: number;
+  leagueDivisionIndex?: number;
+  pendingLeagueReward?: {
+    weekKey: string;
+    rank: number;
+    rewardGems: number;
+    rewardXp: number;
+    outcome: 'promoted' | 'safe' | 'demoted';
+    newDivision: string;
+    nextDivisionIndex: number;
+  } | null;
 }
 
 export interface AchievementToastData {

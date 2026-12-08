@@ -14,6 +14,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
+  deleteUser,
   Auth,
   User,
 } from 'firebase/auth';
@@ -521,6 +522,22 @@ export async function signOutFirebase(): Promise<void> {
     await signOut(instances.auth);
   } catch {
     // Ignore sign-out errors
+  }
+}
+
+export async function deleteCurrentFirebaseUser(): Promise<void> {
+  const instances = getFirebaseInstances();
+  if (!instances) return;
+  try {
+    if (instances.auth.currentUser) {
+      await deleteUser(instances.auth.currentUser);
+    }
+  } catch {
+    try {
+      await signOut(instances.auth);
+    } catch {
+      // Ignore fallback sign-out error
+    }
   }
 }
 

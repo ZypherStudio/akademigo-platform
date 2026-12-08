@@ -55,6 +55,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
     setActiveVipTheme,
     setActiveBearPose,
     applyRestoredPlayProducts,
+    deleteCurrentAccount,
   } = useGame();
   const activeVipThemeMeta = getActiveVipTheme(stats.activeVipTheme);
   const activePose: BearPoseId = stats.activeBearPose || 'dance';
@@ -72,6 +73,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
   const [nameInput, setNameInput] = useState(stats.username || '');
   const [nameFeedback, setNameFeedback] = useState<string | null>(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [activeModal, setActiveModal] = useState<string | null>(null);
 
   React.useEffect(() => {
@@ -484,18 +486,29 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
           </button>
         </div>
 
-        {/* Logout or Account Action */}
+        {/* Logout, Account Deletion (Play Store Policy) & Sign-In */}
         {stats.isLoggedIn ? (
-          <button
-            onClick={() => {
-              soundSystem.playClick();
-              setShowLogoutConfirm(true);
-            }}
-            className="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs flex items-center justify-center gap-2 transition"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Hesaptan Çıkış Yap</span>
-          </button>
+          <div className="space-y-2">
+            <button
+              onClick={() => {
+                soundSystem.playClick();
+                setShowLogoutConfirm(true);
+              }}
+              className="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs flex items-center justify-center gap-2 transition"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Hesaptan Çıkış Yap</span>
+            </button>
+            <button
+              onClick={() => {
+                soundSystem.playClick();
+                setShowDeleteConfirm(true);
+              }}
+              className="w-full py-2 rounded-2xl text-slate-400 hover:text-rose-600 font-bold text-[11px] transition"
+            >
+              Hesabı ve Tüm Verileri Kalıcı Olarak Sil
+            </button>
+          </div>
         ) : (
           <button
             onClick={onOpenAuth}
@@ -687,7 +700,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                 {activeModal === 'languages' &&
                   'Knowza üzerinde Türkçe, İngilizce, Almanca ve Fransızca dilleri arasında pratik yapabilirsiniz.'}
                 {activeModal === 'help' &&
-                  'Herhangi bir sorun için destek@knowza.app üzerinden bizimle 7/24 iletişime geçebilirsiniz.'}
+                  'Herhangi bir sorun, gizlilik talebi veya ödeme desteği için destek@knowza.app üzerinden bizimle 7/24 iletişime geçebilirsiniz. Tüm sınav ilerlemeleri ve abonelikler güvenli şekilde şifrelenir.'}
               </p>
             )}
 
@@ -740,6 +753,35 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                 className="w-full py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition"
               >
                 Yine de Çıkış Yap
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Permanent Account Deletion Confirmation (Play Store Requirement) */}
+      {showDeleteConfirm && (
+        <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4 animate-fade">
+          <div className="bg-white rounded-3xl p-5 max-w-sm w-full border-2 border-rose-300 shadow-2xl text-center space-y-3">
+            <h3 className="text-lg font-black text-rose-700">Hesabını Kalıcı Olarak Sil?</h3>
+            <p className="text-xs font-semibold text-slate-600 leading-relaxed">
+              Tüm XP, seri, hata defteri, kostümler ve yerel profil verilerin kalıcı olarak silinir. Bu işlem geri alınamaz.
+            </p>
+            <div className="space-y-2 pt-1">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                className="w-full py-3 rounded-2xl bg-slate-900 text-amber-300 font-black text-xs"
+              >
+                Vazgeç
+              </button>
+              <button
+                onClick={async () => {
+                  setShowDeleteConfirm(false);
+                  await deleteCurrentAccount();
+                }}
+                className="w-full py-2.5 rounded-2xl bg-rose-600 text-white font-black text-xs"
+              >
+                Evet, Hesabımı Kalıcı Sil
               </button>
             </div>
           </div>

@@ -222,7 +222,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
 
   return (
     <svg
-      viewBox="-2 -3 124 124"
+      viewBox="-2 -8 124 124"
       width={size}
       height={size}
       className={`overflow-visible select-none pointer-events-none ${rootMotionClass} ${className}`}
@@ -299,7 +299,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         {config.outfit === 'royal_cape' ? (
           <g filter={`url(#${uid}-softShadow)`}>
             {/* Royal Velvet Cape */}
-            <path d="M22 112 C25 82, 40 76, 60 76 C80 76, 95 82, 98 112 Z" fill={`url(#${uid}-royalGrad)`} />
+            <path d="M16 130 C21 86, 39 76, 60 76 C81 76, 99 86, 104 130 Z" fill={`url(#${uid}-royalGrad)`} />
             {/* Plush Ermine White Fur Collar */}
             <path d="M31 82 Q60 97 89 82 Q85 74 60 74 Q35 74 31 82 Z" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
             <circle cx="43" cy="83" r="1.6" fill="#1E293B" />
@@ -314,7 +314,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
           </g>
         ) : config.outfit === 'space_suit' ? (
           <g filter={`url(#${uid}-softShadow)`}>
-            <path d="M24 112 C27 83, 41 76, 60 76 C79 76, 93 83, 96 112 Z" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
+            <path d="M18 130 C23 86, 40 76, 60 76 C80 76, 97 86, 102 130 Z" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
             <path d="M35 81 Q60 90 85 81" fill="none" stroke="#F97316" strokeWidth="4.5" strokeLinecap="round" />
             <rect x="49" y="91" width="22" height="12" rx="3.5" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.2" />
             <text x="60" y="99.5" textAnchor="middle" fontSize="7.5" fontWeight="900" fill="#38BDF8">
@@ -323,15 +323,15 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
           </g>
         ) : config.outfit === 'graduate_robe' ? (
           <g filter={`url(#${uid}-softShadow)`}>
-            <path d="M24 112 C27 83, 41 76, 60 76 C79 76, 93 83, 96 112 Z" fill="#1E1B4B" />
+            <path d="M18 130 C23 86, 40 76, 60 76 C80 76, 97 86, 102 130 Z" fill="#1E1B4B" />
             {/* Golden Academic Stole */}
-            <path d="M44 78 L52 110 L60 110 L51 77 Z" fill={`url(#${uid}-goldGrad)`} />
-            <path d="M76 78 L68 110 L60 110 L69 77 Z" fill={`url(#${uid}-goldGrad)`} />
+            <path d="M44 78 L52 126 L60 126 L51 77 Z" fill={`url(#${uid}-goldGrad)`} />
+            <path d="M76 78 L68 126 L60 126 L69 77 Z" fill={`url(#${uid}-goldGrad)`} />
           </g>
         ) : (
           <g filter={`url(#${uid}-softShadow)`}>
             {/* Signature Knowza Dark Hoodie / Cyber Jacket */}
-            <path d="M25 112 C28 83, 42 76, 60 76 C78 76, 92 83, 95 112 Z" fill={`url(#${uid}-hoodieGrad)`} />
+            <path d="M19 130 C24 86, 41 76, 60 76 C79 76, 96 86, 101 130 Z" fill={`url(#${uid}-hoodieGrad)`} />
             <path d="M36 80 Q60 91 84 80" fill="none" stroke={isCyber ? '#22D3EE' : '#4A3B42'} strokeWidth="2.8" strokeLinecap="round" />
             <path d="M50 84 L48 97" stroke={isCyber ? '#22D3EE' : '#FACC15'} strokeWidth="2.2" strokeLinecap="round" />
             <path d="M70 84 L72 97" stroke={isCyber ? '#22D3EE' : '#FACC15'} strokeWidth="2.2" strokeLinecap="round" />

@@ -30,8 +30,14 @@ import {
   saveAccountRecord,
   applyFounderPrivileges,
   isFounderAccount,
-  FOUNDER_EMAILS
+  FOUNDER_EMAILS,
+  removeSavedAccount
 } from '../utils/accountStorage';
+import {
+  evaluateWeeklyLeagueOutcome,
+  getIsoWeekKey,
+} from '../utils/weeklyLeague';
+import { deleteCurrentFirebaseUser } from '../utils/firebaseClient';
 import {
   fetchServerLeaderboard,
   ServerLeaderboardPlayer,
@@ -136,6 +142,8 @@ interface GameContextType {
   remainingStreakRestores: number;
   restoreBrokenStreak: () => { success: boolean; remaining: number };
   dismissBrokenStreak: () => void;
+  claimWeeklyLeagueReward: () => { gems: number; xp: number; outcome: string } | null;
+  deleteCurrentAccount: () => Promise<void>;
 }
 
 const DEFAULT_MISTAKES: MistakeItem[] = [
@@ -220,6 +228,19 @@ const DEFAULT_STATS: UserStats = {
   purchasedPackages: [] as string[],
   xpMultiplierBonus: 1,
   activeBearPose: 'dance' as BearPoseId,
+  weeklyLeagueKey: getIsoWeekKey(),
+  weeklyLeagueXp: 0,
+  leagueDivisionIndex: 0,
+  pendingLeagueReward: null,
+};
+
+const computeWeeklyXpState = (prev: UserStats, gainedXp: number) => {
+  const currentWeek = getIsoWeekKey();
+  const baseWeekly = prev.weeklyLeagueKey === currentWeek ? prev.weeklyLeagueXp || 0 : 0;
+  return {
+    weeklyLeagueKey: currentWeek,
+    weeklyLeagueXp: baseWeekly + Math.max(0, gainedXp),
+  };
 };
 
 const computeXpMultiplier = (prev: UserStats): number => {
@@ -578,7 +599,53 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     tick();
     const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
+    // Evaluate Weekly League rollover rewards automatically whenever week key changes
+  useEffect(() => {
+    const currentWeek = getIsoWeekKey();
+    if (!stats.isLoggedIn) return;
+    if (stats.weeklyLeagueKey && stats.weeklyLeagueKey !== currentWeek && !stats.pendingLeagueReward) {
+      const outcome = evaluateWeeklyLeagueOutcome(stats.leagueDivisionIndex || 0, stats.weeklyLeagueXp || 0);
+      setStats((prev) => ({
+        ...prev,
+        weeklyLeagueKey: currentWeek,
+        weeklyLeagueXp: 0,
+        pendingLeagueReward: {
+          weekKey: prev.weeklyLeagueKey || currentWeek,
+          rank: outcome.estimatedRank,
+          rewardGems: outcome.rewardGems,
+          rewardXp: outcome.rewardXp,
+          outcome: outcome.outcome,
+          newDivision: outcome.newDivisionName,
+          nextDivisionIndex: outcome.nextDivisionIndex,
+        },
+      }));
+    } else if (!stats.weeklyLeagueKey) {
+      setStats((prev) => ({ ...prev, weeklyLeagueKey: currentWeek }));
+    }
+  }, [stats.isLoggedIn, stats.weeklyLeagueKey]);
+
+  const claimWeeklyLeagueReward = () => {
+    if (!stats.pendingLeagueReward) return null;
+    const reward = stats.pendingLeagueReward;
+    sound.playVictory();
+    confetti({ particleCount: 90, spread: 80 });
+    setStats((prev) => {
+      if (!prev.pendingLeagueReward) return prev;
+      const nextXp = (prev.xp || 0) + reward.rewardXp;
+      return {
+        ...prev,
+        gems: (prev.gems || 0) + reward.rewardGems,
+        xp: nextXp,
+        currentLevel: Math.floor(nextXp / 100) + 1,
+        levelProgress: nextXp % 100,
+        leagueDivisionIndex: reward.nextDivisionIndex,
+        pendingLeagueReward: null,
+      };
+    });
+    return { gems: reward.rewardGems, xp: reward.rewardXp, outcome: reward.outcome };
+  };
+
+  return () => window.clearInterval(timer);
   }, [stats.isPro, stats.isFounder, stats.hearts, stats.maxHearts, stats.lastHeartRegenAt]);
 
   const dismissAchievement = () => {
@@ -714,9 +781,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const finalXp = newXp + (pendingAchievement?.xpReward || 0);
+      const weeklyState = computeWeeklyXpState(prev, effectiveXp + (pendingAchievement?.xpReward || 0));
       return {
         ...prev,
         xp: finalXp,
+        ...weeklyState,
         gems: newGems + (pendingAchievement?.gemReward || 0),
         streak: newStreak,
         inventory: {
@@ -854,6 +923,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         : prev.duelHistory || [];
 
       const newXp = prev.xp + (won ? 25 : 10);
+      const weeklyState = computeWeeklyXpState(prev, won ? 25 : 10);
       const { nextStreak, todayStr, dailyQuest, nextStreakFreezeCount } = computeNextStreakState(prev);
       return {
         ...prev,
@@ -861,6 +931,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         duelWins: prev.duelWins + (won ? 1 : 0),
         duelLosses: prev.duelLosses + (won ? 0 : 1),
         xp: newXp,
+        ...weeklyState,
         streak: nextStreak,
         inventory: {
           ...prev.inventory,
@@ -1071,7 +1142,53 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
     });
 
-    return () => {
+    // Evaluate Weekly League rollover rewards automatically whenever week key changes
+  useEffect(() => {
+    const currentWeek = getIsoWeekKey();
+    if (!stats.isLoggedIn) return;
+    if (stats.weeklyLeagueKey && stats.weeklyLeagueKey !== currentWeek && !stats.pendingLeagueReward) {
+      const outcome = evaluateWeeklyLeagueOutcome(stats.leagueDivisionIndex || 0, stats.weeklyLeagueXp || 0);
+      setStats((prev) => ({
+        ...prev,
+        weeklyLeagueKey: currentWeek,
+        weeklyLeagueXp: 0,
+        pendingLeagueReward: {
+          weekKey: prev.weeklyLeagueKey || currentWeek,
+          rank: outcome.estimatedRank,
+          rewardGems: outcome.rewardGems,
+          rewardXp: outcome.rewardXp,
+          outcome: outcome.outcome,
+          newDivision: outcome.newDivisionName,
+          nextDivisionIndex: outcome.nextDivisionIndex,
+        },
+      }));
+    } else if (!stats.weeklyLeagueKey) {
+      setStats((prev) => ({ ...prev, weeklyLeagueKey: currentWeek }));
+    }
+  }, [stats.isLoggedIn, stats.weeklyLeagueKey]);
+
+  const claimWeeklyLeagueReward = () => {
+    if (!stats.pendingLeagueReward) return null;
+    const reward = stats.pendingLeagueReward;
+    sound.playVictory();
+    confetti({ particleCount: 90, spread: 80 });
+    setStats((prev) => {
+      if (!prev.pendingLeagueReward) return prev;
+      const nextXp = (prev.xp || 0) + reward.rewardXp;
+      return {
+        ...prev,
+        gems: (prev.gems || 0) + reward.rewardGems,
+        xp: nextXp,
+        currentLevel: Math.floor(nextXp / 100) + 1,
+        levelProgress: nextXp % 100,
+        leagueDivisionIndex: reward.nextDivisionIndex,
+        pendingLeagueReward: null,
+      };
+    });
+    return { gems: reward.rewardGems, xp: reward.rewardXp, outcome: reward.outcome };
+  };
+
+  return () => {
       active = false;
       if (unsubscribe) unsubscribe();
     };
@@ -1088,6 +1205,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStats(DEFAULT_STATS);
     setNotes(DEFAULT_NOTES);
     localStorage.removeItem('knowza_has_started');
+  };
+
+  const deleteCurrentAccount = async () => {
+    sound.playClick();
+    if (stats.email) {
+      removeSavedAccount(stats.email);
+    }
+    setSessionToken('');
+    await deleteCurrentFirebaseUser();
+    setStats(DEFAULT_STATS);
+    setNotes(DEFAULT_NOTES);
+    localStorage.removeItem('knowza_has_started');
+    localStorage.removeItem('akademi_user_stats');
+    localStorage.removeItem('akademi_notes');
   };
 
   // Knowza Costume Purchase & Equip
@@ -1165,6 +1296,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const effectiveXp = xp * xpMultiplier;
       const newXp = prev.xp + effectiveXp;
       const newGems = prev.gems + gems;
+      const weeklyState = effectiveXp > 0 ? computeWeeklyXpState(prev, effectiveXp) : {};
       if (effectiveXp <= 0) {
         return {
           ...prev,
@@ -1177,6 +1309,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ...prev,
         xp: newXp,
         gems: newGems,
+        ...weeklyState,
         streak: nextStreak,
         inventory: {
           ...prev.inventory,
@@ -1202,6 +1335,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const gainedGems = isCorrect && currentCombo > 0 && currentCombo % 3 === 0 ? 2 : isCorrect ? 1 : 0;
       const newXp = prev.xp + gainedXp;
       const newGems = prev.gems + gainedGems;
+      const weeklyState = computeWeeklyXpState(prev, gainedXp);
       const nextReels = {
         solved: prevReels.solved + 1,
         correct: prevReels.correct + (isCorrect ? 1 : 0),
@@ -1220,6 +1354,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ...prev,
         xp: newXp,
         gems: newGems,
+        ...weeklyState,
         streak: nextStreak,
         inventory: {
           ...prev.inventory,
@@ -1647,6 +1782,52 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const leaderboard: LeaderboardUser[] = realEntries.sort((a, b) => b.xp - a.xp);
 
+  // Evaluate Weekly League rollover rewards automatically whenever week key changes
+  useEffect(() => {
+    const currentWeek = getIsoWeekKey();
+    if (!stats.isLoggedIn) return;
+    if (stats.weeklyLeagueKey && stats.weeklyLeagueKey !== currentWeek && !stats.pendingLeagueReward) {
+      const outcome = evaluateWeeklyLeagueOutcome(stats.leagueDivisionIndex || 0, stats.weeklyLeagueXp || 0);
+      setStats((prev) => ({
+        ...prev,
+        weeklyLeagueKey: currentWeek,
+        weeklyLeagueXp: 0,
+        pendingLeagueReward: {
+          weekKey: prev.weeklyLeagueKey || currentWeek,
+          rank: outcome.estimatedRank,
+          rewardGems: outcome.rewardGems,
+          rewardXp: outcome.rewardXp,
+          outcome: outcome.outcome,
+          newDivision: outcome.newDivisionName,
+          nextDivisionIndex: outcome.nextDivisionIndex,
+        },
+      }));
+    } else if (!stats.weeklyLeagueKey) {
+      setStats((prev) => ({ ...prev, weeklyLeagueKey: currentWeek }));
+    }
+  }, [stats.isLoggedIn, stats.weeklyLeagueKey]);
+
+  const claimWeeklyLeagueReward = () => {
+    if (!stats.pendingLeagueReward) return null;
+    const reward = stats.pendingLeagueReward;
+    sound.playVictory();
+    confetti({ particleCount: 90, spread: 80 });
+    setStats((prev) => {
+      if (!prev.pendingLeagueReward) return prev;
+      const nextXp = (prev.xp || 0) + reward.rewardXp;
+      return {
+        ...prev,
+        gems: (prev.gems || 0) + reward.rewardGems,
+        xp: nextXp,
+        currentLevel: Math.floor(nextXp / 100) + 1,
+        levelProgress: nextXp % 100,
+        leagueDivisionIndex: reward.nextDivisionIndex,
+        pendingLeagueReward: null,
+      };
+    });
+    return { gems: reward.rewardGems, xp: reward.rewardXp, outcome: reward.outcome };
+  };
+
   return (
     <GameContext.Provider
       value={{
@@ -1710,6 +1891,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         remainingStreakRestores,
         restoreBrokenStreak,
         dismissBrokenStreak,
+        claimWeeklyLeagueReward,
+        deleteCurrentAccount,
       }}
     >
       {children}

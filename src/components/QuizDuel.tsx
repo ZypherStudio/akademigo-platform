@@ -4,6 +4,8 @@ import { Swords, Trophy, Timer, CheckCircle2, Users, Share2, Copy, KeyRound, Pla
 import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
 import { KnowzaAvatar } from './KnowzaAvatar';
+import { BearReaction } from './KnowzaBearModel';
+import { KnowzaCostume } from '../types';
 import { getDisplayIdentity } from '../utils/accountStorage';
 import {
   createLiveDuelRoom,
@@ -252,13 +254,14 @@ interface DuelOpponent {
   avatar: string;
   elo: number;
   isBot: boolean;
+  costume: KnowzaCostume;
 }
 
 const getTrainingOpponents = (userElo: number): DuelOpponent[] => [
-  { name: 'Knowza Bot • Hızlı Çırak', avatar: '🤖', elo: Math.max(800, userElo - 35), isBot: true },
-  { name: 'Knowza Bot • Odaklı Uzman', avatar: '🧠', elo: userElo + 15, isBot: true },
-  { name: 'Knowza Bot • Stratejist', avatar: '⚡', elo: userElo + 45, isBot: true },
-  { name: 'Knowza Bot • Akademi Ustası', avatar: '🎓', elo: Math.max(900, userElo - 10), isBot: true },
+  { name: 'Knowza Bot • Hızlı Çırak', avatar: '🤖', elo: Math.max(800, userElo - 35), isBot: true, costume: 'cyber' },
+  { name: 'Knowza Bot • Odaklı Uzman', avatar: '🧠', elo: userElo + 15, isBot: true, costume: 'graduate' },
+  { name: 'Knowza Bot • Stratejist', avatar: '⚡', elo: userElo + 45, isBot: true, costume: 'shadow_raven' },
+  { name: 'Knowza Bot • Akademi Ustası', avatar: '🎓', elo: Math.max(900, userElo - 10), isBot: true, costume: 'king' },
 ];
 
 export const QuizDuel: React.FC = () => {
@@ -270,6 +273,8 @@ export const QuizDuel: React.FC = () => {
   const [phase, setPhase] = useState<'lobby' | 'matchmaking' | 'room_lobby' | 'battle' | 'result'>('lobby');
   const [playerTaunt, setPlayerTaunt] = useState<string | null>(null);
   const [opponentTaunt, setOpponentTaunt] = useState<string | null>(null);
+  const [playerBearMood, setPlayerBearMood] = useState<BearReaction>('confident');
+  const [opponentBearMood, setOpponentBearMood] = useState<BearReaction>('angry');
 
   const winStreak = (() => {
     let s = 0;
@@ -283,11 +288,17 @@ export const QuizDuel: React.FC = () => {
   const sendDuelTaunt = (msg: string) => {
     sound.playClick();
     setPlayerTaunt(msg);
+    if (msg.includes('Yandın')) setPlayerBearMood('fire_streak');
+    else if (msg.includes('Kolay')) setPlayerBearMood('confident');
+    else if (msg.includes('Zor')) setPlayerBearMood('thinking');
+    else setPlayerBearMood('angry');
+
     setTimeout(() => setPlayerTaunt(null), 2200);
     if (duelMode === 'bot') {
       const replies = ['😤 Göreceğiz!', '⚡ Hızımı izle!', '🤔 İyi hamle!', '🔥 Pes etmem!'];
       setTimeout(() => {
         setOpponentTaunt(replies[Math.floor(Math.random() * replies.length)]);
+        setOpponentBearMood('angry');
         setTimeout(() => setOpponentTaunt(null), 2000);
       }, 650);
     }
@@ -382,6 +393,7 @@ export const QuizDuel: React.FC = () => {
           avatar: '🧑',
           elo: remoteOpponent.elo,
           isBot: false,
+          costume: 'king',
         });
         setOpponentScore(remoteOpponent.score);
       }
@@ -419,10 +431,41 @@ export const QuizDuel: React.FC = () => {
       setCurrentRound(0);
       setUserScore(0);
       setOpponentScore(0);
+      setPlayerBearMood('confident');
+      setOpponentBearMood('angry');
       setRoundTimeLeft(10);
       setSelectedOption(null);
       setRoundStatus('answering');
     }, 1500);
+  };
+
+  const handleChallengeRivalBear = (rivalName: string, rivalElo: number, costume: KnowzaCostume = 'graduate') => {
+    sound.playClick();
+    setDuelMode('bot');
+    setRoomCode('');
+    setLiveRoom(null);
+    setOpponent({
+      name: `${rivalName} (Gölge Ayıcık)`,
+      avatar: '🐻',
+      elo: rivalElo,
+      isBot: true,
+      costume,
+    });
+    setPhase('matchmaking');
+    const shuffled = [...DUEL_QUESTIONS].sort(() => 0.5 - Math.random()).slice(0, 5);
+    setActiveQuestions(shuffled);
+    setTimeout(() => {
+      sound.playVictory();
+      setPhase('battle');
+      setCurrentRound(0);
+      setUserScore(0);
+      setOpponentScore(0);
+      setPlayerBearMood('confident');
+      setOpponentBearMood('angry');
+      setRoundTimeLeft(10);
+      setSelectedOption(null);
+      setRoundStatus('answering');
+    }, 1200);
   };
 
   // Create Real Server-Backed Live Room
@@ -476,6 +519,7 @@ export const QuizDuel: React.FC = () => {
         avatar: remote ? '🧑' : '🤖',
         elo: remote?.elo ?? stats.eloRating,
         isBot: !remote,
+        costume: remote ? 'king' : 'cyber',
       });
     } else {
       setOpponent({
@@ -483,6 +527,7 @@ export const QuizDuel: React.FC = () => {
         avatar: '🤖',
         elo: stats.eloRating,
         isBot: true,
+        costume: 'cyber',
       });
     }
     setDuelMode(mode);
@@ -490,6 +535,8 @@ export const QuizDuel: React.FC = () => {
     setCurrentRound(0);
     setUserScore(0);
     setOpponentScore(0);
+    setPlayerBearMood('confident');
+    setOpponentBearMood('angry');
     setRoundTimeLeft(10);
     setSelectedOption(null);
     setRoundStatus('answering');
@@ -530,6 +577,7 @@ export const QuizDuel: React.FC = () => {
         avatar: '🧑',
         elo: joinedRoom.host.elo,
         isBot: false,
+        costume: 'king',
       },
       'live_room'
     );
@@ -554,8 +602,15 @@ export const QuizDuel: React.FC = () => {
     const addedUserScore = isCorrect ? 100 + timeBonus : 0;
     const nextUserScore = userScore + addedUserScore;
 
-    if (isCorrect) sound.playCorrect();
-    else sound.playWrong();
+    if (isCorrect) {
+      sound.playCorrect();
+      setPlayerBearMood(addedUserScore >= 160 ? 'fire_streak' : 'celebrating');
+      setOpponentBearMood('shocked');
+    } else {
+      sound.playWrong();
+      setPlayerBearMood('shocked');
+      setOpponentBearMood('confident');
+    }
 
     setUserScore(nextUserScore);
 
@@ -586,6 +641,8 @@ export const QuizDuel: React.FC = () => {
         setSelectedOption(null);
         setRoundTimeLeft(10);
         setRoundStatus('answering');
+        setPlayerBearMood(nextUserScore >= (duelMode === 'live_room' ? opponentScore : nextBotScore) ? 'confident' : 'thinking');
+        setOpponentBearMood('angry');
       } else {
         finishDuel(nextUserScore, duelMode === 'live_room' ? opponentScore : nextBotScore);
       }
@@ -595,6 +652,8 @@ export const QuizDuel: React.FC = () => {
   const handleTimeOut = () => {
     setRoundStatus('revealed');
     sound.playWrong();
+    setPlayerBearMood('melting');
+    setOpponentBearMood('confident');
     if (duelMode === 'live_room' && roomCode) {
       submitLiveDuelScore({
         code: roomCode,
@@ -609,6 +668,8 @@ export const QuizDuel: React.FC = () => {
         setSelectedOption(null);
         setRoundTimeLeft(10);
         setRoundStatus('answering');
+        setPlayerBearMood('thinking');
+        setOpponentBearMood('angry');
       } else {
         finishDuel(userScore, opponentScore);
       }
@@ -699,9 +760,15 @@ export const QuizDuel: React.FC = () => {
                 </p>
               </div>
 
-              <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-3 flex items-center gap-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                <TrendingUp className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>İlk 3 sıra Şampiyonlar Ligine terfi eder ve +150 💎 ödül kazanır!</span>
+              <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <div className="flex items-center gap-2 min-w-0">
+                  <TrendingUp className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                  <span className="leading-snug">
+                    {leaderboard.length > 1
+                      ? `Canlı Oyuncular + Sezon Grubu (${leaderboard.length} kayıtlı) • İlk 3 terfi (+150 💎)!`
+                      : 'İlk 3 sıra Şampiyonlar Ligine terfi eder (+150 💎) • Rakibine ⚔️ butonundan meydan oku!'}
+                  </span>
+                </div>
               </div>
 
               <div className="bg-white dark:bg-[#1a2c35] rounded-3xl border-2 border-gray-200 dark:border-[#2b3d45] overflow-hidden divide-y divide-gray-100 dark:divide-[#2b3d45] shadow-xs">
@@ -745,9 +812,26 @@ export const QuizDuel: React.FC = () => {
                           </span>
                         </div>
                       </div>
-                      <span className="text-xs font-black text-amber-600 dark:text-amber-400 whitespace-nowrap">
-                        {u.xp} XP
-                      </span>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="text-xs font-black text-amber-600 dark:text-amber-400 whitespace-nowrap">
+                          {u.xp} XP
+                        </span>
+                        {!u.isCurrentUser && (
+                          <button
+                            onClick={() => {
+                              const costumes: KnowzaCostume[] = ['graduate', 'cyber', 'king', 'party', 'astronaut', 'shadow_raven', 'moon_wolf'];
+                              const cleanName = u.name.replace(/\s*\(\d+\s*ELO\)/i, '').trim();
+                              const eloMatch = u.name.match(/(\d+)\s*ELO/i);
+                              const rivalElo = eloMatch ? Number(eloMatch[1]) : 1020;
+                              handleChallengeRivalBear(cleanName, rivalElo, costumes[idx % costumes.length]);
+                            }}
+                            className="px-2 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-black duo-press"
+                            title="Bu rakibin 3D Ayıcığıyla düello yap"
+                          >
+                            ⚔️
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -1017,43 +1101,71 @@ export const QuizDuel: React.FC = () => {
         </div>
       )}
 
-      {/* 3. Matchmaking Phase */}
+      {/* 3. Matchmaking Phase: 3D Bear VS Face-Off */}
       {phase === 'matchmaking' && (
-        <div className="bg-white dark:bg-[#1a2c35] rounded-3xl p-10 border-2 border-gray-200 dark:border-[#2b3d45] shadow-sm text-center max-w-md mx-auto space-y-6 animate-pop transition-colors duration-300">
-          <div className="relative w-24 h-24 mx-auto flex items-center justify-center">
-            <div className="absolute inset-0 rounded-full border-4 border-amber-500 border-t-transparent animate-spin" />
-            <span className="text-4xl animate-pulse">⚔️</span>
+        <div className="bg-white dark:bg-[#1a2c35] rounded-3xl p-7 border-2 border-amber-300 dark:border-[#2b3d45] shadow-md text-center max-w-md mx-auto space-y-5 animate-pop transition-colors duration-300">
+          <div className="flex items-center justify-center gap-4">
+            <div className="flex flex-col items-center gap-1">
+              <KnowzaAvatar
+                size="lg"
+                animate="dance"
+                costume={stats.selectedCostume}
+                frameId={stats.equippedAvatarFrame ?? 'none'}
+                customBear={stats.customBear}
+                reaction="confident"
+              />
+              <span className="text-[11px] font-black text-blue-600">{displayIdentity.handle}</span>
+            </div>
+
+            <div className="px-3 py-1.5 rounded-full bg-gradient-to-r from-red-600 to-orange-500 text-white font-black text-sm shadow-md animate-pulse">
+              VS ⚔️
+            </div>
+
+            <div className="flex flex-col items-center gap-1">
+              <KnowzaAvatar
+                size="lg"
+                animate="wiggle"
+                costume={opponent.costume}
+                reaction="angry"
+              />
+              <span className="text-[11px] font-black text-rose-600 truncate max-w-[110px]">
+                {opponent.name.split('•')[0]}
+              </span>
+            </div>
           </div>
 
           <div>
-            <h3 className="text-2xl font-black text-gray-800 dark:text-gray-100">Antrenman Düellosu Hazırlanıyor...</h3>
+            <h3 className="text-xl font-black text-gray-800 dark:text-gray-100">Ayıcıklar Arenaya Çıkıyor!</h3>
             <p className="text-xs font-bold text-gray-500 dark:text-gray-400 mt-1">
-              Senin ELO seviyene ({stats.eloRating} ± 50) uygun yapay zeka rakibi ayarlanıyor.
+              ELO ({stats.eloRating} vs {opponent.elo}) • 5 Soruluk Kapışma Başlıyor...
             </p>
-          </div>
-
-          <div className="bg-gray-50 dark:bg-[#202f36] border-2 border-gray-200 dark:border-[#2b3d45] p-3 rounded-2xl text-xs font-bold text-gray-700 dark:text-gray-200 animate-pulse">
-            Eşleşen: {opponent.name} ({opponent.elo} ELO)
           </div>
         </div>
       )}
 
       {/* 4. Battle Arena Phase */}
       {phase === 'battle' && (
-        <div className="space-y-6 animate-pop">
+        <div className="space-y-5 animate-pop">
           
-          {/* Split Screen Score Bar: Player vs Opponent */}
-          <div className="grid grid-cols-2 gap-2 sm:gap-3 bg-gray-900 text-white p-3 sm:p-4 rounded-3xl border-2 border-gray-800 shadow-lg relative">
-            {/* Player */}
+          {/* Split Screen 3D Bear Score Bar: Player Bear vs Opponent Bear */}
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-3 sm:p-4 rounded-3xl border-2 border-amber-400/40 shadow-lg relative">
+            {/* Player 3D Bear */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0 relative">
               <div className="flex-shrink-0">
-                <KnowzaAvatar size="sm" costume={stats.selectedCostume} frameId={stats.equippedAvatarFrame ?? 'none'} />
+                <KnowzaAvatar
+                  size="sm"
+                  animate={playerBearMood === 'fire_streak' || playerBearMood === 'celebrating' ? 'dance' : false}
+                  costume={stats.selectedCostume}
+                  frameId={stats.equippedAvatarFrame ?? 'none'}
+                  customBear={stats.customBear}
+                  reaction={playerBearMood}
+                />
               </div>
               <div className="min-w-0">
-                <div className="text-[10px] sm:text-xs font-black text-blue-400 truncate">
+                <div className="text-[10px] sm:text-xs font-black text-sky-300 truncate">
                   {displayIdentity.handle} ({stats.eloRating})
                 </div>
-                <div className="text-lg sm:text-2xl font-black">{userScore} Puan</div>
+                <div className="text-lg sm:text-2xl font-black text-amber-300">{userScore} Puan</div>
               </div>
               {playerTaunt && (
                 <div className="absolute -bottom-7 left-1 z-20 bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-md animate-bounce">
@@ -1062,14 +1174,19 @@ export const QuizDuel: React.FC = () => {
               )}
             </div>
 
-            {/* Opponent */}
+            {/* Opponent 3D Bear */}
             <div className="flex items-center justify-end gap-2 sm:gap-3 text-right min-w-0 relative">
               <div className="min-w-0">
-                <div className="text-[10px] sm:text-xs font-black text-red-400 truncate">{opponent.name} ({opponent.elo})</div>
-                <div className="text-lg sm:text-2xl font-black">{opponentScore} Puan</div>
+                <div className="text-[10px] sm:text-xs font-black text-rose-300 truncate">{opponent.name} ({opponent.elo})</div>
+                <div className="text-lg sm:text-2xl font-black text-white">{opponentScore} Puan</div>
               </div>
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-red-600/30 border border-red-400 flex items-center justify-center text-xl sm:text-2xl flex-shrink-0">
-                {opponent.avatar}
+              <div className="flex-shrink-0">
+                <KnowzaAvatar
+                  size="sm"
+                  animate={opponentBearMood === 'celebrating' ? 'bounce' : opponentBearMood === 'angry' ? 'wiggle' : false}
+                  costume={opponent.costume}
+                  reaction={opponentBearMood}
+                />
               </div>
               {opponentTaunt && (
                 <div className="absolute -bottom-7 right-1 z-20 bg-rose-500 text-white text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-md animate-bounce">
@@ -1150,11 +1267,39 @@ export const QuizDuel: React.FC = () => {
         </div>
       )}
 
-      {/* 5. Results Screen with Chess.com-style ELO Gain Animation */}
+      {/* 5. Results Screen with 3D Bear Podium */}
       {phase === 'result' && (
-        <div className="bg-white dark:bg-[#1a2c35] rounded-3xl p-8 border-2 border-gray-200 dark:border-[#2b3d45] shadow-xl text-center max-w-md mx-auto space-y-6 animate-pop transition-colors duration-300">
-          <div className="text-6xl animate-bounceSubtle">
-            {userScore >= opponentScore ? '🏆' : '💀'}
+        <div className="bg-white dark:bg-[#1a2c35] rounded-3xl p-6 sm:p-8 border-2 border-amber-200 dark:border-[#2b3d45] shadow-xl text-center max-w-md mx-auto space-y-5 animate-pop transition-colors duration-300">
+          <div className="flex items-center justify-center gap-4">
+            <div className="flex flex-col items-center gap-1">
+              <KnowzaAvatar
+                size="lg"
+                animate={userScore >= opponentScore ? 'dance' : false}
+                costume={stats.selectedCostume}
+                frameId={stats.equippedAvatarFrame ?? 'none'}
+                customBear={stats.customBear}
+                reaction={userScore >= opponentScore ? 'fire_streak' : 'shocked'}
+              />
+              <span className="text-[10px] font-black text-blue-600">
+                {userScore >= opponentScore ? '👑 Kazanan' : '😵 Yenilen'}
+              </span>
+            </div>
+
+            <div className="text-4xl animate-bounceSubtle">
+              {userScore >= opponentScore ? '🏆' : '⚔️'}
+            </div>
+
+            <div className="flex flex-col items-center gap-1">
+              <KnowzaAvatar
+                size="lg"
+                animate={userScore < opponentScore ? 'dance' : false}
+                costume={opponent.costume}
+                reaction={userScore < opponentScore ? 'celebrating' : 'pleading'}
+              />
+              <span className="text-[10px] font-black text-rose-600">
+                {userScore < opponentScore ? '👑 Rakip' : '🥺 Rakip'}
+              </span>
+            </div>
           </div>
 
           <div>

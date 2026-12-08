@@ -20,6 +20,18 @@ import {
 } from './firebaseClient';
 
 const SESSION_TOKEN_KEY = 'knowza_session_token';
+const CLOUD_API_ORIGIN = 'https://akademigo-platform.onrender.com';
+
+function apiUrl(path: string): string {
+  if (typeof window === 'undefined') return path;
+  const proto = window.location?.protocol || '';
+  const host = window.location?.hostname || '';
+  const isCapacitorMobile =
+    proto === 'capacitor:' ||
+    proto === 'file:' ||
+    (host === 'localhost' && window.location?.port !== '5173' && window.location?.port !== '4173');
+  return isCapacitorMobile ? `${CLOUD_API_ORIGIN}${path}` : path;
+}
 
 export interface AuthResponse {
   ok: boolean;
@@ -87,7 +99,7 @@ async function postJson(url: string, body: unknown, token?: string): Promise<{ s
   try {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(url, {
+    const res = await fetch(url.startsWith('/') ? apiUrl(url) : url, {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
@@ -349,7 +361,7 @@ export async function fetchServerLeaderboard(): Promise<ServerLeaderboardPlayer[
   }
 
   try {
-    const res = await fetch('/api/leaderboard');
+    const res = await fetch(apiUrl('/api/leaderboard'));
     if (!res.ok) return [];
     const data = await res.json();
     return Array.isArray(data.players) ? data.players : [];
@@ -395,7 +407,7 @@ export async function joinLiveDuelRoom(params: {
 
 export async function fetchLiveDuelRoom(code: string): Promise<LiveDuelRoom | null> {
   try {
-    const res = await fetch(`/api/duel/room?code=${encodeURIComponent(code)}`);
+    const res = await fetch(apiUrl(`/api/duel/room?code=${encodeURIComponent(code)}`));
     if (!res.ok) return null;
     const data = await res.json();
     return data.ok ? (data.room as LiveDuelRoom) : null;

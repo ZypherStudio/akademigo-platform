@@ -222,7 +222,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
 
   return (
     <svg
-      viewBox="10 8 100 100"
+      viewBox="-2 -3 124 124"
       width={size}
       height={size}
       className={`overflow-visible select-none pointer-events-none ${rootMotionClass} ${className}`}

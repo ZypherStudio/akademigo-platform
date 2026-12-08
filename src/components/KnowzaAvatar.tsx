@@ -1161,7 +1161,7 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
           speaking={speaking}
           reaction={reaction}
           pose={pose}
-          className="relative z-[2] scale-[1.06] translate-y-[2%]"
+          className="relative z-[2] scale-[0.92] translate-y-[1%]"
         />
         {speaking && (
           <div className="absolute inset-0 rounded-full border-2 border-amber-300/75 animate-ping pointer-events-none z-[5]" />

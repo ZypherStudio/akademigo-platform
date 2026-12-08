@@ -38,6 +38,7 @@ import { BearReaction } from './KnowzaBearModel';
 import { KnowzaTestLogo } from './KnowzaTestLogo';
 import { KnowzaWrappedModal } from './KnowzaWrappedModal';
 import { LuckyWheelModal } from './LuckyWheelModal';
+import { FriendStreakModal } from './FriendStreakModal';
 import { buildSpacedReviewLesson } from '../utils/spacedRepetition';
 import { getLocalizedTrack } from '../i18n/locale';
 import { getCourseForRegion } from '../data/regionalCoursesData';
@@ -64,6 +65,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
   const [showStreakSheet, setShowStreakSheet] = useState(false);
   const [showWrappedModal, setShowWrappedModal] = useState(false);
   const [showLuckyWheel, setShowLuckyWheel] = useState(false);
+  const [showFriendStreakModal, setShowFriendStreakModal] = useState(false);
   const [showTopicGuideModal, setShowTopicGuideModal] = useState(false);
   const [manualBearIdx, setManualBearIdx] = useState<number | null>(null);
   const [isMusicPlaying, setIsMusicPlaying] = useState(() => sound.getBgmEnabled());
@@ -328,12 +330,23 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
                 : `Harika gidiyorsun! Elinde ${stats.inventory?.streakFreeze || 0} Seri Dondurma ve yılda ${Math.max(0, 3 - (stats.streakRestoresUsed || 0))} Kurtarma hakkı var.`}
             </p>
           </div>
-          <button
-            onClick={() => setShowStreakSheet(false)}
-            className="text-xs font-black text-amber-800 bg-white/80 px-2.5 py-1.5 rounded-xl border border-amber-200"
-          >
-            Tamam
-          </button>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <button
+              onClick={() => {
+                setShowStreakSheet(false);
+                setShowFriendStreakModal(true);
+              }}
+              className="text-xs font-black text-white bg-orange-500 px-2.5 py-1.5 rounded-xl border-b-2 border-orange-700 duo-press"
+            >
+              Ortak Seri 🔥
+            </button>
+            <button
+              onClick={() => setShowStreakSheet(false)}
+              className="text-xs font-black text-amber-800 bg-white/80 px-2.5 py-1.5 rounded-xl border border-amber-200"
+            >
+              Tamam
+            </button>
+          </div>
         </div>
       )}
 
@@ -504,6 +517,41 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             </div>
           </div>
         ) : null}
+
+        {/* Study & Formula Center + Friend Streak & Nudge Strip */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            onClick={() => {
+              sound.playClick();
+              onNavigateTab('study');
+            }}
+            className="bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700 rounded-2xl p-3 text-left text-white shadow-md duo-press relative overflow-hidden"
+          >
+            <span className="inline-block text-[8px] font-black uppercase tracking-wider bg-amber-300 text-slate-950 px-2 py-0.5 rounded-full mb-1">
+              KONU & TELAFFUZ 🎙️
+            </span>
+            <p className="text-xs font-black leading-tight">Ders & Formül Merkezi 📚</p>
+            <p className="text-[10px] font-bold text-white/85 mt-0.5 truncate">
+              Konu Anlatımı, Kart & Odak
+            </p>
+          </button>
+
+          <button
+            onClick={() => {
+              sound.playClick();
+              setShowFriendStreakModal(true);
+            }}
+            className="bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 rounded-2xl p-3 text-left text-white shadow-md duo-press relative overflow-hidden"
+          >
+            <span className="inline-block text-[8px] font-black uppercase tracking-wider bg-white/25 text-white px-2 py-0.5 rounded-full mb-1">
+              ORTAK ALEV 🔥
+            </span>
+            <p className="text-xs font-black leading-tight">Arkadaş Serisi & Dürt 🐾</p>
+            <p className="text-[10px] font-bold text-white/85 mt-0.5 truncate">
+              Birlikte Çöz, Ayıcıkla Dürt!
+            </p>
+          </button>
+        </div>
 
         {/* Spotify Wrapped Style Summary + Daily Lucky Wheel Strip */}
         <div className="grid grid-cols-2 gap-2.5">
@@ -1000,6 +1048,13 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
 
       {showWrappedModal && <KnowzaWrappedModal onClose={() => setShowWrappedModal(false)} />}
       {showLuckyWheel && <LuckyWheelModal onClose={() => setShowLuckyWheel(false)} />}
+      <FriendStreakModal
+        open={showFriendStreakModal}
+        onClose={() => setShowFriendStreakModal(false)}
+        onStartQuickLesson={() => {
+          if (primaryLesson) handleLaunchLesson(primaryLesson);
+        }}
+      />
 
       {/* Özel Konu Özeti & Doğru Kurallar Rehberi Modalı */}
       {showTopicGuideModal && primaryLesson && (

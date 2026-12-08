@@ -130,7 +130,7 @@ export interface Course {
   units: Unit[];
 }
 
-export type QuestionType = 'multiple_choice' | 'matching' | 'code_fill' | 'true_false';
+export type QuestionType = 'multiple_choice' | 'matching' | 'code_fill' | 'true_false' | 'speaking';
 
 export interface BaseQuestion {
   id: string;
@@ -172,7 +172,21 @@ export interface TrueFalseQuestion extends BaseQuestion {
   correctAnswer: boolean;
 }
 
-export type Question = MultipleChoiceQuestion | MatchingQuestion | CodeFillQuestion | TrueFalseQuestion;
+export interface SpeakingQuestion extends BaseQuestion {
+  type: 'speaking';
+  targetSentence: string;
+  translation: string;
+  phoneticGuide?: string;
+  langCode?: string;
+  wordBank?: string[];
+}
+
+export type Question =
+  | MultipleChoiceQuestion
+  | MatchingQuestion
+  | CodeFillQuestion
+  | TrueFalseQuestion
+  | SpeakingQuestion;
 
 export interface Lesson {
   id: string;
@@ -216,7 +230,9 @@ export type QuickToolId =
   | 'countdown'
   | 'errors'
   | 'codelab'
-  | 'widgets';
+  | 'widgets'
+  | 'study'
+  | 'speech';
 
 export interface DuelMatchRecord {
   id: string;

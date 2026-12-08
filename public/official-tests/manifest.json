@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.2",
-  "updatedAt": "2026-12-07T22:45:00Z",
+  "version": "2026.12.3",
+  "updatedAt": "2026-12-08T21:00:00Z",
   "sources": {
     "TR": "MEB e-Sınav & ÖSYM 2026 Resmi Müfredat",
     "US": "DMV Official Handbook & College Board SAT 2026",
@@ -415,15 +415,125 @@
             },
             {
               "id": "sync-dil-5",
-              "type": "multiple_choice",
-              "prompt": "Which word is closest in meaning to 'vital'?",
+              "type": "speaking",
+              "prompt": "Bu İngilizce cümleyi mikrofona yüksek sesle oku (veya sessiz modda kelimeleri diz):",
+              "targetSentence": "Daily practice makes learning fun and effective.",
+              "phoneticGuide": "Deyli prektis meyks lörning fan end ifektiv.",
+              "translation": "Günlük pratik öğrenmeyi eğlenceli ve etkili kılar.",
+              "langCode": "en-US",
+              "wordBank": ["never", "boring"],
               "difficulty": "kolay",
-              "explanation": "'Vital' hayati, çok önemli anlamına gelir; eş anlamlısı 'essential'dır.",
+              "explanation": "'Make + nesne + sıfat' kalıbı bir şeyi belirli bir hale getirmek anlamında kullanılır."
+            }
+          ]
+        }
+      ],
+      "dil_alm": [
+        {
+          "id": "sync-tr-alm-2026-12",
+          "unitId": "dil_alm-u1",
+          "title": "🎙️ 2026 Almanca Telaffuz & Günlük Kalıplar (Canlı)",
+          "description": "Sesli okuma, okunuş rehberi ve temel gramer testi.",
+          "xpReward": 40,
+          "gemReward": 10,
+          "type": "lesson",
+          "summaryNotes": [
+            "Almancada çekimli fiil düz cümlede her zaman 2. sırada yer alır.",
+            "'ch' sesi ince ünlülerden sonra yumuşak 'h/ş' arası (ich -> ih) okunur."
+          ],
+          "questions": [
+            {
+              "id": "sync-alm-1",
+              "type": "speaking",
+              "prompt": "Almanca tanışma cümlesini sesli oku veya kelimeleri doğru sırayla diz:",
+              "targetSentence": "Guten Tag, ich lerne jeden Tag Deutsch.",
+              "phoneticGuide": "Guutın taag, ih lerne yedın taag Doyç.",
+              "translation": "İyi günler, her gün Almanca öğreniyorum.",
+              "langCode": "de-DE",
+              "wordBank": ["nicht", "gestern"],
+              "difficulty": "kolay",
+              "explanation": "'jeden Tag' her gün demektir ve çekimli fiil 'lerne' 2. sıradadır."
+            },
+            {
+              "id": "sync-alm-2",
+              "type": "multiple_choice",
+              "prompt": "'Ich ___ aus der Türkei.' cümlesinde boşluğa hangi fiil çekimi gelir?",
+              "difficulty": "kolay",
+              "explanation": "'kommen aus' bir ülkeden gelmek demektir; 'ich' için çekimi 'komme'dir.",
               "options": [
-                { "id": "sd5_0", "text": "optional", "isCorrect": false },
-                { "id": "sd5_1", "text": "essential", "isCorrect": true },
-                { "id": "sd5_2", "text": "rare", "isCorrect": false },
-                { "id": "sd5_3", "text": "temporary", "isCorrect": false }
+                { "id": "sa2_0", "text": "kommst", "isCorrect": false },
+                { "id": "sa2_1", "text": "komme", "isCorrect": true },
+                { "id": "sa2_2", "text": "kommt", "isCorrect": false },
+                { "id": "sa2_3", "text": "kommen", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-alm-3",
+              "type": "multiple_choice",
+              "prompt": "Almancada '-ung' ekiyle biten isimlerin (örn. Übung, Zeitung) artikeli daima nedir?",
+              "difficulty": "kolay",
+              "explanation": "-ung, -heit, -keit ile biten tüm isimler dişil yani 'die' artikeli alır.",
+              "options": [
+                { "id": "sa3_0", "text": "der", "isCorrect": false },
+                { "id": "sa3_1", "text": "die", "isCorrect": true },
+                { "id": "sa3_2", "text": "das", "isCorrect": false },
+                { "id": "sa3_3", "text": "den", "isCorrect": false }
+              ]
+            }
+          ]
+        }
+      ],
+      "kodlama": [
+        {
+          "id": "sync-tr-code-2026-12",
+          "unitId": "kodlama-u1",
+          "title": "🔥 2026 Python, Algoritma & SQL Paketi (Canlı)",
+          "description": "Sunucudan otomatik gelen 3 soruluk algoritma ve SQL testi.",
+          "xpReward": 45,
+          "gemReward": 12,
+          "type": "lesson",
+          "summaryNotes": [
+            "Sıralı dizide Binary Search O(log n), Hash Table / Python dict erişimi ortalama O(1) zamandır.",
+            "SQL'de GROUP BY sonrası toplama koşulları HAVING ile yazılır."
+          ],
+          "questions": [
+            {
+              "id": "sync-code-1",
+              "type": "multiple_choice",
+              "prompt": "Python'da [x * 2 for x in [1, 2, 3] if x > 1] ifadesinin çıktısı nedir?",
+              "difficulty": "orta",
+              "explanation": "x > 1 olan elemanlar 2 ve 3'tür; 2 ile çarpılınca [4, 6] elde edilir.",
+              "options": [
+                { "id": "sc1_0", "text": "[2, 4, 6]", "isCorrect": false },
+                { "id": "sc1_1", "text": "[4, 6]", "isCorrect": true },
+                { "id": "sc1_2", "text": "[2, 3]", "isCorrect": false },
+                { "id": "sc1_3", "text": "[1, 4, 9]", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-code-2",
+              "type": "multiple_choice",
+              "prompt": "SQL'de tabloya yeni bir kayıt (satır) eklemek için kullanılan komut hangisidir?",
+              "difficulty": "kolay",
+              "explanation": "INSERT INTO tablo_adi VALUES (...) komutu tabloya yeni satır ekler.",
+              "options": [
+                { "id": "sc2_0", "text": "UPDATE", "isCorrect": false },
+                { "id": "sc2_1", "text": "INSERT INTO", "isCorrect": true },
+                { "id": "sc2_2", "text": "ALTER TABLE", "isCorrect": false },
+                { "id": "sc2_3", "text": "SELECT INTO", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-code-3",
+              "type": "multiple_choice",
+              "prompt": "Sıralı bir dizide İkili Arama (Binary Search) algoritmasının zaman karmaşıklığı nedir?",
+              "difficulty": "kolay",
+              "explanation": "Her adımda arama aralığı yarıya indiği için karmaşıklık O(log n)'dir.",
+              "options": [
+                { "id": "sc3_0", "text": "O(n²)", "isCorrect": false },
+                { "id": "sc3_1", "text": "O(n)", "isCorrect": false },
+                { "id": "sc3_2", "text": "O(log n)", "isCorrect": true },
+                { "id": "sc3_3", "text": "O(2ⁿ)", "isCorrect": false }
               ]
             }
           ]

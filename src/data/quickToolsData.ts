@@ -101,6 +101,24 @@ export const QUICK_TOOLS: QuickToolMeta[] = [
     badge: 'Yeni ✨',
     gradient: 'from-amber-500 via-orange-500 to-amber-600',
   },
+  {
+    id: 'study',
+    title: 'Ders & Formül Merkezi',
+    shortTitle: 'Konu & Formül',
+    subtitle: 'Konu anlatımı, ezber kartı & Pomodoro',
+    emoji: '📚',
+    badge: 'Konu Anlatımı',
+    gradient: 'from-blue-600 to-indigo-700',
+  },
+  {
+    id: 'speech',
+    title: 'Sesli Telaffuz & Okuma',
+    shortTitle: 'Telaffuz 🎙️',
+    subtitle: '5 dilde mikrofonla okuma pratiği',
+    emoji: '🎙️',
+    badge: 'Konuşma',
+    gradient: 'from-teal-500 to-emerald-600',
+  },
 ];
 
 export const QUICK_TOOL_MAP: Record<QuickToolId, QuickToolMeta> = Object.fromEntries(

@@ -19,7 +19,9 @@ export type KnowzaTab =
   | 'errors'
   | 'codelab'
   | 'learn'
-  | 'widgets';
+  | 'widgets'
+  | 'study'
+  | 'speech';
 
 interface KnowzaBottomNavProps {
   currentTab: KnowzaTab;

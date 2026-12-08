@@ -28,6 +28,7 @@ const ReelsQuestions = lazy(() => import('./components/ReelsQuestions').then((m)
 const AiCoach = lazy(() => import('./components/AiCoach').then((m) => ({ default: m.AiCoach })));
 const Shop = lazy(() => import('./components/Shop').then((m) => ({ default: m.Shop })));
 const KnowzaWidgetHub = lazy(() => import('./components/KnowzaWidgetHub').then((m) => ({ default: m.KnowzaWidgetHub })));
+const StudyHub = lazy(() => import('./components/StudyHub').then((m) => ({ default: m.StudyHub })));
 
 const TabLoaderFallback: React.FC = () => (
   <div className="flex-1 flex flex-col items-center justify-center py-20 gap-3 text-amber-900">
@@ -365,6 +366,46 @@ const KnowzaAppContent: React.FC = () => {
                 onNavigateTab={(tab) => setCurrentTab(tab)}
                 onStartLesson={(subject) => setActiveQuizSubject(subject)}
               />
+            </div>
+          )}
+
+          {/* Ders Çalışma, Konu Anlatımı, Formül & Ezber Merkezi */}
+          {currentTab === 'study' && (
+            <div className="flex-1 flex flex-col">
+              <div className="sticky top-0 z-30 bg-indigo-950 px-4 py-3 flex items-center justify-between text-white border-b border-indigo-900">
+                <button
+                  onClick={() => setCurrentTab('home')}
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Ana Sayfa</span>
+                </button>
+                <span className="text-sm font-black tracking-wide">Ders & Formül Merkezi 📚</span>
+                <div className="w-12" />
+              </div>
+              <div className="flex-1">
+                <StudyHub initialSubTab="topics" />
+              </div>
+            </div>
+          )}
+
+          {/* Sesli Telaffuz & Konuşma Laboratuvarı */}
+          {currentTab === 'speech' && (
+            <div className="flex-1 flex flex-col">
+              <div className="sticky top-0 z-30 bg-teal-900 px-4 py-3 flex items-center justify-between text-white border-b border-teal-800">
+                <button
+                  onClick={() => setCurrentTab('home')}
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Ana Sayfa</span>
+                </button>
+                <span className="text-sm font-black tracking-wide">Sesli Telaffuz & Okuma 🎙️</span>
+                <div className="w-12" />
+              </div>
+              <div className="flex-1">
+                <StudyHub initialSubTab="speech" />
+              </div>
             </div>
           )}
           </Suspense>

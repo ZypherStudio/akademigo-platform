@@ -1,74 +1,147 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useGame } from '../context/GameContext';
-import { Mic, MicOff, Volume2, Sparkles, CheckCircle2, RotateCcw, Award } from 'lucide-react';
+import { Mic, MicOff, Volume2, CheckCircle2, RotateCcw, Award, Keyboard } from 'lucide-react';
 import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
 import { Mascot } from './Mascot';
+import { scorePronunciation, speakText } from '../utils/speech';
 
 interface SpeechExercise {
   id: string;
-  category: string;
-  targetSentence: string;
-  translation: string;
+  langLabel: string;
+  langFlag: string;
+  langCode: string;
   level: string;
+  targetSentence: string;
+  phoneticGuide: string;
+  translation: string;
+  distractors: string[];
 }
 
 const SPEECH_EXERCISES: SpeechExercise[] = [
   {
-    id: 'sp-1',
-    category: 'Günlük İngilizce',
+    id: 'sp-en-1',
+    langLabel: 'İngilizce',
+    langFlag: '🇬🇧',
+    langCode: 'en-US',
+    level: 'A1 • Günlük Konuşma',
     targetSentence: 'Nice to meet you, I am ready to learn.',
+    phoneticGuide: 'Nays tu miit yuu, ay em redi tu lörn.',
     translation: 'Tanıştığıma memnun oldum, öğrenmeye hazırım.',
-    level: 'A1 - Başlangıç'
+    distractors: ['never', 'going', 'sleep'],
   },
   {
-    id: 'sp-2',
-    category: 'Akademik İngilizce',
-    targetSentence: 'Knowledge is power and consistency is the key to success.',
-    translation: 'Bilgi güçtür ve istikrar başarının anahtarıdır.',
-    level: 'B1 - Orta'
+    id: 'sp-en-2',
+    langLabel: 'İngilizce',
+    langFlag: '🇬🇧',
+    langCode: 'en-US',
+    level: 'B2 • Akademik & İş',
+    targetSentence: 'Consistency and daily practice lead to mastery.',
+    phoneticGuide: 'Kınsistınsi end deyli prektis liid tu mestıri.',
+    translation: 'İstikrar ve günlük pratik ustalığa götürür.',
+    distractors: ['without', 'rarely', 'forget'],
   },
   {
-    id: 'sp-3',
-    category: 'Yazılım Terimleri',
-    targetSentence: 'I write clean code and debug my functions every day.',
-    translation: 'Her gün temiz kod yazar ve fonksiyonlarımı test ederim.',
-    level: 'B2 - İleri'
-  }
+    id: 'sp-de-1',
+    langLabel: 'Almanca',
+    langFlag: '🇩🇪',
+    langCode: 'de-DE',
+    level: 'A1 • Tanışma',
+    targetSentence: 'Guten Tag, ich lerne jeden Tag Deutsch.',
+    phoneticGuide: 'Guutın taag, ih lerne yedın taag Doyç.',
+    translation: 'İyi günler, her gün Almanca öğreniyorum.',
+    distractors: ['nicht', 'gestern', 'auto'],
+  },
+  {
+    id: 'sp-fr-1',
+    langLabel: 'Fransızca',
+    langFlag: '🇫🇷',
+    langCode: 'fr-FR',
+    level: 'A1 • Günlük İfade',
+    targetSentence: 'Bonjour, je voudrais un café s’il vous plaît.',
+    phoneticGuide: 'Bonjur, jö vudre ön kafe sil vu ple.',
+    translation: 'Merhaba, bir kahve rica ediyorum lütfen.',
+    distractors: ['jamais', 'voiture', 'demain'],
+  },
+  {
+    id: 'sp-es-1',
+    langLabel: 'İspanyolca',
+    langFlag: '🇪🇸',
+    langCode: 'es-ES',
+    level: 'A1 • Seyahat & Sohbet',
+    targetSentence: 'Hola, muchas gracias por tu ayuda hoy.',
+    phoneticGuide: 'Ola, muças grasyas por tu ayuda oy.',
+    translation: 'Merhaba, bugünkü yardımın için çok teşekkürler.',
+    distractors: ['nunca', 'libro', 'tarde'],
+  },
+  {
+    id: 'sp-bs-1',
+    langLabel: 'Boşnakça',
+    langFlag: '🇧🇦',
+    langCode: 'hr-HR',
+    level: 'A1 • Balkan Günlük',
+    targetSentence: 'Dobar dan, drago mi je što se vidimo.',
+    phoneticGuide: 'Dobar dan, drago mi ye şto se vidimo.',
+    translation: 'İyi günler, görüştüğümüze memnun oldum.',
+    distractors: ['sutra', 'kuća', 'hladno'],
+  },
 ];
 
 export const SpeechPractice: React.FC = () => {
-  const { stats, completeLesson } = useGame();
+  const { addXpAndGems } = useGame();
+  const [selectedLang, setSelectedLang] = useState<string>('ALL');
   const [exerciseIndex, setExerciseIndex] = useState(0);
   const [isListening, setIsListening] = useState(false);
+  const [silentMode, setSilentMode] = useState(false);
+  const [pickedWords, setPickedWords] = useState<string[]>([]);
   const [spokenText, setSpokenText] = useState('');
   const [accuracyScore, setAccuracyScore] = useState<number | null>(null);
+  const [wordResults, setWordResults] = useState<{ word: string; matched: boolean }[]>([]);
   const [feedbackMsg, setFeedbackMsg] = useState('');
 
-  const currentExercise = SPEECH_EXERCISES[exerciseIndex];
+  const filteredList = useMemo(
+    () =>
+      selectedLang === 'ALL'
+        ? SPEECH_EXERCISES
+        : SPEECH_EXERCISES.filter((e) => e.langCode === selectedLang),
+    [selectedLang]
+  );
 
-  // Hear the target pronunciation
-  const playNativeAudio = (text: string) => {
-    sound.playClick();
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = 0.9;
-      window.speechSynthesis.speak(utterance);
-    }
+  const currentExercise = filteredList[exerciseIndex % filteredList.length] || SPEECH_EXERCISES[0];
+
+  const cleanTargetWords = useMemo(
+    () =>
+      currentExercise.targetSentence
+        .replace(/[.,!?]/g, '')
+        .split(/\s+/)
+        .filter(Boolean),
+    [currentExercise.id]
+  );
+
+  const shuffledTiles = useMemo(() => {
+    const all = [...cleanTargetWords, ...currentExercise.distractors];
+    return all
+      .map((word, i) => ({ id: `${currentExercise.id}-${i}-${word}`, word }))
+      .sort((a, b) => a.word.localeCompare(b.word));
+  }, [currentExercise.id, cleanTargetWords]);
+
+  const resetAttempt = () => {
+    setSpokenText('');
+    setAccuracyScore(null);
+    setWordResults([]);
+    setPickedWords([]);
+    setFeedbackMsg('');
   };
 
-  // Start Web Speech Recognition
   const handleToggleListening = () => {
     sound.playClick();
-
-    // Check browser speech recognition
-    const SpeechRecognition = (window as unknown as { SpeechRecognition: any; webkitSpeechRecognition: any }).SpeechRecognition ||
-                              (window as unknown as { SpeechRecognition: any; webkitSpeechRecognition: any }).webkitSpeechRecognition;
+    const SpeechRecognition =
+      (window as unknown as { SpeechRecognition: any; webkitSpeechRecognition: any }).SpeechRecognition ||
+      (window as unknown as { SpeechRecognition: any; webkitSpeechRecognition: any }).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      alert('Tarayıcınız Web Speech API ses tanıma özelliğini desteklemiyor. Chrome veya Edge kullanabilirsiniz.');
+      setSilentMode(true);
+      setFeedbackMsg('Cihaz mikrofon ses tanımayı kısıtlıyor — Sessiz Kelime Dizme Modu otomatik açıldı!');
       return;
     }
 
@@ -78,7 +151,7 @@ export const SpeechPractice: React.FC = () => {
     }
 
     const recognition = new SpeechRecognition();
-    recognition.lang = 'en-US';
+    recognition.lang = currentExercise.langCode;
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
 
@@ -86,159 +159,306 @@ export const SpeechPractice: React.FC = () => {
       setIsListening(true);
       setSpokenText('');
       setAccuracyScore(null);
+      setWordResults([]);
+      setFeedbackMsg('');
     };
 
     recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
       setSpokenText(transcript);
-      evaluateSpeech(transcript, currentExercise.targetSentence);
+      const graded = scorePronunciation(transcript, currentExercise.targetSentence);
+      setAccuracyScore(graded.score);
+      setWordResults(graded.wordMatches);
       setIsListening(false);
+
+      if (graded.passed) {
+        sound.playCorrect();
+        addXpAndGems(20, 4);
+        confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+        setFeedbackMsg(`Harika telaffuz! (%${graded.score}) +20 XP & +4 💎 kazandın!`);
+      } else {
+        sound.playWrong();
+        setFeedbackMsg(`Yaklaştın (%${graded.score}). Yavaş dinle 🐢 butonuna basıp tekrar deneyebilirsin!`);
+      }
     };
 
     recognition.onerror = () => {
       setIsListening(false);
-      setFeedbackMsg('Ses net anlaşılamadı, lütfen tekrar mikrofona konuşun.');
+      setFeedbackMsg('Mikrofon sesi alınamadı. İstersen alttan "Kelime Dizerek Çöz" modunu kullanabilirsin.');
     };
 
     recognition.onend = () => {
       setIsListening(false);
     };
 
-    recognition.start();
+    try {
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setSilentMode(true);
+    }
   };
 
-  // Evaluate accuracy score
-  const evaluateSpeech = (spoken: string, target: string) => {
-    const cleanSpoken = spoken.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
-    const cleanTarget = target.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
-
-    const spokenWords = cleanSpoken.split(/\s+/);
-    const targetWords = cleanTarget.split(/\s+/);
-
-    let matchCount = 0;
-    targetWords.forEach(w => {
-      if (spokenWords.includes(w)) matchCount++;
-    });
-
-    const score = Math.round((matchCount / targetWords.length) * 100);
-    setAccuracyScore(score);
-
-    if (score >= 70) {
-      sound.playVictory();
-      setFeedbackMsg(`Harika telaffuz! %${score} Başarı sağladın.`);
-      confetti({ particleCount: 70, spread: 60 });
-      completeLesson(currentExercise.id, 25, 5, score);
+  const handleCheckSilentWords = () => {
+    const built = pickedWords.join(' ');
+    const graded = scorePronunciation(built, currentExercise.targetSentence);
+    setSpokenText(built);
+    setAccuracyScore(graded.score);
+    setWordResults(graded.wordMatches);
+    if (graded.score >= 85) {
+      sound.playCorrect();
+      addXpAndGems(15, 3);
+      confetti({ particleCount: 60, spread: 55, origin: { y: 0.7 } });
+      setFeedbackMsg('Mükemmel cümle dizilimi! +15 XP & +3 💎 kazandın!');
     } else {
       sound.playWrong();
-      setFeedbackMsg(`Biraz daha pratik yapabilirsin (%${score}). "Dinle" butonuna basıp tekrar dene!`);
+      setFeedbackMsg('Kelime sırasını kontrol edip tekrar dene!');
     }
   };
 
   return (
-    <div className="flex-1 max-w-4xl mx-auto py-6 px-4 space-y-6 pb-24 select-none">
-      
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 rounded-3xl p-6 text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 bg-black/20 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider mb-2">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            Web Speech API ile Canlı Ses Tanıma
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-black">Sesli Telaffuz & Konuşma Pratiği</h2>
-          <p className="text-white/90 text-xs sm:text-sm font-semibold mt-1">
-            Mikrofona konuşarak telaffuzunu anlık test et, yapay zekâ doğruluk puanı kazan!
-          </p>
-        </div>
-        <div className="text-5xl animate-bounceSubtle">🎙️</div>
+    <div className="space-y-4">
+      {/* Language Filter Strip */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        {[
+          { code: 'ALL', label: '🌍 Tümü' },
+          { code: 'en-US', label: '🇬🇧 İngilizce' },
+          { code: 'de-DE', label: '🇩🇪 Almanca' },
+          { code: 'fr-FR', label: '🇫🇷 Fransızca' },
+          { code: 'es-ES', label: '🇪🇸 İspanyolca' },
+          { code: 'hr-HR', label: '🇧🇦 Boşnakça' },
+        ].map((l) => (
+          <button
+            key={l.code}
+            onClick={() => {
+              sound.playClick();
+              setSelectedLang(l.code);
+              setExerciseIndex(0);
+              resetAttempt();
+            }}
+            className={`px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap border duo-press ${
+              selectedLang === l.code
+                ? 'bg-[#FFB800] text-[#2A1E00] border-[#D99000] shadow-2xs'
+                : 'bg-white text-slate-700 border-amber-200'
+            }`}
+          >
+            {l.label}
+          </button>
+        ))}
       </div>
 
-      {/* Exercise Card */}
-      <div className="bg-white dark:bg-[#1a2c35] rounded-3xl p-6 sm:p-8 border-2 border-gray-200 dark:border-[#2b3d45] shadow-sm space-y-6 text-center max-w-xl mx-auto animate-pop transition-colors duration-300">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-black uppercase bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 px-3 py-1 rounded-xl">
-            {currentExercise.level}
+      {/* Main Pronunciation Card */}
+      <div className="bg-white dark:bg-[#1a2c35] rounded-3xl p-5 border-2 border-[#FFE2A3] dark:border-[#2b3d45] shadow-sm space-y-4">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-950 text-xs font-black">
+            <span>{currentExercise.langFlag}</span>
+            <span>{currentExercise.langLabel} • {currentExercise.level}</span>
           </span>
-          <span className="text-xs font-bold text-gray-400 dark:text-gray-500">
-            Cümle {exerciseIndex + 1} / {SPEECH_EXERCISES.length}
+          <span className="text-xs font-black text-slate-400">
+            {(exerciseIndex % filteredList.length) + 1} / {filteredList.length}
           </span>
         </div>
 
-        {/* Target Sentence Display */}
-        <div className="space-y-2">
-          <h3 className="text-2xl font-black text-gray-800 dark:text-gray-100 leading-snug">
-            "{currentExercise.targetSentence}"
-          </h3>
-          <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">
-            {currentExercise.translation}
+        <Mascot
+          compact
+          mood={
+            accuracyScore !== null
+              ? accuracyScore >= 65
+                ? 'fire_streak'
+                : 'thinking'
+              : isListening
+              ? 'confident'
+              : 'idle'
+          }
+          speech={
+            isListening
+              ? 'Seni dinliyorum! Cümleyi yüksek sesle oku 🎙️'
+              : feedbackMsg || 'Önce normal veya 🐢 yavaş dinle, sonra oku!'
+          }
+        />
+
+        {/* Target Sentence + Phonetic Guide */}
+        <div className="bg-[#FFFDF7] dark:bg-[#131f24] rounded-2xl p-4 border border-amber-200/80 dark:border-[#2b3d45] space-y-2 text-center">
+          <p className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug">
+            {wordResults.length > 0
+              ? wordResults.map((w, idx) => (
+                  <span
+                    key={idx}
+                    className={`inline-block mx-0.5 px-1 rounded ${
+                      w.matched ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'
+                    }`}
+                  >
+                    {w.word}
+                  </span>
+                ))
+              : `"${currentExercise.targetSentence}"`}
+          </p>
+          <p className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 inline-block px-3 py-1 rounded-full">
+            🗣️ Okunuşu: {currentExercise.phoneticGuide}
+          </p>
+          <p className="text-xs font-bold text-slate-500 dark:text-slate-400 block">
+            🇹🇷 Anlamı: {currentExercise.translation}
           </p>
         </div>
 
-        {/* Listen Button */}
-        <div>
-          <button
-            onClick={() => playNativeAudio(currentExercise.targetSentence)}
-            className="inline-flex items-center gap-2 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-600 dark:text-blue-300 font-black text-xs px-4 py-2 rounded-xl transition-all border border-blue-200 dark:border-blue-800 active:scale-95"
-          >
-            <Volume2 className="w-4 h-4" />
-            <span>Doğru Telaffuzu Dinle</span>
-          </button>
-        </div>
-
-        {/* Microphone Big Action Button */}
-        <div className="py-4">
-          <button
-            onClick={handleToggleListening}
-            className={`w-24 h-24 rounded-full mx-auto flex items-center justify-center transition-all shadow-xl active:scale-95 ${
-              isListening
-                ? 'bg-red-500 text-white animate-pulse ring-8 ring-red-200 dark:ring-red-900'
-                : 'bg-[#1cb0f6] hover:bg-[#1899d6] text-white border-b-6 border-[#1899d6]'
-            }`}
-            title="Mikrofon ile Konuş"
-          >
-            {isListening ? <Mic className="w-10 h-10 animate-bounce" /> : <Mic className="w-10 h-10" />}
-          </button>
-
-          <span className="text-xs font-black uppercase tracking-wider text-gray-400 dark:text-gray-500 block mt-3">
-            {isListening ? '🎙️ Seni Dinliyorum... Konuşun!' : 'Mikrofona Tıkla ve Cümleyi Oku'}
-          </span>
-        </div>
-
-        {/* Spoken Result */}
-        {spokenText && (
-          <div className="p-4 bg-gray-50 dark:bg-[#202f36] rounded-2xl border-2 border-gray-200 dark:border-[#2b3d45] text-xs space-y-1">
-            <span className="font-black text-gray-400 dark:text-gray-500 uppercase text-[10px]">Senin Söylediğin:</span>
-            <div className="font-bold text-gray-800 dark:text-gray-100 text-sm">"{spokenText}"</div>
-          </div>
-        )}
-
-        {/* Score & Feedback */}
-        {accuracyScore !== null && (
-          <div className={`p-4 rounded-2xl border-2 text-center animate-pop ${
-            accuracyScore >= 70 ? 'bg-green-50 border-green-300 text-green-900' : 'bg-amber-50 border-amber-300 text-amber-900'
-          }`}>
-            <span className="text-xs font-black uppercase block">TELAFFUZ SKORU</span>
-            <div className="text-3xl font-black mt-1">%{accuracyScore}</div>
-            <p className="text-xs font-bold mt-1">{feedbackMsg}</p>
-          </div>
-        )}
-
-        {/* Next Exercise Button */}
-        <div className="pt-2">
+        {/* Normal & Slow Turtle Audio Buttons */}
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             onClick={() => {
               sound.playClick();
-              setExerciseIndex(i => (i + 1) % SPEECH_EXERCISES.length);
-              setSpokenText('');
-              setAccuracyScore(null);
-              setFeedbackMsg('');
+              speakText(currentExercise.targetSentence, currentExercise.langCode, 1.0);
             }}
-            className="w-full bg-[#58cc02] hover:bg-[#46a302] text-white font-black py-3 rounded-2xl border-b-4 border-[#46a302] active:border-b-0 active:translate-y-1 transition-all text-xs"
+            className="py-2.5 px-3 rounded-2xl bg-blue-50 text-blue-700 border-2 border-blue-200 font-black text-xs duo-press flex items-center justify-center gap-1.5"
           >
-            SONRAKİ CÜMLEYE GEÇ
+            <Volume2 className="w-4 h-4" />
+            <span>Normal Dinle</span>
+          </button>
+          <button
+            onClick={() => {
+              sound.playClick();
+              speakText(currentExercise.targetSentence, currentExercise.langCode, 0.62);
+            }}
+            className="py-2.5 px-3 rounded-2xl bg-emerald-50 text-emerald-800 border-2 border-emerald-200 font-black text-xs duo-press flex items-center justify-center gap-1.5"
+          >
+            <span>🐢</span>
+            <span>Yavaş Dinle</span>
           </button>
         </div>
-      </div>
 
+        {/* Mode A: Microphone Voice Reading OR Mode B: Silent Word-Bank Builder */}
+        {!silentMode ? (
+          <div className="flex flex-col items-center gap-2.5 pt-1">
+            <button
+              onClick={handleToggleListening}
+              className={`w-20 h-20 rounded-full flex items-center justify-center border-b-4 shadow-lg duo-press ${
+                isListening
+                  ? 'bg-rose-500 border-rose-700 text-white animate-pulse'
+                  : 'bg-[#58cc02] border-[#46a302] text-white'
+              }`}
+            >
+              {isListening ? <MicOff className="w-8 h-8" /> : <Mic className="w-8 h-8" />}
+            </button>
+            <span className="text-xs font-black text-slate-600 dark:text-slate-300">
+              {isListening ? 'Dinleniyor... Konuşmayı bitirince durur' : '🎙️ Mikrofona Dokun ve Cümleyi Oku'}
+            </span>
+            <button
+              onClick={() => {
+                sound.playClick();
+                setSilentMode(true);
+                resetAttempt();
+              }}
+              className="text-[11px] font-extrabold text-slate-400 hover:text-slate-700 underline flex items-center gap-1"
+            >
+              <Keyboard className="w-3.5 h-3.5" />
+              <span>Şu an konuşamıyorum (Kelimeleri Dizerek Çöz)</span>
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3 pt-1">
+            <div className="min-h-[52px] p-3 rounded-2xl bg-slate-50 dark:bg-[#131f24] border-2 border-dashed border-amber-300 flex flex-wrap gap-1.5 items-center">
+              {pickedWords.length === 0 ? (
+                <span className="text-xs font-bold text-slate-400">
+                  Cümleyi kurmak için alttaki kelimelere sırayla dokun...
+                </span>
+              ) : (
+                pickedWords.map((w, idx) => (
+                  <button
+                    key={`${w}-${idx}`}
+                    onClick={() => {
+                      sound.playClick();
+                      setPickedWords((prev) => prev.filter((_, i) => i !== idx));
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 font-black text-xs duo-press"
+                  >
+                    {w} ✕
+                  </button>
+                ))
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {shuffledTiles.map((tile) => {
+                const usedCount = pickedWords.filter((w) => w === tile.word).length;
+                const totalAvailable = shuffledTiles.filter((t) => t.word === tile.word).length;
+                const disabled = usedCount >= totalAvailable;
+                return (
+                  <button
+                    key={tile.id}
+                    disabled={disabled}
+                    onClick={() => {
+                      sound.playClick();
+                      setPickedWords((prev) => [...prev, tile.word]);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl font-black text-xs border-2 border-b-3 duo-press ${
+                      disabled
+                        ? 'bg-slate-100 text-slate-300 border-slate-200'
+                        : 'bg-white text-slate-800 border-slate-200 hover:border-amber-400'
+                    }`}
+                  >
+                    {tile.word}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <button
+                onClick={() => {
+                  sound.playClick();
+                  setSilentMode(false);
+                  resetAttempt();
+                }}
+                className="text-[11px] font-extrabold text-indigo-600 underline"
+              >
+                🎙️ Sesli Okuma Moduna Dön
+              </button>
+              <button
+                disabled={pickedWords.length === 0}
+                onClick={handleCheckSilentWords}
+                className="px-4 py-2 rounded-xl bg-[#58cc02] disabled:opacity-40 text-white font-black text-xs border-b-3 border-[#46a302] duo-press"
+              >
+                Kontrol Et ✓
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Result & Next Button */}
+        {accuracyScore !== null && (
+          <div
+            className={`p-3.5 rounded-2xl border-2 flex items-center justify-between gap-3 animate-duo-slide-in ${
+              accuracyScore >= 65
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                : 'bg-amber-50 border-amber-300 text-amber-950'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              {accuracyScore >= 65 ? (
+                <Award className="w-6 h-6 text-emerald-600 flex-shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-6 h-6 text-amber-600 flex-shrink-0" />
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-black">Doğruluk: %{accuracyScore}</p>
+                {spokenText && (
+                  <p className="text-[11px] font-bold opacity-80 truncate">"{spokenText}"</p>
+                )}
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                sound.playClick();
+                setExerciseIndex((i) => i + 1);
+                resetAttempt();
+              }}
+              className="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-black text-xs duo-press flex items-center gap-1 flex-shrink-0"
+            >
+              <span>Sonraki</span>
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { CustomBearConfig } from '../types';
+import { BearPoseId, CustomBearConfig } from '../types';
 
 export type BearReaction =
   | 'normal'
@@ -21,6 +21,7 @@ interface KnowzaBearModelProps {
   className?: string;
   speaking?: boolean;
   reaction?: BearReaction;
+  pose?: BearPoseId;
 }
 
 interface FurPalette {
@@ -165,34 +166,53 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
   className = '',
   speaking = false,
   reaction = 'normal',
+  pose,
 }) => {
   const uid = useId().replace(/:/g, '');
   const pal = FUR_PALETTES[config.furColor] || FUR_PALETTES.bal_sarisi;
+  const effectiveReaction: BearReaction =
+    reaction !== 'normal'
+      ? reaction
+      : pose === 'fire'
+      ? 'fire_streak'
+      : pose === 'trophy'
+      ? 'celebrating'
+      : pose === 'wave' || pose === 'dance'
+      ? 'happy'
+      : 'normal';
   const isCyber =
     config.eyewear === 'neon_visor' ||
     config.headwear === 'cyber_visor' ||
     config.outfit === 'cyber_suit';
   const isClassicWink =
-    (reaction === 'normal' &&
+    (effectiveReaction === 'normal' &&
       config.furColor === 'bal_sarisi' &&
       config.headwear === 'graduate_cap' &&
       config.eyewear === 'none' &&
       !speaking) ||
-    reaction === 'confident';
-  const isAngry = reaction === 'angry';
-  const isPleading = reaction === 'pleading';
-  const isMelting = reaction === 'melting';
-  const isFrozen = reaction === 'frozen';
-  const isSleeping = reaction === 'sleeping';
-  const isThinking = reaction === 'thinking';
-  const isHappy = reaction === 'happy';
-  const isCelebrating = reaction === 'celebrating';
-  const isFireStreak = reaction === 'fire_streak';
-  const isShocked = reaction === 'shocked';
-  const isConfident = reaction === 'confident';
+    effectiveReaction === 'confident';
+  const isAngry = effectiveReaction === 'angry';
+  const isPleading = effectiveReaction === 'pleading';
+  const isMelting = effectiveReaction === 'melting';
+  const isFrozen = effectiveReaction === 'frozen';
+  const isSleeping = effectiveReaction === 'sleeping';
+  const isThinking = effectiveReaction === 'thinking';
+  const isHappy = effectiveReaction === 'happy';
+  const isCelebrating = effectiveReaction === 'celebrating';
+  const isFireStreak = effectiveReaction === 'fire_streak';
+  const isShocked = effectiveReaction === 'shocked';
+  const isConfident = effectiveReaction === 'confident';
 
   const rootMotionClass =
-    isCelebrating || isFireStreak
+    pose === 'dance'
+      ? 'animate-bear-dance'
+      : pose === 'wave'
+      ? 'animate-bear-wave'
+      : pose === 'trophy'
+      ? 'animate-bear-trophy'
+      : pose === 'fire'
+      ? 'animate-bear-fire'
+      : isCelebrating || isFireStreak
       ? 'animate-bear-hop'
       : isShocked
       ? 'animate-bear-shock'

@@ -11,12 +11,31 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import com.android.billingclient.api.AcknowledgePurchaseParams;
+import com.android.billingclient.api.BillingClient;
+import com.android.billingclient.api.BillingClientStateListener;
+import com.android.billingclient.api.BillingFlowParams;
+import com.android.billingclient.api.BillingResult;
+import com.android.billingclient.api.ConsumeParams;
+import com.android.billingclient.api.PendingPurchasesParams;
+import com.android.billingclient.api.ProductDetails;
+import com.android.billingclient.api.Purchase;
+import com.android.billingclient.api.PurchasesUpdatedListener;
+import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryPurchasesParams;
 import com.getcapacitor.BridgeActivity;
 import com.unity3d.ads.IUnityAdsInitializationListener;
 import com.unity3d.ads.IUnityAdsLoadListener;
 import com.unity3d.ads.IUnityAdsShowListener;
 import com.unity3d.ads.UnityAds;
 import com.unity3d.ads.UnityAdsShowOptions;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
 
@@ -70,6 +89,10 @@ public class MainActivity extends BridgeActivity {
                 webView.addJavascriptInterface(
                     new KnowzaAdsBridge(this, webView),
                     "KnowzaNativeAds"
+                );
+                webView.addJavascriptInterface(
+                    new KnowzaPlayBillingBridge(this, webView),
+                    "KnowzaPlayBilling"
                 );
                 webView.addJavascriptInterface(
                     new KnowzaNotificationBridge(getApplicationContext()),
@@ -239,6 +262,327 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
             });
+        }
+    }
+
+    /**
+     * Google Play Billing Library v7 bridge for INAPP packages, Gem top-ups, and SUBS VIP plans.
+     */
+    public static class KnowzaPlayBillingBridge implements PurchasesUpdatedListener {
+        private final Activity activity;
+        private final WebView webView;
+        private final BillingClient billingClient;
+        private final Map<String, ProductDetails> productCache = new HashMap<>();
+        private String pendingCallbackId = "";
+        private String pendingProductId = "";
+        private boolean pendingConsumable = false;
+
+        public KnowzaPlayBillingBridge(Activity activity, WebView webView) {
+            this.activity = activity;
+            this.webView = webView;
+            this.billingClient = BillingClient.newBuilder(activity.getApplicationContext())
+                .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                .setListener(this)
+                .build();
+        }
+
+        private String escapeJs(String value) {
+            if (value == null) return "";
+            return value.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ");
+        }
+
+        private void notifyPurchaseJs(String callbackId, String status, String productId, String token, String message) {
+            activity.runOnUiThread(() -> {
+                String js = "if (window.__knowzaPlayBillingResult) window.__knowzaPlayBillingResult('"
+                    + escapeJs(callbackId) + "', '"
+                    + escapeJs(status) + "', '"
+                    + escapeJs(productId) + "', '"
+                    + escapeJs(token) + "', '"
+                    + escapeJs(message) + "');";
+                webView.evaluateJavascript(js, null);
+            });
+        }
+
+        private void notifyRestoreJs(String callbackId, List<String> productIds, Map<String, String> tokens) {
+            activity.runOnUiThread(() -> {
+                JSONArray idsJson = new JSONArray(productIds);
+                JSONObject tokensJson = new JSONObject(tokens);
+                String js = "if (window.__knowzaPlayRestoreResult) window.__knowzaPlayRestoreResult('"
+                    + escapeJs(callbackId) + "', "
+                    + idsJson.toString() + ", "
+                    + tokensJson.toString() + ");";
+                webView.evaluateJavascript(js, null);
+            });
+        }
+
+        private void ensureConnected(Runnable onReady, Runnable onUnavailable) {
+            if (billingClient.isReady()) {
+                onReady.run();
+                return;
+            }
+            billingClient.startConnection(new BillingClientStateListener() {
+                @Override
+                public void onBillingSetupFinished(BillingResult result) {
+                    if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                        onReady.run();
+                    } else if (onUnavailable != null) {
+                        onUnavailable.run();
+                    }
+                }
+
+                @Override
+                public void onBillingServiceDisconnected() {
+                    // Client will reconnect automatically on next ensureConnected call
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean isPlayStoreInstalled() {
+            try {
+                activity.getPackageManager().getPackageInfo("com.android.vending", 0);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void queryProducts(String productsJson) {
+            ensureConnected(() -> {
+                try {
+                    JSONArray arr = new JSONArray(productsJson);
+                    List<QueryProductDetailsParams.Product> inappList = new ArrayList<>();
+                    List<QueryProductDetailsParams.Product> subsList = new ArrayList<>();
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject obj = arr.getJSONObject(i);
+                        String id = obj.optString("id", "");
+                        String type = obj.optString("type", "inapp");
+                        if (id.isEmpty()) continue;
+                        if ("subs".equals(type)) {
+                            subsList.add(QueryProductDetailsParams.Product.newBuilder()
+                                .setProductId(id)
+                                .setProductType(BillingClient.ProductType.SUBS)
+                                .build());
+                        } else {
+                            inappList.add(QueryProductDetailsParams.Product.newBuilder()
+                                .setProductId(id)
+                                .setProductType(BillingClient.ProductType.INAPP)
+                                .build());
+                        }
+                    }
+
+                    JSONObject priceMap = new JSONObject();
+                    Runnable emit = () -> activity.runOnUiThread(() -> {
+                        String js = "if (window.__knowzaPlayProductsResult) window.__knowzaPlayProductsResult("
+                            + priceMap.toString() + ");";
+                        webView.evaluateJavascript(js, null);
+                    });
+
+                    Runnable querySubs = () -> {
+                        if (subsList.isEmpty()) {
+                            emit.run();
+                            return;
+                        }
+                        QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
+                            .setProductList(subsList)
+                            .build();
+                        billingClient.queryProductDetailsAsync(params, (res, detailsList) -> {
+                            if (res.getResponseCode() == BillingClient.BillingResponseCode.OK && detailsList != null) {
+                                for (ProductDetails d : detailsList) {
+                                    productCache.put(d.getProductId(), d);
+                                    try {
+                                        List<ProductDetails.SubscriptionOfferDetails> offers = d.getSubscriptionOfferDetails();
+                                        if (offers != null && !offers.isEmpty() && !offers.get(0).getPricingPhases().getPricingPhaseList().isEmpty()) {
+                                            priceMap.put(d.getProductId(), offers.get(0).getPricingPhases().getPricingPhaseList().get(0).getFormattedPrice());
+                                        }
+                                    } catch (Exception ignored) {}
+                                }
+                            }
+                            emit.run();
+                        });
+                    };
+
+                    if (inappList.isEmpty()) {
+                        querySubs.run();
+                    } else {
+                        QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
+                            .setProductList(inappList)
+                            .build();
+                        billingClient.queryProductDetailsAsync(params, (res, detailsList) -> {
+                            if (res.getResponseCode() == BillingClient.BillingResponseCode.OK && detailsList != null) {
+                                for (ProductDetails d : detailsList) {
+                                    productCache.put(d.getProductId(), d);
+                                    try {
+                                        ProductDetails.OneTimePurchaseOfferDetails offer = d.getOneTimePurchaseOfferDetails();
+                                        if (offer != null) {
+                                            priceMap.put(d.getProductId(), offer.getFormattedPrice());
+                                        }
+                                    } catch (Exception ignored) {}
+                                }
+                            }
+                            querySubs.run();
+                        });
+                    }
+                } catch (Exception e) {
+                    // ignore invalid payload
+                }
+            }, () -> {});
+        }
+
+        @JavascriptInterface
+        public void launchPurchase(String callbackId, String productId, String productType, boolean isConsumable) {
+            pendingCallbackId = callbackId;
+            pendingProductId = productId;
+            pendingConsumable = isConsumable;
+
+            ensureConnected(() -> {
+                String playType = "subs".equals(productType)
+                    ? BillingClient.ProductType.SUBS
+                    : BillingClient.ProductType.INAPP;
+
+                ProductDetails cached = productCache.get(productId);
+                if (cached != null && playType.equals(cached.getProductType())) {
+                    startFlowWithDetails(cached, callbackId, productId);
+                    return;
+                }
+
+                QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
+                    .setProductList(Collections.singletonList(
+                        QueryProductDetailsParams.Product.newBuilder()
+                            .setProductId(productId)
+                            .setProductType(playType)
+                            .build()
+                    ))
+                    .build();
+
+                billingClient.queryProductDetailsAsync(params, (res, list) -> {
+                    if (res.getResponseCode() != BillingClient.BillingResponseCode.OK || list == null || list.isEmpty()) {
+                        notifyPurchaseJs(callbackId, "UNAVAILABLE", productId, "", "Play Console SKU not yet active: " + productId);
+                        return;
+                    }
+                    ProductDetails details = list.get(0);
+                    productCache.put(productId, details);
+                    startFlowWithDetails(details, callbackId, productId);
+                });
+            }, () -> notifyPurchaseJs(callbackId, "UNAVAILABLE", productId, "", "Google Play Billing unavailable on this device."));
+        }
+
+        private void startFlowWithDetails(ProductDetails details, String callbackId, String productId) {
+            activity.runOnUiThread(() -> {
+                try {
+                    BillingFlowParams.ProductDetailsParams.Builder prodBuilder =
+                        BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details);
+
+                    if (BillingClient.ProductType.SUBS.equals(details.getProductType())) {
+                        List<ProductDetails.SubscriptionOfferDetails> offers = details.getSubscriptionOfferDetails();
+                        if (offers == null || offers.isEmpty()) {
+                            notifyPurchaseJs(callbackId, "UNAVAILABLE", productId, "", "No active subscription offer in Play Console.");
+                            return;
+                        }
+                        prodBuilder.setOfferToken(offers.get(0).getOfferToken());
+                    }
+
+                    BillingFlowParams flowParams = BillingFlowParams.newBuilder()
+                        .setProductDetailsParamsList(Collections.singletonList(prodBuilder.build()))
+                        .build();
+
+                    BillingResult launchRes = billingClient.launchBillingFlow(activity, flowParams);
+                    if (launchRes.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                        notifyPurchaseJs(callbackId, "ERROR", productId, "", launchRes.getDebugMessage());
+                    }
+                } catch (Exception e) {
+                    notifyPurchaseJs(callbackId, "ERROR", productId, "", e.getMessage());
+                }
+            });
+        }
+
+        @Override
+        public void onPurchasesUpdated(BillingResult billingResult, List<Purchase> purchases) {
+            int code = billingResult.getResponseCode();
+            if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
+                notifyPurchaseJs(pendingCallbackId, "CANCELED", pendingProductId, "", "Satın alma iptal edildi.");
+                return;
+            }
+            if (code != BillingClient.BillingResponseCode.OK || purchases == null || purchases.isEmpty()) {
+                notifyPurchaseJs(pendingCallbackId, "ERROR", pendingProductId, "", billingResult.getDebugMessage());
+                return;
+            }
+
+            for (Purchase p : purchases) {
+                if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
+                    String sku = p.getProducts().isEmpty() ? pendingProductId : p.getProducts().get(0);
+                    String token = p.getPurchaseToken();
+                    if (pendingConsumable) {
+                        ConsumeParams consumeParams = ConsumeParams.newBuilder()
+                            .setPurchaseToken(token)
+                            .build();
+                        billingClient.consumeAsync(consumeParams, (res, t) ->
+                            notifyPurchaseJs(pendingCallbackId, "PURCHASED", sku, token, "Play Store satın alma onaylandı."));
+                    } else if (!p.isAcknowledged()) {
+                        AcknowledgePurchaseParams ackParams = AcknowledgePurchaseParams.newBuilder()
+                            .setPurchaseToken(token)
+                            .build();
+                        billingClient.acknowledgePurchase(ackParams, res ->
+                            notifyPurchaseJs(pendingCallbackId, "PURCHASED", sku, token, "Play Store satın alma onaylandı."));
+                    } else {
+                        notifyPurchaseJs(pendingCallbackId, "PURCHASED", sku, token, "Play Store satın alma onaylandı.");
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        public void restorePurchases(String callbackId) {
+            ensureConnected(() -> {
+                List<String> ownedIds = new ArrayList<>();
+                Map<String, String> tokenMap = new HashMap<>();
+
+                QueryPurchasesParams inappParams = QueryPurchasesParams.newBuilder()
+                    .setProductType(BillingClient.ProductType.INAPP)
+                    .build();
+                billingClient.queryPurchasesAsync(inappParams, (res1, inappPurchases) -> {
+                    if (res1.getResponseCode() == BillingClient.BillingResponseCode.OK && inappPurchases != null) {
+                        for (Purchase p : inappPurchases) {
+                            if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
+                                for (String pid : p.getProducts()) {
+                                    ownedIds.add(pid);
+                                    tokenMap.put(pid, p.getPurchaseToken());
+                                }
+                                if (!p.isAcknowledged()) {
+                                    billingClient.acknowledgePurchase(
+                                        AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.getPurchaseToken()).build(),
+                                        r -> {}
+                                    );
+                                }
+                            }
+                        }
+                    }
+
+                    QueryPurchasesParams subsParams = QueryPurchasesParams.newBuilder()
+                        .setProductType(BillingClient.ProductType.SUBS)
+                        .build();
+                    billingClient.queryPurchasesAsync(subsParams, (res2, subsPurchases) -> {
+                        if (res2.getResponseCode() == BillingClient.BillingResponseCode.OK && subsPurchases != null) {
+                            for (Purchase p : subsPurchases) {
+                                if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
+                                    for (String pid : p.getProducts()) {
+                                        if (!ownedIds.contains(pid)) ownedIds.add(pid);
+                                        tokenMap.put(pid, p.getPurchaseToken());
+                                    }
+                                    if (!p.isAcknowledged()) {
+                                        billingClient.acknowledgePurchase(
+                                            AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.getPurchaseToken()).build(),
+                                            r -> {}
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                        notifyRestoreJs(callbackId, ownedIds, tokenMap);
+                    });
+                });
+            }, () -> notifyRestoreJs(callbackId, Collections.emptyList(), Collections.emptyMap()));
         }
     }
 }

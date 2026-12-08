@@ -26,6 +26,10 @@ import { useDarkMode } from '../utils/theme';
 import { REGIONS, LANGUAGES, RegionCode, AppLang, getRegionInfo, t } from '../i18n/locale';
 import { getStreakTier, getEloLeague } from '../utils/streakTiers';
 import { FriendsAndChatModal } from './FriendsAndChatModal';
+import { VIP_THEMES, getActiveVipTheme } from '../data/packagesData';
+import { BearPoseId, VipThemeId } from '../types';
+import { restorePlayStorePurchases } from '../utils/playBilling';
+import confetti from 'canvas-confetti';
 
 interface KnowzaProfileProps {
   onBack?: () => void;
@@ -38,7 +42,22 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
   onOpenAuth,
   onOpenOnboarding
 }) => {
-  const { stats, updateUsername, logoutUser, regionCode, appLang, setRegionAndLang, remainingStreakRestores, leaderboard, selectCostume } = useGame();
+  const {
+    stats,
+    updateUsername,
+    logoutUser,
+    regionCode,
+    appLang,
+    setRegionAndLang,
+    remainingStreakRestores,
+    leaderboard,
+    selectCostume,
+    setActiveVipTheme,
+    setActiveBearPose,
+    applyRestoredPlayProducts,
+  } = useGame();
+  const activeVipThemeMeta = getActiveVipTheme(stats.activeVipTheme);
+  const activePose: BearPoseId = stats.activeBearPose || 'dance';
   const currentRegionInfo = getRegionInfo(regionCode);
   const streakTier = getStreakTier(stats.streak || 0);
   const eloLeague = getEloLeague(stats.eloRating || 1000);
@@ -109,20 +128,81 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
       </div>
 
       <div className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-5 pt-4 space-y-6">
-        {/* User Card matching Screen 8 */}
-        <div className="flex flex-col items-center text-center pt-2">
-          {/* Avatar with dynamic costume badge from Shop */}
-          <div className="relative mb-3 filter drop-shadow-md">
-            <KnowzaAvatar
-              size="2xl"
-              costume={stats.selectedCostume}
-              customBear={stats.customBear}
-              frameId={stats.equippedAvatarFrame ?? 'none'}
-              animate={false}
-            />
-            {/* Verified badge */}
-            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#FFB800] border-2 border-white flex items-center justify-center shadow-md">
-              <Check className="w-4 h-4 text-slate-900 stroke-[3]" />
+        {/* Interactive VIP Stage & Living Animated Character Card */}
+        <div
+          className={`flex flex-col items-center text-center pt-5 pb-5 px-4 rounded-[32px] border-2 shadow-lg relative overflow-hidden bg-gradient-to-b ${activeVipThemeMeta.cardGradient} ${activeVipThemeMeta.cardBorder} transition-all duration-500`}
+        >
+          {/* Active VIP Theme & Multiplier Pill Row */}
+          <div className="w-full flex items-center justify-between gap-2 mb-3 z-10">
+            <span className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider ${activeVipThemeMeta.accentPillBg}`}>
+              ✨ {activeVipThemeMeta.badgeLabel}
+            </span>
+            {(stats.xpMultiplierBonus || 1) > 1 || stats.isPro || stats.isFounder ? (
+              <span className="text-[10px] font-black bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 px-2.5 py-1 rounded-full">
+                ⚡ {Math.max(stats.xpMultiplierBonus || 1, stats.isPro || stats.isFounder ? 2 : 1)}x XP AKTİF
+              </span>
+            ) : (
+              <button
+                onClick={() => setActiveModal('settings')}
+                className="text-[10px] font-black bg-black/15 hover:bg-black/25 px-2.5 py-1 rounded-full transition"
+              >
+                🎨 Temalar
+              </button>
+            )}
+          </div>
+
+          {/* Interactive Living Animated 3D Bear Character */}
+          <div className="relative mb-2 flex flex-col items-center">
+            <div
+              className="relative flex items-center justify-center rounded-full p-2"
+              style={{ boxShadow: `0 0 36px ${activeVipThemeMeta.bearGlowColor}` }}
+            >
+              <KnowzaAvatar
+                size="3xl"
+                costume={stats.selectedCostume}
+                customBear={stats.customBear}
+                frameId={stats.equippedAvatarFrame ?? 'none'}
+                pose={activePose}
+                onClick={() => {
+                  soundSystem.playCorrect();
+                  confetti({ particleCount: 35, spread: 55, origin: { y: 0.35 } });
+                  const poses: BearPoseId[] = ['dance', 'wave', 'fire', 'trophy'];
+                  const nextPose = poses[(poses.indexOf(activePose) + 1) % poses.length];
+                  setActiveBearPose(nextPose);
+                }}
+              />
+              {/* Verified badge */}
+              <div className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-[#FFB800] border-2 border-white flex items-center justify-center shadow-md pointer-events-none">
+                <Check className="w-4 h-4 text-slate-900 stroke-[3]" />
+              </div>
+            </div>
+
+            {/* Interactive Pose & Play Controls for Profile Character */}
+            <div className="mt-2.5 inline-flex items-center gap-1.5 bg-black/20 backdrop-blur-xs p-1 rounded-full border border-white/15">
+              {([
+                { id: 'dance', label: '🕺 Dans' },
+                { id: 'wave', label: '👋 El Salla' },
+                { id: 'fire', label: '🔥 Ateş' },
+                { id: 'trophy', label: '🏆 Kupa' },
+              ] as const).map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => {
+                    soundSystem.playClick();
+                    setActiveBearPose(p.id);
+                    if (p.id === 'trophy' || p.id === 'dance') {
+                      confetti({ particleCount: 25, spread: 45, origin: { y: 0.35 } });
+                    }
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-black transition active:scale-95 ${
+                    activePose === p.id
+                      ? activeVipThemeMeta.accentPillBg
+                      : 'text-current opacity-80 hover:opacity-100'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -149,14 +229,14 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                 setNameFeedback(null);
                 setIsEditingName(true);
               }}
-              className="group flex items-center gap-1.5 text-xl font-extrabold text-slate-900 hover:text-amber-600 transition"
+              className="group flex items-center gap-1.5 text-xl font-extrabold hover:opacity-90 transition mt-1"
             >
               <span>{displayIdentity.primary}</span>
-              <Edit3 className="w-4 h-4 text-slate-400 group-hover:text-amber-500 transition" />
+              <Edit3 className="w-4 h-4 opacity-60 group-hover:opacity-100 transition" />
             </button>
           )}
           {nameFeedback && (
-            <span className="text-[11px] font-black text-amber-700 mt-1 mb-1">{nameFeedback}</span>
+            <span className="text-[11px] font-black text-amber-400 mt-1 mb-1">{nameFeedback}</span>
           )}
 
           {/* Quick Unlocked Mascot Costume Switcher */}
@@ -172,7 +252,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                   className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase border transition ${
                     stats.selectedCostume === c
                       ? 'bg-[#FFB800] border-amber-600 text-slate-950 shadow-xs'
-                      : 'bg-white border-amber-200 text-slate-600 hover:bg-amber-50'
+                      : 'bg-white/90 border-amber-200 text-slate-700 hover:bg-amber-50'
                   }`}
                 >
                   {c}
@@ -208,7 +288,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
               {streakTier.nextMilestone ? ` / 🎯 ${streakTier.nextMilestone}` : ' MAX'}
             </span>
           </div>
-          <div className="text-[11px] font-bold text-amber-700 mb-1.5">
+          <div className="text-[11px] font-bold opacity-85 mb-1.5">
             🛡️ {appLang === 'tr' ? `Yıllık Seri Kurtarma Hakkı: ${remainingStreakRestores}/3` : `Annual Streak Restores: ${remainingStreakRestores}/3`}
           </div>
 
@@ -222,27 +302,27 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
             <span>🏆 #{userRank}</span>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 mb-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold opacity-80 mb-2">
             <span>Seviye {currentLevel}</span>
             <span>•</span>
-            <span className="text-amber-700 font-bold truncate max-w-[140px]">
+            <span className="font-bold truncate max-w-[140px]">
               {stats.email || 'Kayıtlı Hesap'}
             </span>
             <span>•</span>
-            <span className="text-amber-800 font-extrabold uppercase">
+            <span className="font-extrabold uppercase">
               {stats.targetGoal || 'YKS'}
             </span>
           </div>
 
-          {/* XP Progress Bar (720 / 1.000 XP) */}
+          {/* XP Progress Bar */}
           <div className="w-full max-w-xs space-y-1">
-            <div className="w-full bg-[#ECE7DC] h-3 rounded-full overflow-hidden p-0.5">
+            <div className="w-full bg-black/25 h-3 rounded-full overflow-hidden p-0.5">
               <div
                 className="h-full bg-gradient-to-r from-amber-400 to-[#FFB800] rounded-full transition-all duration-500 shadow-sm"
                 style={{ width: `${xpPercent}%` }}
               />
             </div>
-            <div className="text-[12px] font-bold text-slate-500 text-center">
+            <div className="text-[12px] font-bold opacity-80 text-center">
               {currentXp.toLocaleString()} / {targetXp.toLocaleString()} XP
             </div>
           </div>
@@ -512,6 +592,58 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                     />
                   </button>
                 </div>
+
+                {/* Package-Reactive VIP Theme Switcher inside Settings */}
+                <div className="p-3 bg-amber-50/70 rounded-2xl border border-amber-200/70 space-y-2">
+                  <span className="font-extrabold text-sm text-slate-900 block">🎨 Paket & Profil Teması</span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(Object.values(VIP_THEMES) as typeof VIP_THEMES[VipThemeId][]).map((themeItem) => {
+                      const isUnlocked =
+                        themeItem.id === 'classic' ||
+                        Boolean(stats.isFounder) ||
+                        Boolean(stats.unlockedVipThemes?.includes(themeItem.id));
+                      const isCurrent = (stats.activeVipTheme || 'classic') === themeItem.id;
+                      return (
+                        <button
+                          key={themeItem.id}
+                          onClick={() => {
+                            if (!isUnlocked) {
+                              setNameFeedback(`🔒 "${themeItem.nameTr}" için Mağaza -> Paketler bölümünden kilidi aç!`);
+                              return;
+                            }
+                            setActiveVipTheme(themeItem.id);
+                          }}
+                          className={`px-2.5 py-2 rounded-xl text-[10px] font-black border text-left transition flex items-center justify-between ${
+                            isCurrent
+                              ? 'bg-[#2A1E00] text-amber-300 border-amber-500'
+                              : isUnlocked
+                              ? 'bg-white text-slate-800 border-slate-200 hover:border-amber-300'
+                              : 'bg-slate-100 text-slate-400 border-slate-200'
+                          }`}
+                        >
+                          <span className="truncate">{themeItem.badgeLabel}</span>
+                          <span>{!isUnlocked ? '🔒' : isCurrent ? '✓' : ''}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Play Store Restore Button */}
+                <button
+                  onClick={async () => {
+                    const res = await restorePlayStorePurchases();
+                    const count = applyRestoredPlayProducts(res.ownedProductIds, res.tokens);
+                    setNameFeedback(
+                      count > 0
+                        ? `✅ ${count} Play Store paketi geri yüklendi!`
+                        : 'ℹ️ Geri yüklenecek bekleyen Play Store alımı yok.'
+                    );
+                  }}
+                  className="w-full py-2.5 rounded-2xl bg-slate-900 text-amber-300 font-black text-xs active:scale-95 transition"
+                >
+                  🔄 Play Store Satın Alımları Geri Yükle
+                </button>
               </div>
             ) : activeModal === 'profileInfo' ? (
               <div className="space-y-2.5 mb-5 text-xs text-slate-700 bg-amber-50/60 p-4 rounded-2xl border border-amber-200/60">

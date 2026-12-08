@@ -1,10 +1,10 @@
 import React from 'react';
-import { KnowzaCostume, AvatarFrameId, CustomBearConfig } from '../types';
+import { KnowzaCostume, AvatarFrameId, CustomBearConfig, BearPoseId } from '../types';
 import { getFrame } from '../data/framesData';
 import { KnowzaBearModel, BearReaction } from './KnowzaBearModel';
 
 export interface KnowzaAvatarProps {
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
   className?: string;
   animate?: boolean | 'bounce' | 'dance' | 'wiggle';
   costume?: KnowzaCostume;
@@ -14,6 +14,8 @@ export interface KnowzaAvatarProps {
   fallbackImage?: boolean;
   speaking?: boolean;
   reaction?: BearReaction;
+  pose?: BearPoseId;
+  onClick?: () => void;
 }
 
 /** Helper to derive default modular bear configuration from a costume */
@@ -1060,6 +1062,8 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
   customBear,
   speaking = false,
   reaction = 'normal',
+  pose,
+  onClick,
 }) => {
   const sizeMap: Record<string, { cls: string; px: number }> = {
     xs:    { cls: 'w-7 h-7',    px: 28  },
@@ -1067,14 +1071,21 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
     md:    { cls: 'w-12 h-12',  px: 48  },
     lg:    { cls: 'w-16 h-16',  px: 64  },
     xl:    { cls: 'w-20 h-20',  px: 80  },
-    '2xl': { cls: 'w-24 h-24', px: 96 },
+    '2xl': { cls: 'w-24 h-24',  px: 96  },
+    '3xl': { cls: 'w-32 h-32',  px: 128 },
   };
 
   const { cls, px } = sizeMap[size] ?? sizeMap['md'];
 
   const animationClass =
-    animate === 'dance' || costume === 'party'
-      ? 'animate-dance'
+    pose === 'dance' || animate === 'dance' || costume === 'party'
+      ? 'animate-bear-dance'
+      : pose === 'wave'
+      ? 'animate-bear-wave'
+      : pose === 'trophy'
+      ? 'animate-bear-trophy'
+      : pose === 'fire'
+      ? 'animate-bear-fire'
       : animate === 'wiggle'
       ? 'animate-wiggle'
       : animate === true || animate === 'bounce'
@@ -1084,17 +1095,32 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
   const frame = getFrame(frameId);
   const hasFrame = frameId !== 'none';
 
+  const bearConfig = getBearConfigFromCostume(costume, customBear);
+  const auraColorMap: Record<string, string> = {
+    gold: 'rgba(250, 204, 21, 0.85)',
+    emerald: 'rgba(16, 185, 129, 0.85)',
+    cyan: 'rgba(34, 211, 238, 0.85)',
+    moon: 'rgba(167, 139, 250, 0.85)',
+    crimson: 'rgba(244, 63, 94, 0.88)',
+    rainbow: 'rgba(236, 72, 153, 0.85)',
+  };
+  const customAuraGlow = bearConfig.auraColor && bearConfig.auraColor !== 'none'
+    ? auraColorMap[bearConfig.auraColor]
+    : undefined;
+
   const glowStyle =
     hasFrame && showFrameGlow
-      ? { filter: `drop-shadow(0 0 6px ${frame.glowColor})` }
+      ? { filter: `drop-shadow(0 0 8px ${customAuraGlow || frame.glowColor})` }
+      : customAuraGlow
+      ? { filter: `drop-shadow(0 0 10px ${customAuraGlow})` }
       : undefined;
 
-  const bearConfig = getBearConfigFromCostume(costume, customBear);
   const showAmbientFx = px >= 44;
-  const isCyber = bearConfig.eyewear === 'neon_visor' || bearConfig.outfit === 'cyber_suit' || frameId === 'eous_astronaut';
-  const isKing = bearConfig.headwear === 'royal_crown' || bearConfig.outfit === 'royal_cape' || frameId === 'royal_crown' || frameId === 'wolverine_claws' || costume === 'dragon_emperor';
-  const isDarkMoon = frameId === 'dark_moon_crows' || frameId === 'moon_reverie' || costume === 'shadow_raven' || costume === 'moon_wolf';
-  const isCrimson = frameId === 'deadpool_hearts' || frameId === 'blood_web' || costume === 'crimson_samurai';
+  const isCyber = bearConfig.eyewear === 'neon_visor' || bearConfig.outfit === 'cyber_suit' || frameId === 'eous_astronaut' || bearConfig.auraColor === 'cyan';
+  const isKing = bearConfig.headwear === 'royal_crown' || bearConfig.outfit === 'royal_cape' || frameId === 'royal_crown' || frameId === 'wolverine_claws' || costume === 'dragon_emperor' || bearConfig.auraColor === 'gold';
+  const isDarkMoon = frameId === 'dark_moon_crows' || frameId === 'moon_reverie' || costume === 'shadow_raven' || costume === 'moon_wolf' || bearConfig.auraColor === 'moon';
+  const isCrimson = frameId === 'deadpool_hearts' || frameId === 'blood_web' || costume === 'crimson_samurai' || bearConfig.auraColor === 'crimson';
+  const isEmerald = bearConfig.auraColor === 'emerald';
 
   const stageBgClass = isDarkMoon
     ? 'bg-gradient-to-br from-indigo-950 via-purple-900/90 to-slate-950'
@@ -1102,16 +1128,25 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
     ? 'bg-gradient-to-br from-rose-950 via-red-900/80 to-slate-950'
     : isCyber
     ? 'bg-gradient-to-br from-slate-900 via-cyan-950/90 to-slate-950'
+    : isEmerald
+    ? 'bg-gradient-to-br from-emerald-900 via-teal-800/80 to-slate-950'
     : isKing
     ? 'bg-gradient-to-br from-amber-900/85 via-amber-700/65 to-slate-950/95'
     : 'bg-gradient-to-br from-amber-500/25 via-amber-200/20 to-slate-900/50';
 
   return (
     <div
-      className={`group relative inline-flex items-center justify-center flex-shrink-0 select-none rounded-full transition-transform duration-300 hover:scale-105 active:scale-95 ${cls} ${animationClass} ${className}`}
+      onClick={onClick}
+      className={`group relative inline-flex items-center justify-center flex-shrink-0 select-none rounded-full transition-transform duration-300 hover:scale-105 active:scale-95 ${onClick ? 'cursor-pointer pointer-events-auto' : ''} ${cls} ${animationClass} ${className}`}
       title={hasFrame ? `${frame.badge} ${frame.name}` : `Knowza Maskot`}
       style={glowStyle}
     >
+      {customAuraGlow && (
+        <div
+          className="absolute -inset-1.5 rounded-full border-2 border-dashed opacity-75 animate-spin-slow pointer-events-none"
+          style={{ borderColor: customAuraGlow }}
+        />
+      )}
       {/* 1. Living 3D-Shaded Interactive Knowza Bear Model (No Flat Pasted Photo!) */}
       <div
         className={`w-full h-full rounded-full overflow-hidden flex items-center justify-center relative ${stageBgClass}`}
@@ -1125,6 +1160,7 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
           size={px}
           speaking={speaking}
           reaction={reaction}
+          pose={pose}
           className="relative z-[2] scale-[1.06] translate-y-[2%]"
         />
         {speaking && (

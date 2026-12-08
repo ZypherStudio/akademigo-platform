@@ -32,12 +32,24 @@ export type AvatarFrameId =
 export type FrameRarity = 'common' | 'rare' | 'epic' | 'legendary';
 export type FrameAnimationType = 'static' | 'pulse' | 'spin' | 'sparkle' | 'shake' | 'float';
 
+export type BearPoseId = 'idle' | 'dance' | 'wave' | 'fire' | 'trophy';
+
+export type VipThemeId =
+  | 'classic'
+  | 'emerald'
+  | 'ocean_ai'
+  | 'moon_aurora'
+  | 'cyber_neon'
+  | 'crimson_flame'
+  | 'imperial_gold';
+
 export interface CustomBearConfig {
   furColor: 'bal_sarisi' | 'kar_beyazi' | 'cikolata' | 'gece_siyahi' | 'pembe_seker' | 'siber_neon' | 'kraliyet_altini' | 'obsidian_raven' | 'moonlight_wolf' | 'crimson_hero';
   headwear: 'none' | 'graduate_cap' | 'royal_crown' | 'cyber_visor' | 'party_hat' | 'astronaut_helmet' | 'wizard_hat' | 'beanie';
   eyewear: 'none' | 'sunshades' | 'professor' | 'neon_visor' | 'star_glasses';
   outfit: 'hoodie' | 'royal_cape' | 'cyber_suit' | 'graduate_robe' | 'space_suit' | 'tuxedo';
   heldItem: 'book' | 'wand' | 'trophy' | 'diploma' | 'torch';
+  auraColor?: 'none' | 'gold' | 'emerald' | 'cyan' | 'moon' | 'crimson' | 'rainbow';
 }
 
 export interface AvatarFrameInfo {
@@ -320,6 +332,12 @@ export interface UserStats {
   streakRestoresUsed?: number;
   brokenStreakValue?: number;
   customBear?: CustomBearConfig;
+  activeVipTheme?: VipThemeId;
+  unlockedVipThemes?: VipThemeId[];
+  purchasedPackages?: string[];
+  xpMultiplierBonus?: number;
+  activeBearPose?: BearPoseId;
+  playBillingTokens?: Record<string, string>;
 }
 
 export interface AchievementToastData {

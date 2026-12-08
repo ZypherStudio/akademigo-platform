@@ -1,33 +1,45 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { KNOWZA_COSTUMES } from '../data/costumesData';
 import { AVATAR_FRAMES, getFrame } from '../data/framesData';
-import { KnowzaCostume, AvatarFrameId, CustomBearConfig, AvatarFrameInfo } from '../types';
+import {
+  GEM_PACKS,
+  STORE_PACKAGES,
+  VIP_THEMES,
+  getActiveVipTheme,
+  GemPackItem,
+  StorePackageItem,
+} from '../data/packagesData';
+import { KnowzaCostume, AvatarFrameId, CustomBearConfig, AvatarFrameInfo, BearPoseId, VipThemeId } from '../types';
 import { KnowzaAvatar, getBearConfigFromCostume } from './KnowzaAvatar';
 import {
   ShoppingBag,
   Sparkles,
   Check,
-  Lock,
   Zap,
   Heart,
   Crown,
   Tv,
-  Coins,
-  ShieldCheck,
-  Flame,
   ArrowRight,
   Frame,
-  Bot,
-  Package,
   X,
-  Palette
+  Palette,
+  RefreshCw,
+  ShieldCheck,
+  Gem
 } from 'lucide-react';
 import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
 import { getGeoPricing, t } from '../i18n/locale';
 import { BearNoticeData, KnowzaBearNotice } from './KnowzaBearNotice';
 import { isNativeUnityAdsAvailable, showUnityRewarded } from '../utils/unityAds';
+import {
+  getPlayStoreFormattedPrice,
+  isNativePlayBillingAvailable,
+  launchPlayStorePurchase,
+  queryPlayStoreProducts,
+  restorePlayStorePurchases,
+} from '../utils/playBilling';
 
 type ShopTab = 'pro' | 'bear_studio' | 'frames' | 'costumes' | 'boosters' | 'ads';
 
@@ -45,6 +57,9 @@ export const Shop: React.FC = () => {
     regionCode,
     appLang,
     purchasePackage,
+    purchaseGemPack,
+    setActiveVipTheme,
+    applyRestoredPlayProducts,
     buyCostumeDirect,
     buyFrameDirect,
     refillHeartsFromAd,
@@ -52,9 +67,19 @@ export const Shop: React.FC = () => {
   const pricing = getGeoPricing(regionCode, appLang);
 
   const [activeTab, setActiveTab] = useState<ShopTab>('pro');
+  const [vipPlanPeriod, setVipPlanPeriod] = useState<'monthly' | 'yearly'>('yearly');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [bearNotice, setBearNotice] = useState<BearNoticeData | null>(null);
   const [watchingAd, setWatchingAd] = useState<{ active: boolean; secondsLeft: number; rewardType: 'gems' | 'heart' } | null>(null);
+  const [playPrices, setPlayPrices] = useState<Record<string, string>>({});
+  const [restoringPlay, setRestoringPlay] = useState(false);
+  const [pendingPlayPreview, setPendingPlayPreview] = useState<{
+    sku: string;
+    title: string;
+    priceLabel: string;
+    description: string;
+    onConfirmPreview: () => void;
+  } | null>(null);
 
   // Discord-style frame preview modal state
   const [previewFrame, setPreviewFrame] = useState<AvatarFrameInfo | null>(null);
@@ -62,7 +87,119 @@ export const Shop: React.FC = () => {
   // Bear Studio state
   const defaultBear = getBearConfigFromCostume(stats.selectedCostume, stats.customBear);
   const [bearDraft, setBearDraft] = useState<CustomBearConfig>(defaultBear);
-  const [bearStudioTab, setBearStudioTab] = useState<'fur' | 'headwear' | 'eyewear' | 'outfit' | 'heldItem'>('fur');
+  const [bearStudioTab, setBearStudioTab] = useState<'fur' | 'headwear' | 'eyewear' | 'outfit' | 'heldItem' | 'aura'>('fur');
+  const [bearStudioPose, setBearStudioPose] = useState<BearPoseId>(stats.activeBearPose || 'dance');
+
+  useEffect(() => {
+    const skuRequests = [
+      ...STORE_PACKAGES.map((p) => ({ id: p.playProductId, type: p.productType })),
+      ...GEM_PACKS.map((g) => ({ id: g.playProductId, type: 'inapp' as const })),
+    ];
+    return queryPlayStoreProducts(skuRequests, (map) => setPlayPrices({ ...map }));
+  }, []);
+
+  const isPlayConnected = isNativePlayBillingAvailable();
+
+  const resolvePackagePrice = (pkg: StorePackageItem) => {
+    const fallback = pricing.isTurkey ? pkg.priceTR : pkg.priceUSD;
+    return playPrices[pkg.playProductId] || getPlayStoreFormattedPrice(pkg.playProductId, fallback);
+  };
+
+  const resolveGemPackPrice = (pack: GemPackItem) => {
+    const fallback = pricing.isTurkey ? pack.priceTR : pack.priceUSD;
+    return playPrices[pack.playProductId] || getPlayStoreFormattedPrice(pack.playProductId, fallback);
+  };
+
+  const completePackageGrant = (pkg: StorePackageItem, playToken?: string) => {
+    purchasePackage(pkg.id, playToken);
+    setBearNotice({
+      kind: 'purchased',
+      costume: pkg.costume,
+      frameId: pkg.frameId,
+      rewardBadge: `👑 ${pkg.specialPerkTr}`,
+      title: `${pkg.titleTr} Aktif! 🎉`,
+      message: `Özel "${VIP_THEMES[pkg.vipTheme]?.nameTr}" profil/ayıcık teması ve tüm avantajlar hesabına tanımlandı!`,
+    });
+  };
+
+  const handleBuyStorePackage = async (pkg: StorePackageItem) => {
+    sound.playClick();
+    const priceLabel = `${resolvePackagePrice(pkg)}${pkg.periodLabel || ''}`;
+    const res = await launchPlayStorePurchase(pkg.playProductId, pkg.productType, false);
+    if (res.status === 'PURCHASED') {
+      completePackageGrant(pkg, res.purchaseToken);
+      return;
+    }
+    if (res.status === 'CANCELED') {
+      showToast('Satın alma kullanıcı tarafından iptal edildi.');
+      return;
+    }
+    if (res.status === 'UNAVAILABLE') {
+      setPendingPlayPreview({
+        sku: pkg.playProductId,
+        title: pkg.titleTr,
+        priceLabel,
+        description: pkg.taglineTr,
+        onConfirmPreview: () => completePackageGrant(pkg, 'preview_alpha_token'),
+      });
+      return;
+    }
+    showToast(`⚠️ Play Ödeme Hatası: ${res.message}`);
+  };
+
+  const handleBuyGemPack = async (pack: GemPackItem) => {
+    sound.playClick();
+    const priceLabel = resolveGemPackPrice(pack);
+    const res = await launchPlayStorePurchase(pack.playProductId, 'inapp', true);
+    if (res.status === 'PURCHASED') {
+      purchaseGemPack(pack.id, res.purchaseToken);
+      setBearNotice({
+        kind: 'purchased',
+        rewardBadge: `💎 +${pack.gems} ELMAS EKLENDİ`,
+        title: `${pack.titleTr} Açıldı! 💎`,
+        message: `${pack.gems} Elmas Google Play üzerinden hesabına yüklendi!`,
+      });
+      return;
+    }
+    if (res.status === 'CANCELED') {
+      showToast('Satın alma iptal edildi.');
+      return;
+    }
+    if (res.status === 'UNAVAILABLE') {
+      setPendingPlayPreview({
+        sku: pack.playProductId,
+        title: `${pack.gems} 💎 ${pack.titleTr}`,
+        priceLabel,
+        description: `Anında +${pack.gems} Elmas hesabına eklenir.`,
+        onConfirmPreview: () => {
+          purchaseGemPack(pack.id, 'preview_alpha_token');
+          setBearNotice({
+            kind: 'purchased',
+            rewardBadge: `💎 +${pack.gems} ELMAS EKLENDİ`,
+            title: `${pack.titleTr} Açıldı! 💎`,
+            message: `${pack.gems} Elmas hesabına eklendi!`,
+          });
+        },
+      });
+      return;
+    }
+    showToast(`⚠️ Play Ödeme Hatası: ${res.message}`);
+  };
+
+  const handleRestorePlay = async () => {
+    sound.playClick();
+    setRestoringPlay(true);
+    const res = await restorePlayStorePurchases();
+    setRestoringPlay(false);
+    const restoredCount = applyRestoredPlayProducts(res.ownedProductIds, res.tokens);
+    if (restoredCount > 0) {
+      showToast(`✅ ${restoredCount} adet Play Store paketi geri yüklendi!`);
+    } else if (!isPlayConnected) {
+      showToast('ℹ️ Test ortamı: Google Play Store yüklemesinde önceki alımlar otomatik geri yüklenir.');
+    } else {
+      showToast('ℹ️ Aktif Play Store aboneliği veya bekleyen paket bulunamadı.');
+    }
+  };
 
   const showToast = (msg: string) => {
     setFeedback(msg);
@@ -317,283 +454,349 @@ export const Shop: React.FC = () => {
         </button>
       </div>
 
-      {/* ================= TAB 1: VIP PRO & MONETIZATION PAKETLERİ ================= */}
+      {/* ================= TAB 1: VIP PRO, TEMALI GÜÇ PAKETLERİ & PLAY BILLING ================= */}
       {activeTab === 'pro' && (
         <div className="space-y-4 animate-fade">
-          {/* Main PRO VIP Pass Card */}
-          <div className="bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-5 shadow-xl border border-amber-400/40 relative overflow-hidden">
-            <div className="flex items-center justify-between mb-3">
-              <div className="inline-flex items-center gap-1.5 bg-[#FFB800] text-slate-950 px-3 py-1 rounded-full text-xs font-black tracking-wider uppercase">
-                <Crown className="w-4 h-4" />
-                Knowza PRO Pass
+          {/* Play Store Billing Status & Restore Purchases Bar */}
+          <div className="flex items-center justify-between gap-2 bg-white rounded-2xl px-3.5 py-2.5 border border-amber-200/80 shadow-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShieldCheck className={`w-4 h-4 flex-shrink-0 ${isPlayConnected ? 'text-emerald-600' : 'text-amber-600'}`} />
+              <div className="min-w-0">
+                <p className="text-[11px] font-black text-slate-900 truncate">
+                  {isPlayConnected ? 'Google Play Faturalandırma Bağlı' : 'Play Billing Hazır (Test Önizleme)'}
+                </p>
+                <p className="text-[10px] font-semibold text-slate-500 truncate">
+                  Üst paketler profil rengini, ayıcık aurasını ve XP çarpanını değiştirir
+                </p>
               </div>
-              {(stats.isPro || stats.isFounder) && (
-                <span className="text-xs font-black bg-emerald-500 text-white px-2.5 py-0.5 rounded-full">
-                  AKTİF VIP 🎉
-                </span>
-              )}
             </div>
-
-            <h3 className="text-xl font-black mb-1">Sınavlara VIP Ayrıcalığıyla Hazırlan!</h3>
-            <p className="text-xs text-white/70 mb-4">
-              Can kısıtlaması olmadan sınırsız test çöz, reklamsız çalış ve AI koçun tüm gücünü aç.
-            </p>
-
-            <div className="space-y-2 mb-5">
-              {[
-                `❤️ ${t(appLang, 'shop_unlimited_hearts_feature')}`,
-                `🚫 ${t(appLang, 'shop_no_ads_feature')}`,
-                `🤖 ${t(appLang, 'shop_ai_feature')}`,
-                `💎 ${t(appLang, 'shop_gems_bonus_feature')}`,
-                '⚡ 2x XP & Leaderboard Multiplier',
-                '👑 VIP Profile Badge (Knowza PRO)'
-              ].map((feat, i) => (
-                <div key={i} className="flex items-center gap-2 text-xs font-bold text-amber-100">
-                  <Check className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                  <span>{feat}</span>
-                </div>
-              ))}
-            </div>
-
-            {!stats.isPro && !stats.isFounder ? (
-              <button
-                onClick={() => {
-                  upgradeToPro();
-                  setBearNotice({
-                    kind: 'purchased',
-                    costume: 'king',
-                    frameId: 'royal_crown',
-                    rewardBadge: '👑 VIP PRO + 1000 💎 + 2X XP',
-                    title: 'Knowza PRO VIP Aktif! 🎉',
-                    message: 'Sınırsız can, 2X XP çarpanı, reklamsız deneyim, +1000 Elmas ve Kral Knowza kostümü hesabına tanımlandı!',
-                  });
-                }}
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#FFC700] via-[#FFB800] to-[#FFA000] text-slate-950 font-black text-sm shadow-lg shadow-amber-500/30 active:scale-95 transition flex items-center justify-center gap-2 hover:scale-102"
-              >
-                <span>{t(appLang, 'shop_pro_cta')} ({pricing.proMonthlyLabel} {pricing.proPeriodLabel})</span>
-                <ArrowRight className="w-4 h-4 stroke-[3]" />
-              </button>
-            ) : (
-              <div className="w-full py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs text-center">
-                ✨ {t(appLang, 'shop_pro_active')}
-              </div>
-            )}
+            <button
+              onClick={handleRestorePlay}
+              disabled={restoringPlay}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[10px] font-black text-amber-900 whitespace-nowrap active:scale-95 transition"
+            >
+              <RefreshCw className={`w-3 h-3 ${restoringPlay ? 'animate-spin' : ''}`} />
+              <span>Geri Yükle</span>
+            </button>
           </div>
 
-          {/* Sub Packages List (Ad-Free Lite, AI Koç, Discord Bundles) */}
+          {/* Monthly vs Annual VIP Pass Selector Card */}
+          {(() => {
+            const subPkg = STORE_PACKAGES.find((p) => p.id === (vipPlanPeriod === 'yearly' ? 'pro_yearly' : 'pro_monthly'))!;
+            const isSubOwned = Boolean(
+              stats.isFounder ||
+                (vipPlanPeriod === 'yearly'
+                  ? stats.purchasedPackages?.includes('pro_yearly')
+                  : stats.isPro)
+            );
+            return (
+              <div className={`bg-gradient-to-b ${subPkg.cardGradient} rounded-3xl p-5 shadow-xl border-2 ${subPkg.borderClass} relative overflow-hidden`}>
+                {/* Plan Switcher */}
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="inline-flex items-center gap-1.5 bg-[#FFB800] text-slate-950 px-3 py-1 rounded-full text-[11px] font-black tracking-wider uppercase">
+                    <Crown className="w-3.5 h-3.5" />
+                    <span>{vipPlanPeriod === 'yearly' ? 'İmparatorluk VIP' : 'Knowza PRO'}</span>
+                  </div>
+                  <div className="inline-flex bg-black/40 p-1 rounded-full border border-white/15">
+                    <button
+                      onClick={() => {
+                        sound.playClick();
+                        setVipPlanPeriod('monthly');
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-black transition ${
+                        vipPlanPeriod === 'monthly' ? 'bg-amber-400 text-slate-950' : 'text-white/75'
+                      }`}
+                    >
+                      Aylık
+                    </button>
+                    <button
+                      onClick={() => {
+                        sound.playClick();
+                        setVipPlanPeriod('yearly');
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-black transition ${
+                        vipPlanPeriod === 'yearly' ? 'bg-yellow-300 text-slate-950' : 'text-white/75'
+                      }`}
+                    >
+                      Yıllık %50 🔥
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <div>
+                    <h3 className="text-lg font-black">{subPkg.titleTr}</h3>
+                    <p className="text-[11px] text-white/75 font-semibold">{subPkg.taglineTr}</p>
+                  </div>
+                  {subPkg.costume && (
+                    <div className="flex-shrink-0">
+                      <KnowzaAvatar
+                        size="lg"
+                        costume={subPkg.costume}
+                        frameId={subPkg.frameId}
+                        pose={subPkg.poseReward}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1.5 my-4">
+                  {subPkg.perks.map((feat, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs font-bold text-amber-100">
+                      <Check className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                      <span>{feat}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {!isSubOwned ? (
+                  <button
+                    onClick={() => handleBuyStorePackage(subPkg)}
+                    className={`w-full py-3.5 rounded-2xl bg-gradient-to-r ${subPkg.ctaClass} font-black text-sm shadow-lg active:scale-95 transition flex items-center justify-center gap-2`}
+                  >
+                    <span>
+                      Google Play ile Başla ({resolvePackagePrice(subPkg)} {subPkg.periodLabel})
+                    </span>
+                    <ArrowRight className="w-4 h-4 stroke-[3]" />
+                  </button>
+                ) : (
+                  <div className="w-full py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-extrabold text-xs text-center">
+                    ✨ Bu VIP Plan Hesabında Aktif
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Tiered Power & Theme Packages (Increasing Price -> Stronger Power + Special Profile & Bear Color!) */}
           <div className="space-y-3 pt-1">
-            <h4 className="text-xs font-black uppercase text-slate-500 tracking-wider px-1">
-              {t(appLang, 'shop_packages_title')}
+            <div className="flex items-center justify-between px-1">
+              <h4 className="text-xs font-black uppercase text-slate-600 tracking-wider">
+                🌟 Özel Güç, Kostüm & Tema Paketleri ({STORE_PACKAGES.length - 2} Kademe)
+              </h4>
+              <span className="text-[10px] font-black text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                Tema + XP Çarpanı
+              </span>
+            </div>
+
+            {STORE_PACKAGES.filter((p) => p.productType === 'inapp').map((pkg) => {
+              const isOwned = Boolean(
+                stats.isFounder ||
+                  stats.purchasedPackages?.includes(pkg.id) ||
+                  (pkg.id === 'ad_free' && (stats.hasAdFree || stats.isPro)) ||
+                  (pkg.id === 'ai_coach' && (stats.hasAiPackage || stats.isPro)) ||
+                  (pkg.id === 'moon_wolf' && stats.hasMoonBundle) ||
+                  (pkg.id === 'cyber_warrior' && stats.hasCyberBundle)
+              );
+              const themeMeta = VIP_THEMES[pkg.vipTheme];
+              const isThemeActive = stats.activeVipTheme === pkg.vipTheme;
+
+              return (
+                <div
+                  key={pkg.id}
+                  className={`bg-gradient-to-r ${pkg.cardGradient} rounded-3xl p-4 border-2 ${pkg.borderClass} shadow-md space-y-3 relative overflow-hidden`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex-shrink-0">
+                        <KnowzaAvatar
+                          size="lg"
+                          costume={pkg.costume || 'classic'}
+                          frameId={pkg.frameId || 'none'}
+                          pose={pkg.poseReward || 'idle'}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                          <span className={`text-[9px] font-black px-2 py-0.5 rounded-full uppercase ${pkg.badgeStyle}`}>
+                            {pkg.badgeTr}
+                          </span>
+                          <span className="text-[9px] font-black bg-white/15 text-amber-200 px-2 py-0.5 rounded-full">
+                            {pkg.xpMultiplier}x XP
+                          </span>
+                        </div>
+                        <h4 className="font-black text-sm leading-snug">{pkg.titleTr}</h4>
+                        <p className="text-[11px] text-white/80 font-medium leading-snug mt-0.5">
+                          {pkg.taglineTr}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="text-right flex-shrink-0">
+                      <span className="block text-sm font-black text-amber-300">
+                        {resolvePackagePrice(pkg)}
+                      </span>
+                      <span className="text-[9px] font-bold text-white/60">Tek Sefer</span>
+                    </div>
+                  </div>
+
+                  {/* Perks + Special Theme Bar */}
+                  <div className="bg-black/25 rounded-2xl p-2.5 space-y-1 border border-white/10">
+                    {pkg.perks.map((perk, idx) => (
+                      <div key={idx} className="flex items-center gap-1.5 text-[11px] font-bold text-white/90">
+                        <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                        <span>{perk}</span>
+                      </div>
+                    ))}
+                    <div className="pt-1 mt-1 border-t border-white/10 flex items-center justify-between text-[10px] font-black text-amber-200">
+                      <span>🎨 Profil & Ayıcık Teması: {themeMeta.nameTr}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {!isOwned ? (
+                      <button
+                        onClick={() => handleBuyStorePackage(pkg)}
+                        className={`flex-1 py-2.5 rounded-2xl bg-gradient-to-r ${pkg.ctaClass} font-black text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-1.5`}
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        <span>Satın Al ({resolvePackagePrice(pkg)})</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setActiveVipTheme(pkg.vipTheme);
+                          showToast(`🎨 "${themeMeta.nameTr}" teması profil & ayarlara uygulandı!`);
+                        }}
+                        className={`flex-1 py-2.5 rounded-2xl font-black text-xs transition flex items-center justify-center gap-1.5 ${
+                          isThemeActive
+                            ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-200'
+                            : 'bg-white/15 hover:bg-white/25 text-white border border-white/25'
+                        }`}
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{isThemeActive ? 'Tema & Paket Aktif ✨' : 'Bu Paket Temasını Uygula'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Gem Top-Up Packs (Play Store Consumables) */}
+          <div className="space-y-2.5 pt-2">
+            <h4 className="text-xs font-black uppercase text-slate-600 tracking-wider px-1 flex items-center gap-1.5">
+              <Gem className="w-3.5 h-3.5 text-sky-600" />
+              <span>Elmas Kasaları (Google Play Anında Yükleme)</span>
             </h4>
-
-            {/* Package 1: Ad-Free Lite */}
-            <div className="bg-white rounded-3xl p-4 border border-amber-200/80 shadow-xs flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-2xl">
-                  🚫
-                </div>
-                <div>
-                  <h4 className="font-black text-sm text-slate-900">
-                    {appLang === 'tr' ? 'Sadece Reklam Kaldır' : 'Ad-Free Forever Pack'}
-                  </h4>
-                  <p className="text-[11px] text-slate-500 font-bold">
-                    {appLang === 'tr' ? 'Test sonrası reklamları kalıcı kaldırır' : 'Removes all post-test ads permanently'}
-                  </p>
-                  <span className="text-xs font-black text-amber-600">{pricing.packageLabel}</span>
-                </div>
-              </div>
-              <button
-                disabled={Boolean(stats.isFounder || stats.isPro || stats.hasAdFree)}
-                onClick={() => {
-                  purchasePackage('ad_free');
-                  setBearNotice({
-                    kind: 'purchased',
-                    rewardBadge: '🚫 REKLAMSIZ DENEYİM AKTİF',
-                    title: 'Reklamlar Kaldırıldı! ✨',
-                    message: 'Artık testlerden sonra geçiş reklamı görmeden kesintisiz çalışabilirsin!',
-                  });
-                }}
-                className={`px-4 py-2 font-black text-xs rounded-xl shadow-xs transition whitespace-nowrap ${
-                  stats.isFounder || stats.isPro || stats.hasAdFree
-                    ? 'bg-emerald-100 text-emerald-800 cursor-default'
-                    : 'bg-slate-900 hover:bg-black text-amber-300 active:scale-95'
-                }`}
-              >
-                {stats.isFounder || stats.isPro || stats.hasAdFree ? t(appLang, 'shop_owned') : t(appLang, 'shop_buy_direct')}
-              </button>
-            </div>
-
-            {/* Package 2: Gemini AI Koç */}
-            <div className="bg-white rounded-3xl p-4 border border-amber-200/80 shadow-xs flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl overflow-hidden border border-indigo-200 shadow-xs flex-shrink-0">
-                  <img src="/assets/knowza_icon.png" alt="AI Koç" className="w-full h-full object-cover" />
-                </div>
-                <div>
-                  <h4 className="font-black text-sm text-slate-900">
-                    {appLang === 'tr' ? 'Gemini AI Koç Paketi' : 'Gemini AI Coach Pack'}
-                  </h4>
-                  <p className="text-[11px] text-slate-500 font-bold">
-                    {appLang === 'tr' ? '7/24 Sesli & Yazılı Soru Çözücü + 250 💎' : '24/7 AI Tutor & Solver + 250 💎'}
-                  </p>
-                  <span className="text-xs font-black text-indigo-600">{pricing.packageLabel}</span>
-                </div>
-              </div>
-              <button
-                disabled={Boolean(stats.isFounder || stats.isPro || stats.hasAiPackage)}
-                onClick={() => {
-                  purchasePackage('ai_coach');
-                  setBearNotice({
-                    kind: 'purchased',
-                    rewardBadge: '🤖 AI KOÇ + 250 💎 EKLENDİ',
-                    title: 'Gemini AI Koç Paketi Açıldı! 🎉',
-                    message: '7/24 sesli & yazılı soru çözücü ve +250 Elmas hesabına tanımlandı!',
-                  });
-                }}
-                className={`px-4 py-2 font-black text-xs rounded-xl shadow-xs transition whitespace-nowrap ${
-                  stats.isFounder || stats.isPro || stats.hasAiPackage
-                    ? 'bg-emerald-100 text-emerald-800 cursor-default'
-                    : 'bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95'
-                }`}
-              >
-                {stats.isFounder || stats.isPro || stats.hasAiPackage ? t(appLang, 'shop_owned') : t(appLang, 'shop_buy_direct')}
-              </button>
-            </div>
-
-            {/* Package 3: Discord Ay Kurdu (Hilal Rüyaları) */}
-            <div className="bg-gradient-to-r from-purple-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-4 border border-purple-500/40 shadow-sm flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center flex-shrink-0">
-                  <KnowzaAvatar size="sm" costume="moon_wolf" frameId="moon_reverie" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <h4 className="font-black text-sm text-white">
-                      {appLang === 'tr' ? 'Ay Kurdu Paketi' : 'Moon Wolf Bundle'}
-                    </h4>
-                    <span className="text-[9px] font-black bg-purple-400/20 text-purple-300 px-1.5 rounded">VIP</span>
-                  </div>
-                  <p className="text-[10px] text-purple-200/80 font-medium">
-                    Hilal Rüyaları çerçeve + Ay Kurdu kostümü
-                  </p>
-                  <span className="text-xs font-black text-amber-300">{pricing.packageLabel}</span>
-                </div>
-              </div>
-              <button
-                disabled={Boolean(stats.hasMoonBundle)}
-                onClick={() => {
-                  purchasePackage('moon_wolf');
-                  setBearNotice({
-                    kind: 'purchased',
-                    costume: 'moon_wolf',
-                    frameId: 'moon_reverie',
-                    rewardBadge: '🌙 AY KURDU + HİLAL ÇERÇEVE',
-                    title: 'Ay Kurdu Paketi Kuşanıldı! 🐺',
-                    message: 'Mistik Ay Kurdu 3D kostümü ve Hilal Rüyaları çerçevesi ayıcığına giydirildi!',
-                  });
-                }}
-                className={`px-3.5 py-2 font-black text-xs rounded-xl shadow-xs transition whitespace-nowrap ${
-                  stats.hasMoonBundle
-                    ? 'bg-emerald-500/30 text-emerald-200 cursor-default'
-                    : 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white active:scale-95'
-                }`}
-              >
-                {stats.hasMoonBundle ? t(appLang, 'shop_owned') : t(appLang, 'shop_buy_direct')}
-              </button>
-            </div>
-
-            {/* Package 4: Discord Deadpool Siber Savaşçı */}
-            <div className="bg-gradient-to-r from-rose-950 via-slate-900 to-zinc-900 text-white rounded-3xl p-4 border border-red-500/40 shadow-sm flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-400/40 flex items-center justify-center flex-shrink-0">
-                  <KnowzaAvatar size="sm" costume="cyber" frameId="cyber_neon" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <h4 className="font-black text-sm text-white">
-                      {appLang === 'tr' ? 'Siber Savaşçı Paketi' : 'Cyber Warrior Bundle'}
-                    </h4>
-                    <span className="text-[9px] font-black bg-red-400/20 text-red-300 px-1.5 rounded">VIP</span>
-                  </div>
-                  <p className="text-[10px] text-rose-200/80 font-medium">
-                    Siber Neon çerçeve + Siber kostüm + 300 💎 + Full ❤️
-                  </p>
-                  <span className="text-xs font-black text-amber-300">{pricing.packageLabel}</span>
-                </div>
-              </div>
-              <button
-                disabled={Boolean(stats.hasCyberBundle)}
-                onClick={() => {
-                  purchasePackage('cyber_warrior');
-                  setBearNotice({
-                    kind: 'purchased',
-                    costume: 'cyber',
-                    frameId: 'cyber_neon',
-                    rewardBadge: '⚡ SİBER SAVAŞÇI + 300 💎 + FULL ❤️',
-                    title: 'Siber Savaşçı Paketi Aktif! ❤️‍🔥',
-                    message: 'Siberpunk 3D kostüm, Siber Neon 2077 çerçevesi, +300 Elmas ve tam can hesabına yüklendi!',
-                  });
-                }}
-                className={`px-3.5 py-2 font-black text-xs rounded-xl shadow-xs transition whitespace-nowrap ${
-                  stats.hasCyberBundle
-                    ? 'bg-emerald-500/30 text-emerald-200 cursor-default'
-                    : 'bg-gradient-to-r from-red-600 to-rose-600 text-white active:scale-95'
-                }`}
-              >
-                {stats.hasCyberBundle ? t(appLang, 'shop_owned') : t(appLang, 'shop_buy_direct')}
-              </button>
+            <div className="grid grid-cols-3 gap-2.5">
+              {GEM_PACKS.map((pack) => {
+                const isDarkPack = pack.id === 'gems_3500';
+                return (
+                  <button
+                    key={pack.id}
+                    onClick={() => handleBuyGemPack(pack)}
+                    className={`rounded-3xl p-3 border-2 bg-gradient-to-b ${pack.gradient} flex flex-col items-center justify-between text-center gap-1.5 shadow-sm active:scale-95 transition relative overflow-hidden`}
+                  >
+                    {pack.badge && (
+                      <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950">
+                        {pack.badge}
+                      </span>
+                    )}
+                    <span className="text-2xl">💎</span>
+                    <div>
+                      <div className={`text-sm font-black ${isDarkPack ? 'text-white' : 'text-slate-900'}`}>
+                        +{pack.gems}
+                      </div>
+                      <div className={`text-[10px] font-bold ${isDarkPack ? 'text-purple-200' : 'text-slate-600'}`}>
+                        {pack.titleTr}
+                      </div>
+                    </div>
+                    <span className={`w-full py-1.5 rounded-xl text-[11px] font-black ${
+                      isDarkPack ? 'bg-amber-400 text-slate-950' : 'bg-slate-900 text-amber-300'
+                    }`}>
+                      {resolveGemPackPrice(pack)}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
       )}
 
-      {/* ================= TAB 2: ÖZEL AYICIK STÜDYOSU (GARDROP) ================= */}
-      {activeTab === 'bear_studio' && (
+      {/* ================= TAB 2: ÖZEL AYICIK STÜDYOSU (GARDROP + PAKET RENKLERİ) ================= */}
+      {activeTab === 'bear_studio' && (() => {
+        const activeThemeMeta = getActiveVipTheme(stats.activeVipTheme);
+        return (
         <div className="space-y-4 animate-fade">
-          {/* Live 3D Bear Preview Stage */}
-          <div className="bg-gradient-to-b from-[#FFFDF7] via-[#FFF8E7] to-[#FFEABF] rounded-3xl p-5 border-2 border-amber-300 shadow-md flex flex-col items-center justify-center relative overflow-hidden">
-            <div className="absolute top-2 left-3 inline-flex items-center gap-1 bg-[#2A1E00] text-amber-300 text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
-              <Sparkles className="w-3 h-3 text-amber-400" />
-              <span>Canlı Ayıcık Modeli</span>
+          {/* Live 3D Bear Preview Stage synced with Active Package Color/Theme */}
+          <div className={`bg-gradient-to-b ${activeThemeMeta.cardGradient} rounded-3xl p-5 border-2 ${activeThemeMeta.cardBorder} shadow-lg flex flex-col items-center justify-center relative overflow-hidden`}>
+            <div className="w-full flex items-center justify-between mb-1">
+              <div className={`inline-flex items-center gap-1 ${activeThemeMeta.accentPillBg} text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase`}>
+                <Sparkles className="w-3 h-3" />
+                <span>{activeThemeMeta.badgeLabel} SAHNE</span>
+              </div>
+              <div className="flex items-center gap-1">
+                {([
+                  { id: 'dance', label: '🕺' },
+                  { id: 'wave', label: '👋' },
+                  { id: 'fire', label: '🔥' },
+                  { id: 'trophy', label: '🏆' },
+                ] as const).map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => {
+                      sound.playClick();
+                      setBearStudioPose(p.id);
+                    }}
+                    className={`w-7 h-7 rounded-full text-xs flex items-center justify-center transition ${
+                      bearStudioPose === p.id
+                        ? 'bg-amber-400 text-slate-950 scale-110 shadow-sm'
+                        : 'bg-black/25 text-white hover:bg-black/40'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Glowing Golden Pedestal */}
-            <div className="w-32 h-32 relative flex items-center justify-center mt-2 filter drop-shadow-[0_8px_16px_rgba(245,158,11,0.35)] animate-bounceSubtle">
+            {/* Glowing Interactive Stage */}
+            <div className="w-36 h-36 relative flex items-center justify-center mt-2">
               <KnowzaAvatar
-                size="2xl"
+                size="3xl"
                 customBear={bearDraft}
                 frameId={stats.equippedAvatarFrame ?? 'none'}
                 showFrameGlow={true}
+                pose={bearStudioPose}
+                onClick={() => {
+                  sound.playClick();
+                  const order: BearPoseId[] = ['dance', 'wave', 'fire', 'trophy'];
+                  setBearStudioPose(order[(order.indexOf(bearStudioPose) + 1) % order.length]);
+                }}
               />
             </div>
 
             <div className="text-center mt-2">
-              <h3 className="text-base font-black text-slate-900">
+              <h3 className="text-base font-black">
                 {stats.username || 'Knowza Savaşçısı'}
               </h3>
-              <p className="text-[11px] font-bold text-amber-800">
-                Kürk, şapka, gözlük ve kıyafetleri dilediğin gibi eşleştir!
+              <p className="text-[11px] font-bold opacity-80">
+                Paket rengine göre kürk, aura, başlık ve sahneyi özelleştir!
               </p>
             </div>
 
             {/* Save / Equip Button */}
             <button
               onClick={handleSaveBearStudio}
-              className="mt-3 w-full py-3 bg-gradient-to-r from-[#FFC700] via-[#FFB800] to-[#FFA000] text-slate-950 font-black text-xs rounded-2xl shadow-md border-b-3 border-[#D99000] active:border-b-0 active:translate-y-0.5 transition flex items-center justify-center gap-1.5 hover:scale-102"
+              className={`mt-3 w-full py-3 bg-gradient-to-r ${activeThemeMeta.accentButtonBg} font-black text-xs rounded-2xl shadow-md active:scale-95 transition flex items-center justify-center gap-1.5`}
             >
               <Check className="w-4 h-4 stroke-[3]" />
-              <span>Ayıcık Modelini Kaydet & Kuşan</span>
+              <span>Ayıcık Modelini & Aurasını Kaydet</span>
             </button>
           </div>
 
           {/* Customization Sub-Tabs */}
           <div className="flex items-center gap-1 bg-white p-1 rounded-2xl border border-amber-200/80 shadow-xs overflow-x-auto scrollbar-none">
             {[
-              { id: 'fur', label: '🎨 Kürk', icon: '🐻' },
-              { id: 'headwear', label: '🎩 Şapka', icon: '🎓' },
-              { id: 'eyewear', label: '👓 Gözlük', icon: '🕶️' },
-              { id: 'outfit', label: '👔 Kıyafet', icon: '🧥' },
-              { id: 'heldItem', label: '🪄 Aksesuar', icon: '📖' },
+              { id: 'fur', label: '🎨 Kürk' },
+              { id: 'aura', label: '✨ Paket Aurası' },
+              { id: 'headwear', label: '🎩 Şapka' },
+              { id: 'eyewear', label: '👓 Gözlük' },
+              { id: 'outfit', label: '👔 Kıyafet' },
+              { id: 'heldItem', label: '🪄 Aksesuar' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -614,17 +817,20 @@ export const Shop: React.FC = () => {
 
           {/* Items Grid for Current Tab */}
           <div className="bg-white rounded-3xl p-4 border border-amber-200/80 shadow-xs space-y-3">
-            {/* Fur Color Options */}
+            {/* Fur Color Options (Includes Luxury Package Furs) */}
             {bearStudioTab === 'fur' && (
               <div className="grid grid-cols-2 gap-2.5">
                 {[
                   { id: 'bal_sarisi', name: 'Bal Sarısı (Klasik)', color: 'bg-amber-400' },
                   { id: 'kar_beyazi', name: 'Kutup Beyazı', color: 'bg-slate-100 border' },
-                  { id: 'cikolata', name: 'Çikolata Kahve', color: 'bg-amber-900 text-white' },
-                  { id: 'gece_siyahi', name: 'Gece Siyahı', color: 'bg-zinc-900 text-white' },
-                  { id: 'pembe_seker', name: 'Pamuk Şeker', color: 'bg-pink-400 text-white' },
-                  { id: 'siber_neon', name: 'Siber Camgöbeği', color: 'bg-cyan-500 text-white' },
-                  { id: 'kraliyet_altini', name: 'Kraliyet Altını ✨', color: 'bg-yellow-400 font-black' },
+                  { id: 'cikolata', name: 'Çikolata Kahve', color: 'bg-amber-900' },
+                  { id: 'gece_siyahi', name: 'Gece Siyahı', color: 'bg-zinc-900' },
+                  { id: 'pembe_seker', name: 'Pamuk Şeker', color: 'bg-pink-400' },
+                  { id: 'siber_neon', name: 'Siber 2077 (VIP)', color: 'bg-cyan-500' },
+                  { id: 'moonlight_wolf', name: 'Ay Kurdu Gümüş (VIP)', color: 'bg-slate-400' },
+                  { id: 'obsidian_raven', name: 'Obsidyen Kuzgun (VIP)', color: 'bg-violet-700' },
+                  { id: 'crimson_hero', name: 'Kızıl Samuray (Efsane)', color: 'bg-rose-600' },
+                  { id: 'kraliyet_altini', name: 'Ejderha Saf Altın 👑', color: 'bg-yellow-400' },
                 ].map((f) => {
                   const isSelected = bearDraft.furColor === f.id;
                   return (
@@ -640,14 +846,68 @@ export const Shop: React.FC = () => {
                           : 'border-slate-200 hover:border-amber-200'
                       }`}
                     >
-                      <div className="flex items-center gap-2">
-                        <span className={`w-5 h-5 rounded-full shadow-inner ${f.color}`} />
-                        <span className="text-xs font-black text-slate-900">{f.name}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`w-5 h-5 rounded-full shadow-inner flex-shrink-0 ${f.color}`} />
+                        <span className="text-xs font-black text-slate-900 truncate">{f.name}</span>
                       </div>
-                      {isSelected && <Check className="w-4 h-4 text-amber-600 stroke-[3]" />}
+                      {isSelected && <Check className="w-4 h-4 text-amber-600 stroke-[3] flex-shrink-0" />}
                     </button>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Package Aura & Profile Color Selector */}
+            {bearStudioTab === 'aura' && (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2.5">
+                  {[
+                    { id: 'none', name: 'Doğal Halesiz', dot: 'bg-amber-200', themeId: 'classic' as VipThemeId },
+                    { id: 'emerald', name: 'Zümrüt Odak Halesi', dot: 'bg-emerald-500', themeId: 'emerald' as VipThemeId },
+                    { id: 'cyan', name: 'Siber Neon 2077', dot: 'bg-cyan-400', themeId: 'cyber_neon' as VipThemeId },
+                    { id: 'moon', name: 'Mistik Ay Işığı', dot: 'bg-violet-500', themeId: 'moon_aurora' as VipThemeId },
+                    { id: 'crimson', name: 'Kızıl Alev Arenası', dot: 'bg-rose-600', themeId: 'crimson_flame' as VipThemeId },
+                    { id: 'gold', name: 'İmparator Saf Altın', dot: 'bg-yellow-400', themeId: 'imperial_gold' as VipThemeId },
+                  ].map((a) => {
+                    const isUnlocked =
+                      a.themeId === 'classic' ||
+                      Boolean(stats.isFounder) ||
+                      Boolean(stats.unlockedVipThemes?.includes(a.themeId));
+                    const isSelected = (bearDraft.auraColor || 'none') === a.id;
+                    return (
+                      <button
+                        key={a.id}
+                        onClick={() => {
+                          sound.playClick();
+                          if (!isUnlocked) {
+                            showToast('🔒 Bu özel aura için ilgili VIP paketini Paketler sekmesinden açabilirsin!');
+                            setActiveTab('pro');
+                            return;
+                          }
+                          setBearDraft((prev) => ({ ...prev, auraColor: a.id as any }));
+                          setActiveVipTheme(a.themeId);
+                        }}
+                        className={`p-3 rounded-2xl border-2 text-left transition-all flex items-center justify-between ${
+                          isSelected
+                            ? 'border-[#FFB800] bg-amber-50 ring-2 ring-[#FFB800]/40'
+                            : isUnlocked
+                            ? 'border-slate-200 hover:border-amber-200'
+                            : 'border-slate-200 bg-slate-50 opacity-80'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className={`w-5 h-5 rounded-full shadow-inner flex-shrink-0 ${a.dot}`} />
+                          <span className="text-xs font-black text-slate-900 truncate">{a.name}</span>
+                        </div>
+                        {!isUnlocked ? (
+                          <span className="text-[10px] font-black text-amber-700">🔒 VIP</span>
+                        ) : isSelected ? (
+                          <Check className="w-4 h-4 text-amber-600 stroke-[3] flex-shrink-0" />
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -796,7 +1056,8 @@ export const Shop: React.FC = () => {
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ================= TAB 3: DİSCORD TARZI ANİMASYONLU ÇERÇEVELER ================= */}
       {activeTab === 'frames' && (
@@ -876,16 +1137,30 @@ export const Shop: React.FC = () => {
                   </button>
                   {!isOwned && (
                     <button
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
-                        buyFrameDirect(frame.id as AvatarFrameId);
-                        setBearNotice({
-                          kind: 'purchased',
-                          frameId: frame.id as AvatarFrameId,
-                          rewardBadge: '✨ YENİ VIP ÇERÇEVE KUŞANILDI',
-                          title: `${frame.name} Açıldı! 🎉`,
-                          message: 'Özel animasyonlu Discord profil çerçeven kalıcı olarak açıldı ve kuşandı!',
-                        });
+                        const res = await launchPlayStorePurchase(`knowza_frame_${frame.id}`, 'inapp', false);
+                        const activateFrame = () => {
+                          buyFrameDirect(frame.id as AvatarFrameId);
+                          setBearNotice({
+                            kind: 'purchased',
+                            frameId: frame.id as AvatarFrameId,
+                            rewardBadge: '✨ YENİ VIP ÇERÇEVE KUŞANILDI',
+                            title: `${frame.name} Açıldı! 🎉`,
+                            message: 'Özel animasyonlu Discord profil çerçeven kalıcı olarak açıldı ve kuşandı!',
+                          });
+                        };
+                        if (res.status === 'PURCHASED') {
+                          activateFrame();
+                        } else if (res.status === 'UNAVAILABLE') {
+                          setPendingPlayPreview({
+                            sku: `knowza_frame_${frame.id}`,
+                            title: frame.name,
+                            priceLabel: pricing.avatarLabel,
+                            description: 'Özel Discord Nitro tarzı animasyonlu profil çerçevesi',
+                            onConfirmPreview: activateFrame,
+                          });
+                        }
                       }}
                       className="w-full py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-[11px] transition"
                     >
@@ -954,15 +1229,29 @@ export const Shop: React.FC = () => {
                 </button>
                 {!isUnlocked && (
                   <button
-                    onClick={() => {
-                      buyCostumeDirect(costume.id);
-                      setBearNotice({
-                        kind: 'purchased',
-                        costume: costume.id,
-                        rewardBadge: '🐻 YENİ 3D KOSTÜM KUŞANILDI',
-                        title: `${costume.name} Açıldı! 🎉`,
-                        message: 'Yeni 3D kostümün kalıcı olarak açıldı ve ayıcığına giydirildi!',
-                      });
+                    onClick={async () => {
+                      const res = await launchPlayStorePurchase(`knowza_costume_${costume.id}`, 'inapp', false);
+                      const activateCostume = () => {
+                        buyCostumeDirect(costume.id);
+                        setBearNotice({
+                          kind: 'purchased',
+                          costume: costume.id,
+                          rewardBadge: '🐻 YENİ 3D KOSTÜM KUŞANILDI',
+                          title: `${costume.name} Açıldı! 🎉`,
+                          message: 'Yeni 3D kostümün kalıcı olarak açıldı ve ayıcığına giydirildi!',
+                        });
+                      };
+                      if (res.status === 'PURCHASED') {
+                        activateCostume();
+                      } else if (res.status === 'UNAVAILABLE') {
+                        setPendingPlayPreview({
+                          sku: `knowza_costume_${costume.id}`,
+                          title: costume.name,
+                          priceLabel: pricing.avatarLabel,
+                          description: costume.description,
+                          onConfirmPreview: activateCostume,
+                        });
+                      }
                     }}
                     className="w-full py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-[11px] transition"
                   >
@@ -1227,6 +1516,71 @@ export const Shop: React.FC = () => {
                 className="w-full py-2 text-xs font-bold text-slate-400 hover:text-white transition"
               >
                 Kapat
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= GOOGLE PLAY CHECKOUT / TEST PREVIEW MODAL ================= */}
+      {pendingPlayPreview && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fade"
+          onClick={() => setPendingPlayPreview(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-sm w-full p-5 border-2 border-amber-300 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-[10px] font-black">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Google Play Store Ürünü</span>
+              </div>
+              <button
+                onClick={() => setPendingPlayPreview(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <h3 className="text-lg font-black text-slate-900">{pendingPlayPreview.title}</h3>
+              <p className="text-xs font-semibold text-slate-600 mt-1">{pendingPlayPreview.description}</p>
+            </div>
+
+            <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-1 text-xs">
+              <div className="flex justify-between">
+                <span className="font-bold text-slate-500">Play Console SKU:</span>
+                <span className="font-mono font-black text-slate-900">{pendingPlayPreview.sku}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="font-bold text-slate-500">Fiyat:</span>
+                <span className="font-black text-amber-600">{pendingPlayPreview.priceLabel}</span>
+              </div>
+            </div>
+
+            <p className="text-[11px] font-medium text-slate-500 leading-snug">
+              Play Console &rarr; Para Kazanma panelinde bu SKU tanımlandığında gerçek Google Play ödeme penceresi açılır. Şimdi test/önizleme olarak paketi deneyebilirsin.
+            </p>
+
+            <div className="space-y-2">
+              <button
+                onClick={() => {
+                  const fn = pendingPlayPreview.onConfirmPreview;
+                  setPendingPlayPreview(null);
+                  fn();
+                }}
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#FFC700] to-[#FFB800] text-slate-950 font-black text-xs shadow-md active:scale-95 transition"
+              >
+                ✨ Test Önizlemesi ile Paketi Aç
+              </button>
+              <button
+                onClick={() => setPendingPlayPreview(null)}
+                className="w-full py-2 text-xs font-bold text-slate-500"
+              >
+                İptal
               </button>
             </div>
           </div>

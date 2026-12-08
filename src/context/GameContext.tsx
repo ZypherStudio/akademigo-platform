@@ -13,8 +13,11 @@ import {
   AvatarFrameId,
   QuickToolId,
   DuelMatchRecord,
-  CustomBearConfig
+  CustomBearConfig,
+  BearPoseId,
+  VipThemeId
 } from '../types';
+import { GEM_PACKS, STORE_PACKAGES, VIP_THEMES } from '../data/packagesData';
 import { KNOWZA_COSTUMES } from '../data/costumesData';
 import { COURSES } from '../data/coursesData';
 import { getFrame } from '../data/framesData';
@@ -123,7 +126,11 @@ interface GameContextType {
   refillHeartsFromAd: () => void;
   recordReelsAnswer: (isCorrect: boolean, xpEarned: number, currentCombo: number) => void;
   nextHeartInSec: number;
-  purchasePackage: (pkg: 'ad_free' | 'ai_coach' | 'moon_wolf' | 'cyber_warrior') => void;
+  purchasePackage: (pkg: string, playToken?: string) => void;
+  purchaseGemPack: (packId: string, playToken?: string) => void;
+  setActiveVipTheme: (themeId: VipThemeId) => void;
+  setActiveBearPose: (pose: BearPoseId) => void;
+  applyRestoredPlayProducts: (productIds: string[], tokens: Record<string, string>) => number;
   buyCostumeDirect: (costumeId: KnowzaCostume) => void;
   buyFrameDirect: (frameId: AvatarFrameId) => void;
   remainingStreakRestores: number;
@@ -208,6 +215,17 @@ const DEFAULT_STATS: UserStats = {
   achievementBadges: [],
   equippedAvatarFrame: 'none' as AvatarFrameId,
   unlockedAvatarFrames: ['none', 'gold_flame'] as AvatarFrameId[],
+  activeVipTheme: 'classic' as VipThemeId,
+  unlockedVipThemes: ['classic'] as VipThemeId[],
+  purchasedPackages: [] as string[],
+  xpMultiplierBonus: 1,
+  activeBearPose: 'dance' as BearPoseId,
+};
+
+const computeXpMultiplier = (prev: UserStats): number => {
+  const pkgBonus = prev.xpMultiplierBonus || 1;
+  const subBonus = prev.isPro || prev.isFounder || (prev.inventory?.doubleXpMinutes || 0) > 0 ? 2 : 1;
+  return Math.max(pkgBonus, subBonus);
 };
 
 const DEFAULT_NOTES: StudyNote[] = [];
@@ -596,7 +614,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStats(prev => {
       const isAlreadyCompleted = prev.completedLessons.includes(lessonId);
       const newCompleted = isAlreadyCompleted ? prev.completedLessons : [...prev.completedLessons, lessonId];
-      const xpMultiplier = prev.isPro || prev.isFounder || (prev.inventory?.doubleXpMinutes || 0) > 0 ? 2 : 1;
+      const xpMultiplier = computeXpMultiplier(prev);
       const effectiveXp = earnedXp * xpMultiplier;
       const newXp = prev.xp + effectiveXp;
       const newGems = prev.gems + earnedGems;
@@ -1143,7 +1161,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const addXpAndGems = (xp: number, gems: number) => {
     setStats(prev => {
-      const xpMultiplier = xp > 0 && (prev.isPro || prev.isFounder || (prev.inventory?.doubleXpMinutes || 0) > 0) ? 2 : 1;
+      const xpMultiplier = xp > 0 ? computeXpMultiplier(prev) : 1;
       const effectiveXp = xp * xpMultiplier;
       const newXp = prev.xp + effectiveXp;
       const newGems = prev.gems + gems;
@@ -1179,7 +1197,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const recordReelsAnswer = (isCorrect: boolean, xpEarned: number, currentCombo: number) => {
     setStats(prev => {
       const prevReels = prev.reelsStats || { solved: 0, correct: 0, bestCombo: 0, xpEarned: 0 };
-      const xpMultiplier = prev.isPro || prev.isFounder || (prev.inventory?.doubleXpMinutes || 0) > 0 ? 2 : 1;
+      const xpMultiplier = computeXpMultiplier(prev);
       const gainedXp = isCorrect ? Math.max(0, xpEarned * xpMultiplier) : 0;
       const gainedGems = isCorrect && currentCombo > 0 && currentCombo % 3 === 0 ? 2 : isCorrect ? 1 : 0;
       const newXp = prev.xp + gainedXp;
@@ -1249,52 +1267,119 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  const purchasePackage = (pkg: 'ad_free' | 'ai_coach' | 'moon_wolf' | 'cyber_warrior') => {
+  const applyPackageRewards = (prev: UserStats, pkgId: string, playToken?: string): UserStats => {
+    const pkg = STORE_PACKAGES.find((p) => p.id === pkgId);
+    if (!pkg) return prev;
+    const nextFrames =
+      pkg.frameId && !prev.unlockedAvatarFrames.includes(pkg.frameId)
+        ? [...prev.unlockedAvatarFrames, pkg.frameId]
+        : prev.unlockedAvatarFrames;
+    const nextCostumes =
+      pkg.costume && !prev.unlockedCostumes.includes(pkg.costume)
+        ? [...prev.unlockedCostumes, pkg.costume]
+        : prev.unlockedCostumes;
+    const prevThemes = prev.unlockedVipThemes || ['classic'];
+    const nextThemes = prevThemes.includes(pkg.vipTheme)
+      ? prevThemes
+      : [...prevThemes, pkg.vipTheme];
+    const prevPurchased = prev.purchasedPackages || [];
+    const nextPurchased = prevPurchased.includes(pkg.id) ? prevPurchased : [...prevPurchased, pkg.id];
+    const themeMeta = VIP_THEMES[pkg.vipTheme];
+    const nextTokens = playToken
+      ? { ...(prev.playBillingTokens || {}), [pkg.playProductId]: playToken }
+      : prev.playBillingTokens;
+
+    return {
+      ...prev,
+      isPro: Boolean(prev.isPro || pkg.unlocksPro),
+      hasAdFree: Boolean(prev.hasAdFree || pkg.unlocksAdFree || pkg.unlocksPro),
+      hasAiPackage: Boolean(prev.hasAiPackage || pkg.unlocksAi || pkg.unlocksPro),
+      hasMoonBundle: Boolean(prev.hasMoonBundle || pkg.id === 'moon_wolf'),
+      hasCyberBundle: Boolean(prev.hasCyberBundle || pkg.id === 'cyber_warrior'),
+      hearts: pkg.unlimitedHearts ? 9999 : pkg.id === 'cyber_warrior' ? Math.max(prev.hearts, prev.maxHearts) : prev.hearts,
+      maxHearts: pkg.unlimitedHearts ? 9999 : prev.maxHearts,
+      lastHeartRegenAt: pkg.unlimitedHearts || pkg.id === 'cyber_warrior' ? undefined : prev.lastHeartRegenAt,
+      gems: (prev.gems || 0) + (pkg.gemsBonus || 0),
+      xpMultiplierBonus: Math.max(prev.xpMultiplierBonus || 1, pkg.xpMultiplier || 1),
+      streakBonusMultiplier: Math.max(prev.streakBonusMultiplier || 1, pkg.xpMultiplier || 1),
+      inventory: {
+        ...prev.inventory,
+        streakFreeze: (prev.inventory?.streakFreeze || 0) + (pkg.streakFreezeBonus || 0),
+      },
+      unlockedAvatarFrames: nextFrames,
+      unlockedCostumes: nextCostumes,
+      equippedAvatarFrame: pkg.frameId || prev.equippedAvatarFrame,
+      selectedCostume: pkg.costume || prev.selectedCostume,
+      activeVipTheme: pkg.vipTheme,
+      unlockedVipThemes: nextThemes,
+      purchasedPackages: nextPurchased,
+      activeBearPose: pkg.poseReward || prev.activeBearPose || 'dance',
+      bannerColor: themeMeta ? themeMeta.cardGradient.replace(' text-white', '') : prev.bannerColor,
+      customBear: undefined,
+      playBillingTokens: nextTokens,
+    };
+  };
+
+  const purchasePackage = (pkgId: string, playToken?: string) => {
     sound.playVictory();
-    confetti({ particleCount: 70, spread: 70 });
-    setStats(prev => {
-      if (pkg === 'ad_free') {
-        return { ...prev, hasAdFree: true };
-      }
-      if (pkg === 'ai_coach') {
-        return { ...prev, hasAiPackage: true, gems: prev.gems + 250 };
-      }
-      if (pkg === 'moon_wolf') {
-        const nextFrames = prev.unlockedAvatarFrames.includes('moon_reverie')
-          ? prev.unlockedAvatarFrames
-          : [...prev.unlockedAvatarFrames, 'moon_reverie' as AvatarFrameId];
-        const nextCostumes = prev.unlockedCostumes.includes('moon_wolf')
-          ? prev.unlockedCostumes
-          : [...prev.unlockedCostumes, 'moon_wolf' as KnowzaCostume];
-        return {
-          ...prev,
-          hasMoonBundle: true,
-          unlockedAvatarFrames: nextFrames,
-          unlockedCostumes: nextCostumes,
-          equippedAvatarFrame: 'moon_reverie',
-          selectedCostume: 'moon_wolf',
-          customBear: undefined,
-        };
-      }
-      const nextFrames = prev.unlockedAvatarFrames.includes('cyber_neon')
-        ? prev.unlockedAvatarFrames
-        : [...prev.unlockedAvatarFrames, 'cyber_neon' as AvatarFrameId];
-      const nextCostumes = prev.unlockedCostumes.includes('cyber')
-        ? prev.unlockedCostumes
-        : [...prev.unlockedCostumes, 'cyber' as KnowzaCostume];
-      return {
-        ...prev,
-        hasCyberBundle: true,
-        hearts: prev.maxHearts,
-        lastHeartRegenAt: undefined,
-        gems: prev.gems + 300,
-        unlockedAvatarFrames: nextFrames,
-        unlockedCostumes: nextCostumes,
-        equippedAvatarFrame: 'cyber_neon',
-        selectedCostume: 'cyber',
-        customBear: undefined,
-      };
+    confetti({ particleCount: 85, spread: 75 });
+    setStats((prev) => applyPackageRewards(prev, pkgId, playToken));
+  };
+
+  const purchaseGemPack = (packId: string, playToken?: string) => {
+    const pack = GEM_PACKS.find((g) => g.id === packId);
+    if (!pack) return;
+    sound.playVictory();
+    confetti({ particleCount: 75, spread: 70 });
+    setStats((prev) => ({
+      ...prev,
+      gems: (prev.gems || 0) + pack.gems,
+      playBillingTokens: playToken
+        ? { ...(prev.playBillingTokens || {}), [pack.playProductId]: playToken }
+        : prev.playBillingTokens,
+    }));
+  };
+
+  const setActiveVipTheme = (themeId: VipThemeId) => {
+    sound.playClick();
+    const meta = VIP_THEMES[themeId];
+    setStats((prev) => ({
+      ...prev,
+      activeVipTheme: themeId,
+      bannerColor: meta ? meta.cardGradient.replace(' text-white', '') : prev.bannerColor,
+      customBear: prev.customBear
+        ? { ...prev.customBear, auraColor: meta?.auraColor || 'none' }
+        : undefined,
+    }));
+  };
+
+  const setActiveBearPose = (pose: BearPoseId) => {
+    sound.playClick();
+    setStats((prev) => ({
+      ...prev,
+      activeBearPose: pose,
+    }));
+  };
+
+  const applyRestoredPlayProducts = (productIds: string[], tokens: Record<string, string>): number => {
+    if (!productIds.length) return 0;
+    let restoredCount = 0;
+    setStats((prev) => {
+      let next = { ...prev };
+      productIds.forEach((sku) => {
+        const pkg = STORE_PACKAGES.find((p) => p.playProductId === sku);
+        if (pkg && !(next.purchasedPackages || []).includes(pkg.id)) {
+          next = applyPackageRewards(next, pkg.id, tokens[sku]);
+          restoredCount += 1;
+        }
+      });
+      return next;
     });
+    if (restoredCount > 0) {
+      sound.playVictory();
+      confetti({ particleCount: 65, spread: 70 });
+    }
+    return restoredCount;
   };
 
   const buyCostumeDirect = (costumeId: KnowzaCostume) => {
@@ -1616,6 +1701,10 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         recordReelsAnswer,
         nextHeartInSec,
         purchasePackage,
+        purchaseGemPack,
+        setActiveVipTheme,
+        setActiveBearPose,
+        applyRestoredPlayProducts,
         buyCostumeDirect,
         buyFrameDirect,
         remainingStreakRestores,

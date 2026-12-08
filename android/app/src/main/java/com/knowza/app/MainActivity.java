@@ -22,6 +22,7 @@ import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.PurchasesUpdatedListener;
 import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryProductDetailsResult;
 import com.android.billingclient.api.QueryPurchasesParams;
 import com.getcapacitor.BridgeActivity;
 import com.unity3d.ads.IUnityAdsInitializationListener;
@@ -266,7 +267,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * Google Play Billing Library v7 bridge for INAPP packages, Gem top-ups, and SUBS VIP plans.
+     * Google Play Billing Library v8 bridge for INAPP packages, Gem top-ups, and SUBS VIP plans.
      */
     public static class KnowzaPlayBillingBridge implements PurchasesUpdatedListener {
         private final Activity activity;
@@ -282,6 +283,7 @@ public class MainActivity extends BridgeActivity {
             this.webView = webView;
             this.billingClient = BillingClient.newBuilder(activity.getApplicationContext())
                 .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                .enableAutoServiceReconnection()
                 .setListener(this)
                 .build();
         }
@@ -387,7 +389,8 @@ public class MainActivity extends BridgeActivity {
                         QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
                             .setProductList(subsList)
                             .build();
-                        billingClient.queryProductDetailsAsync(params, (res, detailsList) -> {
+                        billingClient.queryProductDetailsAsync(params, (res, productDetailsResult) -> {
+                            List<ProductDetails> detailsList = productDetailsResult != null ? productDetailsResult.getProductDetailsList() : null;
                             if (res.getResponseCode() == BillingClient.BillingResponseCode.OK && detailsList != null) {
                                 for (ProductDetails d : detailsList) {
                                     productCache.put(d.getProductId(), d);
@@ -409,14 +412,20 @@ public class MainActivity extends BridgeActivity {
                         QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder()
                             .setProductList(inappList)
                             .build();
-                        billingClient.queryProductDetailsAsync(params, (res, detailsList) -> {
+                        billingClient.queryProductDetailsAsync(params, (res, productDetailsResult) -> {
+                            List<ProductDetails> detailsList = productDetailsResult != null ? productDetailsResult.getProductDetailsList() : null;
                             if (res.getResponseCode() == BillingClient.BillingResponseCode.OK && detailsList != null) {
                                 for (ProductDetails d : detailsList) {
                                     productCache.put(d.getProductId(), d);
                                     try {
-                                        ProductDetails.OneTimePurchaseOfferDetails offer = d.getOneTimePurchaseOfferDetails();
-                                        if (offer != null) {
-                                            priceMap.put(d.getProductId(), offer.getFormattedPrice());
+                                        List<ProductDetails.OneTimePurchaseOfferDetails> otpOffers = d.getOneTimePurchaseOfferDetailsList();
+                                        if (otpOffers != null && !otpOffers.isEmpty()) {
+                                            priceMap.put(d.getProductId(), otpOffers.get(0).getFormattedPrice());
+                                        } else {
+                                            ProductDetails.OneTimePurchaseOfferDetails offer = d.getOneTimePurchaseOfferDetails();
+                                            if (offer != null) {
+                                                priceMap.put(d.getProductId(), offer.getFormattedPrice());
+                                            }
                                         }
                                     } catch (Exception ignored) {}
                                 }
@@ -456,7 +465,8 @@ public class MainActivity extends BridgeActivity {
                     ))
                     .build();
 
-                billingClient.queryProductDetailsAsync(params, (res, list) -> {
+                billingClient.queryProductDetailsAsync(params, (res, productDetailsResult) -> {
+                    List<ProductDetails> list = productDetailsResult != null ? productDetailsResult.getProductDetailsList() : null;
                     if (res.getResponseCode() != BillingClient.BillingResponseCode.OK || list == null || list.isEmpty()) {
                         notifyPurchaseJs(callbackId, "UNAVAILABLE", productId, "", "Play Console SKU not yet active: " + productId);
                         return;

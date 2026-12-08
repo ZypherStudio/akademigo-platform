@@ -491,14 +491,23 @@ export const Shop: React.FC = () => {
                   : stats.isPro)
             );
             return (
-              <div className={`bg-gradient-to-b ${subPkg.cardGradient} rounded-3xl p-5 shadow-xl border-2 ${subPkg.borderClass} relative overflow-hidden`}>
+              <div className={`bg-gradient-to-b ${subPkg.cardGradient} rounded-3xl p-5 shadow-2xl border-2 ${subPkg.borderClass} relative overflow-hidden`}>
+                {/* Rotating Sunburst Rays for Top VIP Tier */}
+                <div
+                  className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-20 animate-spin"
+                  style={{
+                    animationDuration: '18s',
+                    background:
+                      'repeating-conic-gradient(from 0deg, rgba(250,204,21,0.75) 0deg 12deg, transparent 12deg 24deg)',
+                  }}
+                />
                 {/* Plan Switcher */}
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="inline-flex items-center gap-1.5 bg-[#FFB800] text-slate-950 px-3 py-1 rounded-full text-[11px] font-black tracking-wider uppercase">
+                <div className="flex items-center justify-between gap-2 mb-3 relative z-10">
+                  <div className="inline-flex items-center gap-1.5 bg-[#FFB800] text-slate-950 px-3 py-1 rounded-full text-[11px] font-black tracking-wider uppercase shadow-sm">
                     <Crown className="w-3.5 h-3.5" />
                     <span>{vipPlanPeriod === 'yearly' ? 'İmparatorluk VIP' : 'Knowza PRO'}</span>
                   </div>
-                  <div className="inline-flex bg-black/40 p-1 rounded-full border border-white/15">
+                  <div className="inline-flex bg-black/45 p-1 rounded-full border border-white/15">
                     <button
                       onClick={() => {
                         sound.playClick();
@@ -524,10 +533,10 @@ export const Shop: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 mb-2">
+                <div className="flex items-center justify-between gap-3 mb-3 relative z-10">
                   <div>
                     <h3 className="text-lg font-black">{subPkg.titleTr}</h3>
-                    <p className="text-[11px] text-white/75 font-semibold">{subPkg.taglineTr}</p>
+                    <p className="text-[11px] text-white/80 font-semibold">{subPkg.taglineTr}</p>
                   </div>
                   {subPkg.costume && (
                     <div className="flex-shrink-0">
@@ -541,7 +550,23 @@ export const Shop: React.FC = () => {
                   )}
                 </div>
 
-                <div className="space-y-1.5 my-4">
+                {/* Triple Prestige Value Strip */}
+                <div className="grid grid-cols-3 gap-1.5 mb-3.5 relative z-10">
+                  <div className="bg-black/35 border border-white/10 rounded-2xl py-2 px-2 text-center">
+                    <div className="text-xs font-black text-rose-300">❤️ ∞ Can</div>
+                    <div className="text-[9px] font-bold text-white/65">Sınırsız</div>
+                  </div>
+                  <div className="bg-black/35 border border-white/10 rounded-2xl py-2 px-2 text-center">
+                    <div className="text-xs font-black text-amber-300">⚡ {subPkg.xpMultiplier}x XP</div>
+                    <div className="text-[9px] font-bold text-white/65">Lig Çarpanı</div>
+                  </div>
+                  <div className="bg-black/35 border border-white/10 rounded-2xl py-2 px-2 text-center">
+                    <div className="text-xs font-black text-sky-300">💎 +{subPkg.gemsBonus}</div>
+                    <div className="text-[9px] font-bold text-white/65">Anında Bonus</div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 my-3 relative z-10">
                   {subPkg.perks.map((feat, i) => (
                     <div key={i} className="flex items-center gap-2 text-xs font-bold text-amber-100">
                       <Check className="w-4 h-4 text-emerald-400 flex-shrink-0" />
@@ -553,7 +578,7 @@ export const Shop: React.FC = () => {
                 {!isSubOwned ? (
                   <button
                     onClick={() => handleBuyStorePackage(subPkg)}
-                    className={`w-full py-3.5 rounded-2xl bg-gradient-to-r ${subPkg.ctaClass} font-black text-sm shadow-lg active:scale-95 transition flex items-center justify-center gap-2`}
+                    className={`w-full py-3.5 rounded-2xl bg-gradient-to-r ${subPkg.ctaClass} font-black text-sm shadow-lg active:scale-95 transition flex items-center justify-center gap-2 relative z-10`}
                   >
                     <span>
                       Google Play ile Başla ({resolvePackagePrice(subPkg)} {subPkg.periodLabel})
@@ -561,7 +586,7 @@ export const Shop: React.FC = () => {
                     <ArrowRight className="w-4 h-4 stroke-[3]" />
                   </button>
                 ) : (
-                  <div className="w-full py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-extrabold text-xs text-center">
+                  <div className="w-full py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-extrabold text-xs text-center relative z-10">
                     ✨ Bu VIP Plan Hesabında Aktif
                   </div>
                 )}
@@ -595,9 +620,41 @@ export const Shop: React.FC = () => {
               return (
                 <div
                   key={pkg.id}
-                  className={`bg-gradient-to-r ${pkg.cardGradient} rounded-3xl p-4 border-2 ${pkg.borderClass} shadow-md space-y-3 relative overflow-hidden`}
+                  className={`bg-gradient-to-br ${pkg.cardGradient} rounded-3xl p-4 border-2 ${pkg.borderClass} shadow-lg space-y-3 relative overflow-hidden`}
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  {/* Custom Per-Tier Signature Art Backdrop */}
+                  {pkg.id === 'dragon_emperor_pack' && (
+                    <div
+                      className="pointer-events-none absolute -top-20 -right-20 w-64 h-64 rounded-full opacity-25 animate-spin"
+                      style={{
+                        animationDuration: '16s',
+                        background:
+                          'repeating-conic-gradient(from 0deg, rgba(250,204,21,0.8) 0deg 10deg, transparent 10deg 20deg)',
+                      }}
+                    />
+                  )}
+                  {pkg.id === 'cyber_warrior' && (
+                    <>
+                      <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-cyan-300 to-transparent opacity-80" />
+                      <span className="pointer-events-none absolute top-2 right-3 text-[8px] font-mono font-black tracking-widest text-cyan-300/40">
+                        SYS // 2077
+                      </span>
+                    </>
+                  )}
+                  {pkg.id === 'moon_wolf' && (
+                    <div className="pointer-events-none absolute -right-6 -top-6 w-28 h-28 rounded-full bg-violet-400/20 blur-xl" />
+                  )}
+                  {pkg.id === 'crimson_samurai_pack' && (
+                    <div className="pointer-events-none absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-rose-500/25 blur-2xl" />
+                  )}
+                  {pkg.id === 'ai_coach' && (
+                    <div className="pointer-events-none absolute -right-6 -top-6 w-32 h-32 rounded-full border border-sky-400/25" />
+                  )}
+                  {pkg.id === 'ad_free' && (
+                    <div className="pointer-events-none absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-emerald-400/15" />
+                  )}
+
+                  <div className="flex items-start justify-between gap-3 relative z-10">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="flex-shrink-0">
                         <KnowzaAvatar
@@ -613,7 +670,7 @@ export const Shop: React.FC = () => {
                             {pkg.badgeTr}
                           </span>
                           <span className="text-[9px] font-black bg-white/15 text-amber-200 px-2 py-0.5 rounded-full">
-                            {pkg.xpMultiplier}x XP
+                            ⚡ {pkg.xpMultiplier}x XP
                           </span>
                         </div>
                         <h4 className="font-black text-sm leading-snug">{pkg.titleTr}</h4>
@@ -623,7 +680,7 @@ export const Shop: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="text-right flex-shrink-0">
+                    <div className="text-right flex-shrink-0 bg-black/30 px-2.5 py-1.5 rounded-2xl border border-white/10">
                       <span className="block text-sm font-black text-amber-300">
                         {resolvePackagePrice(pkg)}
                       </span>
@@ -631,8 +688,21 @@ export const Shop: React.FC = () => {
                     </div>
                   </div>
 
+                  {/* Mini Stat Tiles Strip per Package */}
+                  <div className="grid grid-cols-3 gap-1.5 relative z-10">
+                    <div className="bg-black/30 border border-white/10 rounded-xl py-1.5 px-2 text-center">
+                      <div className="text-[10px] font-black text-amber-200">⚡ {pkg.xpMultiplier}x XP</div>
+                    </div>
+                    <div className="bg-black/30 border border-white/10 rounded-xl py-1.5 px-2 text-center">
+                      <div className="text-[10px] font-black text-sky-200">💎 +{pkg.gemsBonus}</div>
+                    </div>
+                    <div className="bg-black/30 border border-white/10 rounded-xl py-1.5 px-2 text-center truncate">
+                      <div className="text-[10px] font-black text-emerald-200 truncate">🎨 {themeMeta.badgeLabel}</div>
+                    </div>
+                  </div>
+
                   {/* Perks + Special Theme Bar */}
-                  <div className="bg-black/25 rounded-2xl p-2.5 space-y-1 border border-white/10">
+                  <div className="bg-black/25 rounded-2xl p-2.5 space-y-1 border border-white/10 relative z-10">
                     {pkg.perks.map((perk, idx) => (
                       <div key={idx} className="flex items-center gap-1.5 text-[11px] font-bold text-white/90">
                         <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
@@ -640,11 +710,11 @@ export const Shop: React.FC = () => {
                       </div>
                     ))}
                     <div className="pt-1 mt-1 border-t border-white/10 flex items-center justify-between text-[10px] font-black text-amber-200">
-                      <span>🎨 Profil & Ayıcık Teması: {themeMeta.nameTr}</span>
+                      <span>🎨 Özel Tema & Ayıcık Sahnesi: {themeMeta.nameTr}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 relative z-10">
                     {!isOwned ? (
                       <button
                         onClick={() => handleBuyStorePackage(pkg)}
@@ -818,40 +888,56 @@ export const Shop: React.FC = () => {
 
           {/* Items Grid for Current Tab */}
           <div className="bg-white rounded-3xl p-4 border border-amber-200/80 shadow-xs space-y-3">
-            {/* Fur Color Options (Includes Luxury Package Furs) */}
+            {/* Fur Color Options (VIP Package Furs Require Unlock!) */}
             {bearStudioTab === 'fur' && (
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { id: 'bal_sarisi', name: 'Bal Sarısı (Klasik)', color: 'bg-amber-400' },
-                  { id: 'kar_beyazi', name: 'Kutup Beyazı', color: 'bg-slate-100 border' },
-                  { id: 'cikolata', name: 'Çikolata Kahve', color: 'bg-amber-900' },
-                  { id: 'gece_siyahi', name: 'Gece Siyahı', color: 'bg-zinc-900' },
-                  { id: 'pembe_seker', name: 'Pamuk Şeker', color: 'bg-pink-400' },
-                  { id: 'siber_neon', name: 'Siber 2077 (VIP)', color: 'bg-cyan-500' },
-                  { id: 'moonlight_wolf', name: 'Ay Kurdu Gümüş (VIP)', color: 'bg-slate-400' },
-                  { id: 'obsidian_raven', name: 'Obsidyen Kuzgun (VIP)', color: 'bg-violet-700' },
-                  { id: 'crimson_hero', name: 'Kızıl Samuray (Efsane)', color: 'bg-rose-600' },
-                  { id: 'kraliyet_altini', name: 'Ejderha Saf Altın 👑', color: 'bg-yellow-400' },
+                  { id: 'bal_sarisi', name: 'Bal Sarısı (Klasik)', color: 'bg-amber-400', reqCostume: null },
+                  { id: 'kar_beyazi', name: 'Kutup Beyazı', color: 'bg-slate-100 border', reqCostume: null },
+                  { id: 'cikolata', name: 'Çikolata Kahve', color: 'bg-amber-900', reqCostume: null },
+                  { id: 'gece_siyahi', name: 'Gece Siyahı', color: 'bg-zinc-900', reqCostume: null },
+                  { id: 'pembe_seker', name: 'Pamuk Şeker', color: 'bg-pink-400', reqCostume: 'party' as KnowzaCostume },
+                  { id: 'siber_neon', name: 'Siber 2077 (VIP)', color: 'bg-cyan-500', reqCostume: 'cyber' as KnowzaCostume },
+                  { id: 'moonlight_wolf', name: 'Ay Kurdu Gümüş (VIP)', color: 'bg-slate-400', reqCostume: 'moon_wolf' as KnowzaCostume },
+                  { id: 'obsidian_raven', name: 'Obsidyen Kuzgun (VIP)', color: 'bg-violet-700', reqCostume: 'shadow_raven' as KnowzaCostume },
+                  { id: 'crimson_hero', name: 'Kızıl Samuray (Efsane)', color: 'bg-rose-600', reqCostume: 'crimson_samurai' as KnowzaCostume },
+                  { id: 'kraliyet_altini', name: 'Ejderha Saf Altın 👑', color: 'bg-yellow-400', reqCostume: 'dragon_emperor' as KnowzaCostume },
                 ].map((f) => {
                   const isSelected = bearDraft.furColor === f.id;
+                  const isUnlocked =
+                    !f.reqCostume ||
+                    Boolean(stats.isFounder) ||
+                    Boolean(stats.unlockedCostumes?.includes(f.reqCostume)) ||
+                    (f.id === 'kraliyet_altini' && Boolean(stats.isPro));
                   return (
                     <button
                       key={f.id}
                       onClick={() => {
                         sound.playClick();
+                        if (!isUnlocked) {
+                          showToast('🔒 Bu özel VIP kürk rengi için ilgili Paket veya Kostümü açmalısın!');
+                          setActiveTab('pro');
+                          return;
+                        }
                         setBearDraft((prev) => ({ ...prev, furColor: f.id as any }));
                       }}
                       className={`p-3 rounded-2xl border-2 text-left transition-all flex items-center justify-between ${
                         isSelected
                           ? 'border-[#FFB800] bg-amber-50 ring-2 ring-[#FFB800]/40 shadow-xs'
-                          : 'border-slate-200 hover:border-amber-200'
+                          : isUnlocked
+                          ? 'border-slate-200 hover:border-amber-200'
+                          : 'border-slate-200 bg-slate-50 opacity-75'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className={`w-5 h-5 rounded-full shadow-inner flex-shrink-0 ${f.color}`} />
                         <span className="text-xs font-black text-slate-900 truncate">{f.name}</span>
                       </div>
-                      {isSelected && <Check className="w-4 h-4 text-amber-600 stroke-[3] flex-shrink-0" />}
+                      {!isUnlocked ? (
+                        <span className="text-[10px] font-black text-amber-700 flex-shrink-0">🔒 VIP</span>
+                      ) : isSelected ? (
+                        <Check className="w-4 h-4 text-amber-600 stroke-[3] flex-shrink-0" />
+                      ) : null}
                     </button>
                   );
                 })}

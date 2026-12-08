@@ -10,6 +10,7 @@ import { KnowzaAvatar } from './KnowzaAvatar';
 import { AdInterstitialModal } from './AdInterstitialModal';
 import { KnowzaTestLogo } from './KnowzaTestLogo';
 import { t, getGeoPricing } from '../i18n/locale';
+import { launchPlayStorePurchase } from '../utils/playBilling';
 
 function formatCountdown(secs: number): string {
   const m = Math.floor(secs / 60);
@@ -249,7 +250,12 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
               <span>{t(appLang, 'hearts_refill_gems')}</span>
             </button>
             <button
-              onClick={() => upgradeToPro()}
+              onClick={async () => {
+                const res = await launchPlayStorePurchase('knowza_pro_monthly', 'subs', false);
+                if (res.status === 'PURCHASED' || stats.isFounder) {
+                  upgradeToPro();
+                }
+              }}
               className="w-full bg-gradient-to-r from-[#FFC700] to-[#FF9500] text-[#2A1E00] font-black py-3 rounded-2xl border-b-4 border-[#CC7700] active:border-b-0 active:translate-y-1 transition-all flex items-center justify-center gap-2 text-xs"
             >
               <span>👑 {t(appLang, 'hearts_go_pro')} ({pricing.proMonthlyLabel}{pricing.proPeriodLabel})</span>

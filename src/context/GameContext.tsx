@@ -1229,7 +1229,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       equipFrame(frameId);
       return true;
     }
-    if (stats.gems < frame.priceGems) {
+    if (frame.priceGems <= 0 || stats.gems < frame.priceGems) {
       sound.playWrong();
       return false;
     }

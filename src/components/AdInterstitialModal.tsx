@@ -13,6 +13,7 @@ import {
   showUnityInterstitial,
   showUnityRewarded,
 } from '../utils/unityAds';
+import { launchPlayStorePurchase } from '../utils/playBilling';
 
 interface AdInterstitialModalProps {
   open: boolean;
@@ -92,10 +93,14 @@ export const AdInterstitialModal: React.FC<AdInterstitialModalProps> = ({
     onClose();
   };
 
-  const handleGoPro = () => {
+  const handleGoPro = async () => {
     if (onUpgradeClick) {
       onUpgradeClick();
-    } else {
+      onClose();
+      return;
+    }
+    const res = await launchPlayStorePurchase('knowza_pro_monthly', 'subs', false);
+    if (res.status === 'PURCHASED' || stats.isFounder) {
       upgradeToPro();
     }
     onClose();

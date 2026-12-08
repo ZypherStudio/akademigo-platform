@@ -1526,6 +1526,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       xp: stats.xp,
       tier: currentTier,
       isCurrentUser: true,
+      costume: stats.selectedCostume,
+      frameId: stats.equippedAvatarFrame ?? 'none',
     },
     ...serverPlayers
       .filter((p) => p.xp !== stats.xp || p.name !== currentIdentity.primary)
@@ -1533,14 +1535,17 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .map((p) => ({
         id: p.id,
         name: `${p.name} (${p.eloRating} ELO)`,
-        avatar: '🎓',
+        avatar: '🐻',
         xp: p.xp,
         tier: p.tier,
+        costume: p.costume || 'classic',
+        frameId: p.frameId || 'none',
       })),
   ];
 
   // Add other local saved accounts on this device if server list didn't already include them
   if (realEntries.length <= 1 && localSaved.length > 0) {
+    const fallbackCostumes: KnowzaCostume[] = ['graduate', 'cyber', 'king', 'party', 'astronaut'];
     localSaved.forEach((acc, idx) => {
       const label = acc.username || acc.email.split('@')[0];
       realEntries.push({
@@ -1549,6 +1554,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         avatar: '🐻',
         xp: acc.xp,
         tier: acc.xp >= 500 ? 'diamond' : acc.xp >= 250 ? 'gold' : acc.xp >= 100 ? 'silver' : 'bronze',
+        costume: fallbackCostumes[idx % fallbackCostumes.length],
+        frameId: 'gold_flame',
       });
     });
   }

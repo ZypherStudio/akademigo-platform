@@ -58,13 +58,14 @@ export const Leaderboard: React.FC = () => {
                   )}
                 </div>
 
-                {/* Avatar */}
-                <div className="w-11 h-11 rounded-2xl bg-gray-100 dark:bg-gray-800 border-2 border-gray-200 dark:border-gray-700 flex items-center justify-center text-2xl select-none p-1">
-                  {user.isCurrentUser && (stats.avatar === 'haribo' || stats.avatar === 'owl' || !stats.avatar) ? (
-                    <KnowzaAvatar size="sm" costume={stats.selectedCostume} />
-                  ) : (
-                    user.avatar
-                  )}
+                {/* 3D Knowza Bear Avatar */}
+                <div className="flex-shrink-0">
+                  <KnowzaAvatar
+                    size="sm"
+                    costume={user.isCurrentUser ? stats.selectedCostume : (user.costume || 'classic')}
+                    frameId={user.isCurrentUser ? (stats.equippedAvatarFrame ?? 'none') : (user.frameId ?? 'none')}
+                    customBear={user.isCurrentUser ? stats.customBear : undefined}
+                  />
                 </div>
 
                 {/* Name */}

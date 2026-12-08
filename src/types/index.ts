@@ -339,6 +339,8 @@ export interface LeaderboardUser {
   xp: number;
   tier: 'diamond' | 'gold' | 'silver' | 'bronze';
   isCurrentUser?: boolean;
+  costume?: KnowzaCostume;
+  frameId?: AvatarFrameId;
 }
 
 export interface EducationalVideo {

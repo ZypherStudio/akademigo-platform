@@ -341,13 +341,13 @@ export const QuizDuel: React.FC = () => {
     if (base.length < 8) {
       const baseXp = Math.max(120, stats.xp || 0);
       const cohortRivals = [
-        { id: 'lg-1', name: 'Zeynep K. (1140 ELO)', avatar: '🦊', xp: baseXp + 180, tier: 'silver' as const, isCurrentUser: false },
-        { id: 'lg-2', name: 'Kerem A. (1095 ELO)', avatar: '🦁', xp: baseXp + 95, tier: 'bronze' as const, isCurrentUser: false },
-        { id: 'lg-3', name: 'Elif S. (1060 ELO)', avatar: '🦉', xp: baseXp + 40, tier: 'bronze' as const, isCurrentUser: false },
-        { id: 'lg-4', name: 'Mert T. (1020 ELO)', avatar: '🐺', xp: Math.max(60, baseXp - 25), tier: 'bronze' as const, isCurrentUser: false },
-        { id: 'lg-5', name: 'Defne Y. (995 ELO)', avatar: '🐼', xp: Math.max(45, baseXp - 50), tier: 'bronze' as const, isCurrentUser: false },
-        { id: 'lg-6', name: 'Can B. (970 ELO)', avatar: '🐯', xp: Math.max(30, baseXp - 75), tier: 'bronze' as const, isCurrentUser: false },
-        { id: 'lg-7', name: 'Ece D. (940 ELO)', avatar: '🐨', xp: Math.max(15, baseXp - 100), tier: 'bronze' as const, isCurrentUser: false },
+        { id: 'lg-1', name: 'Zeynep K. (1140 ELO)', avatar: '🐻', xp: baseXp + 180, tier: 'silver' as const, isCurrentUser: false, costume: 'dragon_emperor' as const, frameId: 'royal_crown' as const },
+        { id: 'lg-2', name: 'Kerem A. (1095 ELO)', avatar: '🐻', xp: baseXp + 95, tier: 'bronze' as const, isCurrentUser: false, costume: 'cyber' as const, frameId: 'cyber_neon' as const },
+        { id: 'lg-3', name: 'Elif S. (1060 ELO)', avatar: '🐻', xp: baseXp + 40, tier: 'bronze' as const, isCurrentUser: false, costume: 'graduate' as const, frameId: 'gold_flame' as const },
+        { id: 'lg-4', name: 'Mert T. (1020 ELO)', avatar: '🐻', xp: Math.max(60, baseXp - 25), tier: 'bronze' as const, isCurrentUser: false, costume: 'shadow_raven' as const, frameId: 'dark_moon_crows' as const },
+        { id: 'lg-5', name: 'Defne Y. (995 ELO)', avatar: '🐻', xp: Math.max(45, baseXp - 50), tier: 'bronze' as const, isCurrentUser: false, costume: 'party' as const, frameId: 'cherry_blossom' as const },
+        { id: 'lg-6', name: 'Can B. (970 ELO)', avatar: '🐻', xp: Math.max(30, baseXp - 75), tier: 'bronze' as const, isCurrentUser: false, costume: 'crimson_samurai' as const, frameId: 'dragon_fire' as const },
+        { id: 'lg-7', name: 'Ece D. (940 ELO)', avatar: '🐻', xp: Math.max(15, baseXp - 100), tier: 'bronze' as const, isCurrentUser: false, costume: 'astronaut' as const, frameId: 'eous_astronaut' as const },
       ];
       for (const rival of cohortRivals) {
         if (base.length >= 8) break;
@@ -787,12 +787,20 @@ export const QuizDuel: React.FC = () => {
                         <span className="w-6 text-center font-black text-sm">
                           {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank}
                         </span>
-                        <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg flex-shrink-0">
-                          {u.isCurrentUser ? (
-                            <KnowzaAvatar size="xs" costume={stats.selectedCostume} />
-                          ) : (
-                            u.avatar
-                          )}
+                        <div className="flex-shrink-0">
+                          {(() => {
+                            const fallbackCostumes: KnowzaCostume[] = ['dragon_emperor', 'cyber', 'graduate', 'shadow_raven', 'party', 'crimson_samurai', 'astronaut'];
+                            const bearCostume = u.isCurrentUser ? stats.selectedCostume : (u.costume || fallbackCostumes[idx % fallbackCostumes.length]);
+                            const bearFrame = u.isCurrentUser ? (stats.equippedAvatarFrame ?? 'none') : (u.frameId ?? 'none');
+                            return (
+                              <KnowzaAvatar
+                                size="xs"
+                                costume={bearCostume}
+                                frameId={bearFrame}
+                                customBear={u.isCurrentUser ? stats.customBear : undefined}
+                              />
+                            );
+                          })()}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
@@ -819,11 +827,11 @@ export const QuizDuel: React.FC = () => {
                         {!u.isCurrentUser && (
                           <button
                             onClick={() => {
-                              const costumes: KnowzaCostume[] = ['graduate', 'cyber', 'king', 'party', 'astronaut', 'shadow_raven', 'moon_wolf'];
                               const cleanName = u.name.replace(/\s*\(\d+\s*ELO\)/i, '').trim();
                               const eloMatch = u.name.match(/(\d+)\s*ELO/i);
                               const rivalElo = eloMatch ? Number(eloMatch[1]) : 1020;
-                              handleChallengeRivalBear(cleanName, rivalElo, costumes[idx % costumes.length]);
+                              const fallbackCostumes: KnowzaCostume[] = ['dragon_emperor', 'cyber', 'graduate', 'shadow_raven', 'party', 'crimson_samurai', 'astronaut'];
+                              handleChallengeRivalBear(cleanName, rivalElo, u.costume || fallbackCostumes[idx % fallbackCostumes.length]);
                             }}
                             className="px-2 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-black duo-press"
                             title="Bu rakibin 3D Ayıcığıyla düello yap"

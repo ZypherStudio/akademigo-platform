@@ -1,6 +1,6 @@
 {
-  "version": "2026.12",
-  "updatedAt": "2026-12-02T01:50:00Z",
+  "version": "2026.12.2",
+  "updatedAt": "2026-12-07T22:45:00Z",
   "sources": {
     "TR": "MEB e-Sınav & ÖSYM 2026 Resmi Müfredat",
     "US": "DMV Official Handbook & College Board SAT 2026",
@@ -16,17 +16,23 @@
         {
           "id": "sync-tr-yks-2026-12",
           "unitId": "yks-u1",
-          "title": "2026 ÖSYM Güncel Karma Deneme (Canlı Sync)",
-          "description": "Sunucudan otomatik güncellenen 2026 TYT/AYT yeni nesil sorular.",
-          "xpReward": 35,
-          "gemReward": 10,
+          "title": "🔥 2026 ÖSYM Güncel Karma Deneme (Canlı)",
+          "description": "Sunucudan otomatik güncellenen 5 soruluk 2026 TYT/AYT yeni nesil paketi.",
+          "xpReward": 45,
+          "gemReward": 12,
           "type": "lesson",
+          "summaryNotes": [
+            "Yüzde kâr/zarar sorularında maliyeti 100 kabul etmek işlemi hızlandırır.",
+            "Bulunma hal eki olan '-de/-da' bitişik, bağlaç olan 'de/da' ayrı yazılır.",
+            "Hız problemlerinde Ortalama Hız = Toplam Yol / Toplam Zaman formülü kullanılır."
+          ],
           "questions": [
             {
               "id": "sync-yks-1",
               "type": "multiple_choice",
               "prompt": "Bir mağaza %20 kârla sattığı ürüne satış fiyatı üzerinden %10 indirim yaparsa başlangıç maliyetine göre kâr-zarar durumu ne olur?",
               "difficulty": "orta",
+              "hint": "Maliyeti 100 TL alıp önce %20 ekle, sonra oluşan fiyatın %10'unu düş.",
               "explanation": "Maliyet 100 TL -> %20 kârla 120 TL. 120 TL'nin %10'u 12 TL indirim -> 108 TL. Sonuç %8 kâr!",
               "options": [
                 { "id": "sy1_0", "text": "%8 kâr", "isCorrect": true },
@@ -38,14 +44,57 @@
             {
               "id": "sync-yks-2",
               "type": "multiple_choice",
-              "prompt": "Aşağıdaki cümlelerin hangisinde 'de' bağlacının yazımıyla ilgili bir yanlışlık yapılmıştır?",
+              "prompt": "Aşağıdaki cümlelerin hangisinde 'de' ekinin veya bağlacının yazımıyla ilgili bir yanlışlık yapılmıştır?",
               "difficulty": "kolay",
-              "explanation": "'Sen de bizimle gel' cümlesindeki 'de' bağlaçtır ve ayrı yazılır; 'Ev de kimse yoktu' ise bulunma hal eki olduğu için bitişik ('Evde') yazılmalıdır.",
+              "hint": "Cümleden 'de'yi çıkardığında anlam tamamen bozuluyorsa hal ekidir ve bitişik yazılır.",
+              "explanation": "'Ev de kimse olmadığı için...' cümlesindeki '-de' bulunma hal ekidir ve 'Evde' şeklinde bitişik yazılmalıdır.",
               "options": [
                 { "id": "sy2_0", "text": "Sen de bizimle kütüphaneye gel.", "isCorrect": false },
                 { "id": "sy2_1", "text": "Ev de kimse olmadığı için geri döndüm.", "isCorrect": true },
                 { "id": "sy2_2", "text": "Kitabı da defteri de çantasına koydu.", "isCorrect": false },
                 { "id": "sy2_3", "text": "Bu soruyu Ali de çok hızlı çözdü.", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-yks-3",
+              "type": "multiple_choice",
+              "prompt": "Bir araç A kentinden B kentine 60 km/sa hızla gidip hiç durmadan 90 km/sa hızla dönüyor. Bu aracın tüm yolculuktaki ortalama hızı kaç km/sa'tir?",
+              "difficulty": "orta",
+              "hint": "Eşit mesafelerde ortalama hız aritmetik ortalama değil, harmonik ortalamadır: 2·v1·v2 / (v1 + v2).",
+              "explanation": "V_ort = (2 × 60 × 90) / (60 + 90) = 10800 / 150 = 72 km/sa olur.",
+              "options": [
+                { "id": "sy3_0", "text": "70 km/sa", "isCorrect": false },
+                { "id": "sy3_1", "text": "72 km/sa", "isCorrect": true },
+                { "id": "sy3_2", "text": "75 km/sa", "isCorrect": false },
+                { "id": "sy3_3", "text": "78 km/sa", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-yks-4",
+              "type": "multiple_choice",
+              "prompt": "Ökaryot bir hücrede ATP sentezinin yoğun olarak gerçekleştiği çift zarlı organel aşağıdakilerden hangisidir?",
+              "difficulty": "kolay",
+              "hint": "Hücrenin enerji santrali olarak bilinir.",
+              "explanation": "Oksijenli solunumla ATP üreten çift zarlı temel organel Mitokondri'dir (bitkilerde kloroplast da fotosentez için ATP üretir ancak şıklarda mitokondri yer almaktadır).",
+              "options": [
+                { "id": "sy4_0", "text": "Ribozom", "isCorrect": false },
+                { "id": "sy4_1", "text": "Lizozom", "isCorrect": false },
+                { "id": "sy4_2", "text": "Mitokondri", "isCorrect": true },
+                { "id": "sy4_3", "text": "Golgi Cisimciği", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-yks-5",
+              "type": "multiple_choice",
+              "prompt": "f(x) = 3x - 5 fonksiyonu veriliyor. Buna göre f(4) + f(0) toplamının değeri kaçtır?",
+              "difficulty": "kolay",
+              "hint": "x yerine önce 4, sonra 0 yazıp sonuçları topla.",
+              "explanation": "f(4) = 3(4) - 5 = 7 ve f(0) = 3(0) - 5 = -5. Toplamları: 7 + (-5) = 2.",
+              "options": [
+                { "id": "sy5_0", "text": "2", "isCorrect": true },
+                { "id": "sy5_1", "text": "4", "isCorrect": false },
+                { "id": "sy5_2", "text": "7", "isCorrect": false },
+                { "id": "sy5_3", "text": "12", "isCorrect": false }
               ]
             }
           ]
@@ -55,23 +104,80 @@
         {
           "id": "sync-tr-kpss-2026-12",
           "unitId": "kpss-u1",
-          "title": "2026 KPSS Güncel Bilgiler & Vatandaşlık",
-          "description": "Canlı güncellenen güncel genel kültür & anayasa soruları.",
-          "xpReward": 35,
-          "gemReward": 10,
+          "title": "🔥 2026 KPSS Güncel Bilgiler & Vatandaşlık (Canlı)",
+          "description": "Canlı güncellenen 5 soruluk genel kültür, tarih ve anayasa paketi.",
+          "xpReward": 45,
+          "gemReward": 12,
           "type": "lesson",
+          "summaryNotes": [
+            "1982 Anayasası'na göre yürütme yetkisi ve görevi Cumhurbaşkanı'na aittir.",
+            "TBMM genel seçimleri ve Cumhurbaşkanlığı seçimleri 5 yılda bir aynı gün yapılır.",
+            "Misak-ı Millî kararları son Osmanlı Mebusan Meclisi'nde kabul edilmiştir."
+          ],
           "questions": [
             {
               "id": "sync-kpss-1",
               "type": "multiple_choice",
-              "prompt": "1982 Anayasası'na göre aşağıdakilerden hangisi yürütme organı içinde yer alır?",
+              "prompt": "1982 Anayasası'na göre aşağıdakilerden hangisi yürütme organını oluşturur?",
               "difficulty": "kolay",
-              "explanation": "2017 anayasa değişikliği ile yürütme yetkisi ve görevi tek başına Cumhurbaşkanı'na aittir.",
+              "explanation": "2017 anayasa değişikliği ile yürütme yetkisi ve görevi Cumhurbaşkanı'na aittir.",
               "options": [
                 { "id": "sk1_0", "text": "TBMM Başkanı", "isCorrect": false },
                 { "id": "sk1_1", "text": "Cumhurbaşkanı", "isCorrect": true },
                 { "id": "sk1_2", "text": "Anayasa Mahkemesi", "isCorrect": false },
                 { "id": "sk1_3", "text": "Sayıştay", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-kpss-2",
+              "type": "multiple_choice",
+              "prompt": "1982 Anayasası'na göre TBMM seçimleri kaç yılda bir yapılır?",
+              "difficulty": "kolay",
+              "explanation": "TBMM ve Cumhurbaşkanlığı seçimleri 5 yılda bir aynı günde yapılır.",
+              "options": [
+                { "id": "sk2_0", "text": "3 yıl", "isCorrect": false },
+                { "id": "sk2_1", "text": "4 yıl", "isCorrect": false },
+                { "id": "sk2_2", "text": "5 yıl", "isCorrect": true },
+                { "id": "sk2_3", "text": "6 yıl", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-kpss-3",
+              "type": "multiple_choice",
+              "prompt": "Milli Mücadele döneminde 'Milletin bağımsızlığını yine milletin azim ve kararı kurtaracaktır' maddesi ilk kez nerede yer almıştır?",
+              "difficulty": "orta",
+              "explanation": "Milli Mücadele'nin amacı, gerekçesi ve yöntemi ilk kez Amasya Genelgesi'nde belirtilmiştir.",
+              "options": [
+                { "id": "sk3_0", "text": "Havza Genelgesi", "isCorrect": false },
+                { "id": "sk3_1", "text": "Amasya Genelgesi", "isCorrect": true },
+                { "id": "sk3_2", "text": "Erzurum Kongresi", "isCorrect": false },
+                { "id": "sk3_3", "text": "Sivas Kongresi", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-kpss-4",
+              "type": "multiple_choice",
+              "prompt": "Türkiye'nin en uzun kara sınırına sahip olduğu komşu ülke aşağıdakilerden hangisidir?",
+              "difficulty": "kolay",
+              "explanation": "Türkiye'nin en uzun kara sınırı yaklaşık 911 km ile Suriye sınırıdır.",
+              "options": [
+                { "id": "sk4_0", "text": "İran", "isCorrect": false },
+                { "id": "sk4_1", "text": "Irak", "isCorrect": false },
+                { "id": "sk4_2", "text": "Suriye", "isCorrect": true },
+                { "id": "sk4_3", "text": "Bulgaristan", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-kpss-5",
+              "type": "multiple_choice",
+              "prompt": "1982 Anayasası'na göre aşağıdakilerden hangisi yüksek mahkemeler arasında yer ALMAZ?",
+              "difficulty": "orta",
+              "explanation": "Yüksek mahkemeler: Anayasa Mahkemesi, Yargıtay, Danıştay ve Uyuşmazlık Mahkemesi'dir. YSK yüksek mahkeme değildir.",
+              "options": [
+                { "id": "sk5_0", "text": "Anayasa Mahkemesi", "isCorrect": false },
+                { "id": "sk5_1", "text": "Yargıtay", "isCorrect": false },
+                { "id": "sk5_2", "text": "Danıştay", "isCorrect": false },
+                { "id": "sk5_3", "text": "Yüksek Seçim Kurulu (YSK)", "isCorrect": true }
               ]
             }
           ]
@@ -81,11 +187,15 @@
         {
           "id": "sync-tr-lgs-2026-12",
           "unitId": "lgs-u1",
-          "title": "2026 MEB LGS Güncel Fen & Matematik",
-          "description": "Sunucudan gelen güncel LGS örnek soru paketi.",
-          "xpReward": 30,
-          "gemReward": 8,
+          "title": "🔥 2026 MEB LGS Güncel Fen & Matematik (Canlı)",
+          "description": "Sunucudan otomatik gelen 5 soruluk güncel LGS örnek soru paketi.",
+          "xpReward": 40,
+          "gemReward": 10,
           "type": "lesson",
+          "summaryNotes": [
+            "21 Haziran'da Kuzey Yarım Küre'de yaz başlar ve en uzun gündüz yaşanır.",
+            "Aralarında asal iki sayının EBOB'u daima 1, EKOK'u ise bu iki sayının çarpımıdır."
+          ],
           "questions": [
             {
               "id": "sync-lgs-1",
@@ -99,6 +209,58 @@
                 { "id": "sl1_2", "text": "23 Eylül", "isCorrect": false },
                 { "id": "sl1_3", "text": "21 Aralık", "isCorrect": false }
               ]
+            },
+            {
+              "id": "sync-lgs-2",
+              "type": "multiple_choice",
+              "prompt": "Aralarında asal iki doğal sayının çarpımı 72 olduğuna göre bu iki sayının EBOB ve EKOK toplamı kaçtır?",
+              "difficulty": "orta",
+              "explanation": "Aralarında asal sayıların EBOB'u 1, EKOK'u çarpımlarına (72) eşittir. Toplam: 1 + 72 = 73.",
+              "options": [
+                { "id": "sl2_0", "text": "71", "isCorrect": false },
+                { "id": "sl2_1", "text": "72", "isCorrect": false },
+                { "id": "sl2_2", "text": "73", "isCorrect": true },
+                { "id": "sl2_3", "text": "74", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-lgs-3",
+              "type": "multiple_choice",
+              "prompt": "DNA molekülünde Adenin (A) nükleotidinin karşısına her zaman hangi organik baz gelir?",
+              "difficulty": "kolay",
+              "explanation": "DNA çift zincirinde Adenin karşısına Timin (A-T), Guanin karşısına Sitozin (G-C) gelir.",
+              "options": [
+                { "id": "sl3_0", "text": "Timin", "isCorrect": true },
+                { "id": "sl3_1", "text": "Guanin", "isCorrect": false },
+                { "id": "sl3_2", "text": "Sitozin", "isCorrect": false },
+                { "id": "sl3_3", "text": "Urasil", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-lgs-4",
+              "type": "multiple_choice",
+              "prompt": "√75 sayısı en sade a√b biçiminde yazıldığında a + b toplamı kaç olur?",
+              "difficulty": "kolay",
+              "explanation": "√75 = √(25 × 3) = 5√3 olduğundan a = 5, b = 3 ve a + b = 8'dir.",
+              "options": [
+                { "id": "sl4_0", "text": "7", "isCorrect": false },
+                { "id": "sl4_1", "text": "8", "isCorrect": true },
+                { "id": "sl4_2", "text": "10", "isCorrect": false },
+                { "id": "sl4_3", "text": "15", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-lgs-5",
+              "type": "multiple_choice",
+              "prompt": "Sıvı basıncı aşağıdakilerden hangisine bağlı DEĞİLDİR?",
+              "difficulty": "orta",
+              "explanation": "Sıvı basıncı P = h · d · g formülüne göre derinlik (h), yoğunluk (d) ve yerçekimine (g) bağlıdır; kabın şekline veya sıvı kütlesine bağlı değildir.",
+              "options": [
+                { "id": "sl5_0", "text": "Sıvının derinliğine", "isCorrect": false },
+                { "id": "sl5_1", "text": "Sıvının yoğunluğuna", "isCorrect": false },
+                { "id": "sl5_2", "text": "Kabın şekline ve genişliğine", "isCorrect": true },
+                { "id": "sl5_3", "text": "Bulunulan yerin yerçekimi ivmesine", "isCorrect": false }
+              ]
             }
           ]
         }
@@ -107,11 +269,15 @@
         {
           "id": "sync-tr-ehliyet-2026-12",
           "unitId": "ehliyet-tr-u1",
-          "title": "2026 MEB e-Sınav Güncel Trafik & İlk Yardım",
-          "description": "Canlı güncellenen güncel sürücü belgesi soruları.",
-          "xpReward": 30,
-          "gemReward": 8,
+          "title": "🔥 2026 MEB e-Sınav Güncel Trafik & İlk Yardım",
+          "description": "Canlı güncellenen 5 soruluk resmi e-Sınav sürücü adayı paketi.",
+          "xpReward": 40,
+          "gemReward": 10,
           "type": "lesson",
+          "summaryNotes": [
+            "Takip mesafesi = Hızın yarısı (metre cinsinden). Tehlikeli madde taşıyan araçlar yerleşim yeri dışında en az 50 m mesafe bırakır.",
+            "İlk yardımda temel yaşam desteği 30 kalp masajı / 2 suni solunum ritmiyle uygulanır."
+          ],
           "questions": [
             {
               "id": "sync-ehl-1",
@@ -124,6 +290,140 @@
                 { "id": "se1_1", "text": "45 metre", "isCorrect": false },
                 { "id": "se1_2", "text": "60 metre", "isCorrect": true },
                 { "id": "se1_3", "text": "90 metre", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-ehl-2",
+              "type": "multiple_choice",
+              "prompt": "Yetişkin bir kazazedeye uygulanan Temel Yaşam Desteği'nde kalp masajı ile suni solunum oranı kaç olmalıdır?",
+              "difficulty": "kolay",
+              "explanation": "Uluslararası ve MEB ilk yardım kılavuzuna göre yetişkinlerde 30 kalp masajı / 2 suni solunum uygulanır.",
+              "options": [
+                { "id": "se2_0", "text": "15 kalp masajı / 1 suni solunum", "isCorrect": false },
+                { "id": "se2_1", "text": "15 kalp masajı / 2 suni solunum", "isCorrect": false },
+                { "id": "se2_2", "text": "30 kalp masajı / 2 suni solunum", "isCorrect": true },
+                { "id": "se2_3", "text": "30 kalp masajı / 5 suni solunum", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-ehl-3",
+              "type": "multiple_choice",
+              "prompt": "Kontrolsüz bir kavşakta karşılaşan araçlardan geçiş hakkı sıralamasında genel kural hangisidir?",
+              "difficulty": "orta",
+              "explanation": "Kontrolsüz kavşaklarda dönüş yapanlar düz gidenlere, soldaki araç ise sağdan gelen araca yol vermek zorundadır.",
+              "options": [
+                { "id": "se3_0", "text": "Soldan gelen araç ilk geçer", "isCorrect": false },
+                { "id": "se3_1", "text": "Düz giden araçlar sağdaki araca yol verir", "isCorrect": true },
+                { "id": "se3_2", "text": "Sola dönüş yapan araç ilk geçer", "isCorrect": false },
+                { "id": "se3_3", "text": "Traktör otomobilden önce geçer", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-ehl-4",
+              "type": "multiple_choice",
+              "prompt": "Gösterge panelinde yağdanlık simgesinin (motor yağ basıncı ikaz ışığı) seyir halinde yanması neyi bildirir?",
+              "difficulty": "kolay",
+              "explanation": "Yağ basıncı lambası yandığında motor hemen durdurulmalı ve kontağı kapatarak yağ seviyesi/kaçağı kontrol edilmelidir.",
+              "options": [
+                { "id": "se4_0", "text": "Yakıtın azaldığını", "isCorrect": false },
+                { "id": "se4_1", "text": "Motor yağ basıncının düştüğünü, aracın derhal durdurulması gerektiğini", "isCorrect": true },
+                { "id": "se4_2", "text": "Uzun farların açık kaldığını", "isCorrect": false },
+                { "id": "se4_3", "text": "Cam suyunun bittiğini", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-ehl-5",
+              "type": "multiple_choice",
+              "prompt": "Turnike uygulaması hangi kanama durumunda tercih edilen son çare yöntemidir?",
+              "difficulty": "orta",
+              "explanation": "Turnike yalnızca uzuv kopması olan veya baskı noktalarıyla durdurulamayan şiddetli atardamar kanamalarında uygulanır.",
+              "options": [
+                { "id": "se5_0", "text": "Hafif kılcal damar sıyrıklarında", "isCorrect": false },
+                { "id": "se5_1", "text": "Burun kanamalarında", "isCorrect": false },
+                { "id": "se5_2", "text": "Uzuv kopması veya durdurulamayan büyük atardamar kanamalarında", "isCorrect": true },
+                { "id": "se5_3", "text": "Kulak kanamalarında", "isCorrect": false }
+              ]
+            }
+          ]
+        }
+      ],
+      "dil": [
+        {
+          "id": "sync-tr-dil-2026-12",
+          "unitId": "dil-u1",
+          "title": "🔥 2026 Günlük & Akademik İngilizce Paketi (Canlı)",
+          "description": "Sunucudan otomatik gelen 5 soruluk B1-B2 pratik İngilizce testi.",
+          "xpReward": 40,
+          "gemReward": 10,
+          "type": "lesson",
+          "summaryNotes": [
+            "'By the time + Simple Past' kalıbı genellikle 'Past Perfect (had V3)' ile tamamlanır.",
+            "'Look forward to' kalıbından sonra gelen fiil her zaman '-ing' (gerund) alır."
+          ],
+          "questions": [
+            {
+              "id": "sync-dil-1",
+              "type": "multiple_choice",
+              "prompt": "I am really looking forward to ___ you at the conference next week.",
+              "difficulty": "orta",
+              "explanation": "'Look forward to' ifadesindeki 'to' edattır (preposition), bu yüzden arkasından gelen fiil '-ing' alır: seeing.",
+              "options": [
+                { "id": "sd1_0", "text": "see", "isCorrect": false },
+                { "id": "sd1_1", "text": "seeing", "isCorrect": true },
+                { "id": "sd1_2", "text": "saw", "isCorrect": false },
+                { "id": "sd1_3", "text": "be seen", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-dil-2",
+              "type": "multiple_choice",
+              "prompt": "By the time we arrived at the cinema, the movie ___ already ___.",
+              "difficulty": "orta",
+              "explanation": "Geçmişteki bir olaydan daha önce gerçekleşmiş eylemler Past Perfect (had + V3) ile ifade edilir: had started.",
+              "options": [
+                { "id": "sd2_0", "text": "has / started", "isCorrect": false },
+                { "id": "sd2_1", "text": "had / started", "isCorrect": true },
+                { "id": "sd2_2", "text": "will / start", "isCorrect": false },
+                { "id": "sd2_3", "text": "is / starting", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-dil-3",
+              "type": "multiple_choice",
+              "prompt": "If I ___ more free time, I would learn a third foreign language.",
+              "difficulty": "kolay",
+              "explanation": "Type 2 Conditional (şu anki hayali durum): If + Simple Past (had), ... would + V1.",
+              "options": [
+                { "id": "sd3_0", "text": "have", "isCorrect": false },
+                { "id": "sd3_1", "text": "had", "isCorrect": true },
+                { "id": "sd3_2", "text": "will have", "isCorrect": false },
+                { "id": "sd3_3", "text": "would have", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-dil-4",
+              "type": "multiple_choice",
+              "prompt": "Despite ___ tired after work, she finished her daily Knowza practice.",
+              "difficulty": "orta",
+              "explanation": "'Despite / In spite of' ardından isim veya V-ing (being) alır.",
+              "options": [
+                { "id": "sd4_0", "text": "be", "isCorrect": false },
+                { "id": "sd4_1", "text": "being", "isCorrect": true },
+                { "id": "sd4_2", "text": "she was", "isCorrect": false },
+                { "id": "sd4_3", "text": "to be", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "sync-dil-5",
+              "type": "multiple_choice",
+              "prompt": "Which word is closest in meaning to 'vital'?",
+              "difficulty": "kolay",
+              "explanation": "'Vital' hayati, çok önemli anlamına gelir; eş anlamlısı 'essential'dır.",
+              "options": [
+                { "id": "sd5_0", "text": "optional", "isCorrect": false },
+                { "id": "sd5_1", "text": "essential", "isCorrect": true },
+                { "id": "sd5_2", "text": "rare", "isCorrect": false },
+                { "id": "sd5_3", "text": "temporary", "isCorrect": false }
               ]
             }
           ]

@@ -57,7 +57,7 @@ export const COURSES: Course[] = [
                   },
                   {
                     "id": "opt4",
-                    "text": "a + b toplamı tek sayıdır",
+                    "text": "a + b toplamı çift sayıdır",
                     "isCorrect": false
                   }
                 ]

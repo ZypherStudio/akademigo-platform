@@ -177,22 +177,26 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
         </span>
       </div>
 
-      <div className="max-w-md md:max-w-2xl w-full mx-auto my-auto flex flex-col items-center py-4">
+      <div key={activeQuestion.id} className="max-w-md md:max-w-2xl w-full mx-auto my-auto flex flex-col items-center py-4 animate-duo-slide-in">
         <div className="w-full flex items-center justify-between gap-2 mb-3">
           <Mascot
             compact
             mood={
               isAnswered
                 ? selectedOption === activeQuestion.correctIndex
-                  ? 'cheering'
-                  : 'pleading'
+                  ? correctCount >= 3
+                    ? 'fire_streak'
+                    : 'cheering'
+                  : 'shocked'
                 : 'idle'
             }
             speech={
               isAnswered
                 ? selectedOption === activeQuestion.correctIndex
-                  ? 'Süpersin! Tam isabet! 🎯'
-                  : 'Olsun, doğrusunu öğrendin! 🥺'
+                  ? correctCount >= 3
+                    ? '🔥 Süper Seri! Tam isabet!'
+                    : 'Süpersin! Tam isabet! 🎯'
+                  : 'Eyvah! Doğru cevaba dikkat et! 😱'
                 : 'Hadi bu soruyu çözelim! ✨'
             }
           />
@@ -220,13 +224,13 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
                 key={idx}
                 disabled={isAnswered}
                 onClick={() => handleSelect(idx)}
-                className={`w-full py-3.5 px-5 rounded-2xl font-black text-sm sm:text-base flex items-center justify-between text-left transition-all border-2 ${
+                className={`w-full py-3.5 px-5 rounded-2xl font-black text-sm sm:text-base flex items-center justify-between text-left duo-press border-2 border-b-4 ${
                   isCorrect
-                    ? 'bg-[#EBFBE5] border-[#58CC02] text-[#227200] shadow-md ring-2 ring-[#58CC02]/30'
+                    ? 'bg-[#EBFBE5] border-[#58CC02] text-[#227200] shadow-md ring-2 ring-[#58CC02]/30 animate-duo-correct-pop'
                     : isWrong
-                    ? 'bg-[#FEECEB] border-[#FF4B4B] text-[#D33131]'
+                    ? 'bg-[#FEECEB] border-[#FF4B4B] text-[#D33131] animate-duo-wrong-shake'
                     : isSelected
-                    ? 'bg-[#FFF2D6] border-[#FFB800] text-[#2A1E00] shadow-md scale-[1.01]'
+                    ? 'bg-[#FFF2D6] border-[#FFB800] text-[#2A1E00] shadow-md'
                     : 'bg-white border-[#F2E8D5] text-[#2A1E00] hover:border-[#FFE2A3] shadow-sm'
                 }`}
               >

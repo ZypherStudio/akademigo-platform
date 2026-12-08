@@ -10,13 +10,16 @@ export type MascotMood =
   | 'happy'
   | 'thinking'
   | 'sad'
+  | 'shocked'
   | 'pleading'
   | 'angry'
   | 'melting'
   | 'frozen'
   | 'sleeping'
   | 'excited'
-  | 'cheering';
+  | 'cheering'
+  | 'fire_streak'
+  | 'confident';
 
 interface MascotProps {
   mood?: MascotMood;
@@ -41,10 +44,17 @@ const KNOWZA_QUOTES = [
 
 function mapMoodToReaction(mood: MascotMood): BearReaction {
   switch (mood) {
-    case 'happy':
-    case 'excited':
+    case 'fire_streak':
+      return 'fire_streak';
     case 'cheering':
+    case 'excited':
+      return 'celebrating';
+    case 'happy':
       return 'happy';
+    case 'confident':
+      return 'confident';
+    case 'shocked':
+      return 'shocked';
     case 'thinking':
       return 'thinking';
     case 'sad':
@@ -105,7 +115,7 @@ export const Mascot: React.FC<MascotProps> = ({
   const effectiveFrame = stats.equippedAvatarFrame ?? 'none';
 
   const avatarAnimate =
-    dance || effectiveCostume === 'party' || activeMood === 'cheering'
+    dance || effectiveCostume === 'party' || activeMood === 'cheering' || activeMood === 'fire_streak'
       ? 'dance'
       : wiggle || activeMood === 'angry' || activeMood === 'melting'
       ? 'wiggle'
@@ -131,11 +141,11 @@ export const Mascot: React.FC<MascotProps> = ({
             frameId={effectiveFrame}
             customBear={stats.customBear}
             reaction={reaction}
-            speaking={activeMood === 'cheering' || activeMood === 'angry'}
+            speaking={false}
           />
         </div>
         {currentSpeech && (
-          <div className="bg-white dark:bg-[#1a2c35] border-2 border-amber-300 dark:border-amber-500/60 text-slate-800 dark:text-slate-100 font-extrabold text-[11px] leading-snug px-3 py-1.5 rounded-2xl shadow-sm max-w-[210px] relative">
+          <div className="bg-white dark:bg-[#1a2c35] border-2 border-amber-300 dark:border-amber-500/60 text-slate-800 dark:text-slate-100 font-extrabold text-[11px] leading-snug px-3 py-1.5 rounded-2xl shadow-sm max-w-[230px] relative animate-duo-slide-in">
             {currentSpeech}
           </div>
         )}
@@ -170,7 +180,7 @@ export const Mascot: React.FC<MascotProps> = ({
           frameId={effectiveFrame}
           customBear={stats.customBear}
           reaction={reaction}
-          speaking={activeMood === 'cheering' || activeMood === 'excited'}
+          speaking={false}
         />
       </div>
 

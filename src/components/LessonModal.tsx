@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useGame } from '../context/GameContext';
 import { Lesson, Question, MatchingPair } from '../types';
-import { X, Heart, CheckCircle2, XCircle, Lightbulb, Sparkles, Award, Volume2, BookOpen } from 'lucide-react';
+import { X, Heart, CheckCircle2, XCircle, Lightbulb, Sparkles, Volume2, BookOpen, Flame } from 'lucide-react';
 import { sound } from '../utils/audio';
 import { speakText, stopSpeech } from '../utils/speech';
 import { Mascot } from './Mascot';
+import { KnowzaAvatar } from './KnowzaAvatar';
 import { AdInterstitialModal } from './AdInterstitialModal';
 import { KnowzaTestLogo } from './KnowzaTestLogo';
 import { t, getGeoPricing } from '../i18n/locale';
@@ -40,6 +41,8 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
           .slice(0, 4);
   const [isCompleted, setIsCompleted] = useState(false);
   const [mistakesCount, setMistakesCount] = useState(0);
+  const [comboStreak, setComboStreak] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
 
   // Matching specific state
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
@@ -51,7 +54,9 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
   const [selectedFillOption, setSelectedFillOption] = useState<string | null>(null);
 
   const currentQ: Question | undefined = lesson.questions[currentIndex];
-  const progressPercent = Math.round(((currentIndex) / lesson.questions.length) * 100);
+  const progressPercent = Math.round(
+    ((currentIndex + (status === 'correct' ? 1 : 0)) / Math.max(1, lesson.questions.length)) * 100
+  );
 
   useEffect(() => {
     stopSpeech();
@@ -101,11 +106,17 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
       // If all matched
       if (updated.length === pairs.length) {
         setStatus('correct');
+        setComboStreak((prev) => {
+          const next = prev + 1;
+          setMaxCombo((m) => Math.max(m, next));
+          return next;
+        });
       }
     } else {
       sound.playWrong();
       loseHeart();
       setMistakesCount(m => m + 1);
+      setComboStreak(0);
       setSelectedLeft(null);
       setSelectedRight(null);
     }
@@ -139,12 +150,18 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
     if (isCorrect) {
       sound.playCorrect();
       setStatus('correct');
+      setComboStreak((prev) => {
+        const next = prev + 1;
+        setMaxCombo((m) => Math.max(m, next));
+        return next;
+      });
       if (lesson.id === 'smart-spaced-review') {
         removeMistake(currentQ.id);
       }
     } else {
       loseHeart();
       setMistakesCount(m => m + 1);
+      setComboStreak(0);
       setStatus('wrong');
       if (correctText) {
         addMistake({
@@ -168,7 +185,8 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
       // Finished all questions!
       const total = lesson.questions.length;
       const accuracy = Math.round(Math.max(0, (total - mistakesCount) / total) * 100);
-      completeLesson(lesson.id, lesson.xpReward, lesson.gemReward, accuracy);
+      const comboBonusXp = maxCombo >= 3 ? 10 : 0;
+      completeLesson(lesson.id, lesson.xpReward + comboBonusXp, lesson.gemReward, accuracy);
       sound.playTestComplete();
       setIsCompleted(true);
       if (!stats.isPro && !stats.isFounder && !stats.hasAdFree) {
@@ -238,10 +256,19 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
   // Victory / Completed View
   if (isCompleted) {
     const accuracy = Math.round(Math.max(0, (lesson.questions.length - mistakesCount) / lesson.questions.length) * 100);
+    const comboBonusXp = maxCombo >= 3 ? 10 : 0;
     return (
       <div className="fixed inset-0 z-50 bg-[#131f24] text-white flex flex-col items-center justify-center p-6 select-none animate-pop">
         <div className="max-w-md w-full text-center space-y-6">
-          <Mascot size="lg" mood="cheering" speech="Harikasın! Bu dersi ustalıkla bitirdin! 🍯🎉" />
+          <Mascot
+            size="lg"
+            mood={maxCombo >= 3 ? 'fire_streak' : 'cheering'}
+            speech={
+              maxCombo >= 3
+                ? `🔥 ${maxCombo}'lü Süper Seri ile dersi ezip geçtin! (+10 Bonus XP!)`
+                : 'Harikasın! Bu dersi ustalıkla bitirdin! 🍯🎉'
+            }
+          />
           <div>
             <h2 className="text-3xl font-black text-[#58cc02]">Ders Tamamlandı!</h2>
             <p className="text-gray-400 font-semibold mt-1">
@@ -253,7 +280,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-[#202f36] border-2 border-[#2b3d45] rounded-2xl p-4 text-center">
               <span className="text-xs font-black uppercase text-amber-400">KAZANILAN XP</span>
-              <div className="text-2xl font-black text-amber-400 mt-1">+{lesson.xpReward}</div>
+              <div className="text-2xl font-black text-amber-400 mt-1">+{lesson.xpReward + comboBonusXp}</div>
             </div>
             <div className="bg-[#202f36] border-2 border-[#2b3d45] rounded-2xl p-4 text-center">
               <span className="text-xs font-black uppercase text-blue-400">ELMASLAR</span>
@@ -294,13 +321,26 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
           <X className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3]" />
         </button>
 
-        {/* Dynamic Progress Bar */}
-        <div className="flex-1 bg-gray-200 dark:bg-gray-700 h-3.5 sm:h-4 rounded-full overflow-hidden relative">
+        {/* Dynamic Duolingo-Style 3D Glossy Progress Bar */}
+        <div className="flex-1 bg-gray-200 dark:bg-gray-700 h-4 rounded-full overflow-hidden relative">
           <div
-            className="bg-[#58cc02] h-full transition-all duration-500 rounded-full"
-            style={{ width: `${progressPercent}%` }}
-          />
+            className="bg-[#58cc02] h-full rounded-full relative transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            style={{ width: `${Math.max(6, progressPercent)}%` }}
+          >
+            <div className="absolute top-1 left-2 right-2 h-1 rounded-full bg-white/35" />
+          </div>
         </div>
+
+        {/* Live Combo Streak Pill */}
+        {comboStreak >= 2 && (
+          <div
+            key={comboStreak}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-black shadow-xs animate-pop"
+          >
+            <Flame className="w-3.5 h-3.5 fill-yellow-200 text-yellow-100" />
+            <span>{comboStreak}x</span>
+          </div>
+        )}
 
         {/* Hearts */}
         <div className="flex items-center gap-1 font-black text-red-500 text-sm sm:text-base">
@@ -312,7 +352,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
       {/* Main Question Body */}
       <div className="max-w-2xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex-1 flex flex-col justify-start pt-4 sm:pt-6 min-h-[50vh]">
         {currentQ && (
-          <div className="space-y-5 animate-pop">
+          <div key={currentQ.id || currentIndex} className="space-y-5 animate-duo-slide-in">
             {/* Signature Knowza Test Emblem Banner */}
             <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#FFFDF7] via-[#FFF8E7] to-[#FFEABF] dark:from-[#1a2c35] dark:to-[#131f24] p-3 rounded-2xl border-2 border-[#FFE2A3] dark:border-amber-500/30 shadow-xs">
               <div className="flex items-center gap-3 min-w-0">
@@ -409,26 +449,34 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                 compact
                 mood={
                   status === 'correct'
-                    ? 'cheering'
+                    ? comboStreak >= 3
+                      ? 'fire_streak'
+                      : 'cheering'
                     : status === 'wrong'
                     ? stats.hearts <= 1 && !stats.isPro && !stats.isFounder
                       ? 'melting'
-                      : 'pleading'
-                    : showHint
+                      : 'shocked'
+                    : showHint || showTopicSummary
                     ? 'thinking'
+                    : comboStreak >= 3
+                    ? 'confident'
                     : !stats.isPro && !stats.isFounder && stats.hearts <= 1
                     ? 'melting'
                     : 'idle'
                 }
                 speech={
                   status === 'correct'
-                    ? 'Harika! Aynen böyle devam şampiyon! 🔥'
+                    ? comboStreak >= 3
+                      ? `🔥 ${comboStreak}'lü Süper Seri! Ateş gibisin şampiyon!`
+                      : 'Harika! Aynen böyle devam şampiyon! 🎉'
                     : status === 'wrong'
                     ? stats.hearts <= 1 && !stats.isPro && !stats.isFounder
-                      ? 'Son canın kaldı! Dikkatli oku! 🫠'
-                      : 'Ah! Neredeyse oluyordu, bir sonrakini kaparsın! 🥺'
-                    : showHint
-                    ? 'Hmm... İpucunu incele, cevabı bulacaksın! 🤔'
+                      ? 'Son canın kaldı! Açıklamayı dikkatli oku! 🫠'
+                      : 'Eyvah! Doğrusunu Akıllı Tekrar defterine ekledim! 😱'
+                    : showHint || showTopicSummary
+                    ? 'Hmm... İpucunu ve kuralı incele, cevabı bulacaksın! 🤔'
+                    : comboStreak >= 3
+                    ? `🔥 ${comboStreak} soru üst üste bildin! Seriyi bozma! 😎`
                     : 'Soruyu dikkatle oku, yanındayım! 🎓'
                 }
               />
@@ -457,12 +505,14 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
               </button>
             </div>
 
-            {/* 1. Multiple Choice Options */}
+            {/* 1. Multiple Choice Options with Tactile Duolingo 3D Lip & Answer Reveal */}
             {currentQ.type === 'multiple_choice' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 {currentQ.options.map((opt, i) => {
                   const letters = ['A', 'B', 'C', 'D'];
                   const isSelected = selectedAnswer === opt.id;
+                  const revealCorrect = status !== 'idle' && opt.isCorrect;
+                  const revealWrong = status === 'wrong' && isSelected && !opt.isCorrect;
                   return (
                     <button
                       key={opt.id}
@@ -471,14 +521,24 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                         sound.playClick();
                         setSelectedAnswer(opt.id);
                       }}
-                      className={`p-4 rounded-2xl font-extrabold text-sm sm:text-base border-2 text-left transition-all flex items-start gap-3 ${
-                        isSelected
+                      className={`p-4 rounded-2xl font-extrabold text-sm sm:text-base border-2 border-b-4 text-left duo-press flex items-start gap-3 ${
+                        revealCorrect
+                          ? 'border-[#58cc02] bg-[#d7ffb8]/70 dark:bg-emerald-950/60 text-[#3c8c00] dark:text-emerald-300 animate-duo-correct-pop'
+                          : revealWrong
+                          ? 'border-[#ff4b4b] bg-[#ffdfe0]/80 dark:bg-rose-950/60 text-[#d33131] dark:text-rose-300 animate-duo-wrong-shake'
+                          : isSelected
                           ? 'border-[#1cb0f6] bg-blue-50 dark:bg-blue-950/50 text-[#1cb0f6] shadow-sm'
                           : 'border-gray-200 dark:border-[#2b3d45] hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-[#20343f] text-gray-700 dark:text-gray-200 bg-white dark:bg-[#1a2c35]'
                       }`}
                     >
-                      <span className={`w-6 h-6 rounded-lg text-xs flex items-center justify-center font-black ${
-                        isSelected ? 'bg-[#1cb0f6] text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
+                      <span className={`w-6 h-6 rounded-lg text-xs flex items-center justify-center font-black transition-colors ${
+                        revealCorrect
+                          ? 'bg-[#58cc02] text-white'
+                          : revealWrong
+                          ? 'bg-[#ff4b4b] text-white'
+                          : isSelected
+                          ? 'bg-[#1cb0f6] text-white'
+                          : 'bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400'
                       }`}>
                         {letters[i]}
                       </span>
@@ -620,40 +680,62 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
         )}
       </div>
 
-      {/* Bottom Feedback Drawer */}
-      <div className={`sticky bottom-0 z-30 p-3.5 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t-2 transition-all shadow-lg ${
-        status === 'correct'
-          ? 'bg-[#d7ffb8] dark:bg-green-950/80 border-[#a2f263] dark:border-green-700'
-          : status === 'wrong'
-          ? 'bg-[#ffdfe0] dark:bg-red-950/80 border-[#f8a8a8] dark:border-red-700'
-          : 'bg-white dark:bg-[#1a2c35] border-gray-200 dark:border-[#2b3d45]'
-      }`}>
-        <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* Bottom Feedback Drawer with Silky Duolingo Slide-Up & Live Mobile 3D Bear */}
+      <div
+        key={status}
+        className={`sticky bottom-0 z-30 p-3.5 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t-2 transition-colors duration-200 shadow-lg ${
+          status === 'correct'
+            ? 'bg-[#d7ffb8] dark:bg-green-950/90 border-[#a2f263] dark:border-green-700 animate-duo-drawer-up'
+            : status === 'wrong'
+            ? 'bg-[#ffdfe0] dark:bg-red-950/90 border-[#f8a8a8] dark:border-red-700 animate-duo-drawer-up'
+            : 'bg-white dark:bg-[#1a2c35] border-gray-200 dark:border-[#2b3d45]'
+        }`}
+      >
+        <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3.5">
           
           {/* Status Message */}
           <div className="w-full sm:w-auto">
             {status === 'correct' && (
-              <div className="flex items-center gap-3 text-[#58a700] animate-pop">
-                <div className="hidden sm:block">
-                  <Mascot size="sm" mood="happy" interactive={false} />
-                </div>
-                <CheckCircle2 className="w-9 h-9 stroke-[3] sm:hidden" />
-                <div>
-                  <h4 className="text-xl font-black">Harika! Doğru Cevap!</h4>
-                  <p className="text-xs font-bold text-green-800 mt-0.5">{currentQ?.explanation}</p>
+              <div className="flex items-center gap-3 text-[#58a700] dark:text-emerald-300">
+                <KnowzaAvatar
+                  size="md"
+                  animate="dance"
+                  costume={stats.selectedCostume}
+                  frameId={stats.equippedAvatarFrame ?? 'none'}
+                  customBear={stats.customBear}
+                  reaction={comboStreak >= 3 ? 'fire_streak' : 'celebrating'}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <CheckCircle2 className="w-5 h-5 stroke-[3] flex-shrink-0" />
+                    <h4 className="text-base sm:text-xl font-black">
+                      {comboStreak >= 3 ? `🔥 ${comboStreak}'lü Süper Seri!` : 'Harika! Doğru Cevap!'}
+                    </h4>
+                  </div>
+                  <p className="text-xs font-bold text-green-800 dark:text-emerald-200 mt-0.5 leading-snug">
+                    {currentQ?.explanation}
+                  </p>
                 </div>
               </div>
             )}
 
             {status === 'wrong' && (
-              <div className="flex items-center gap-3 text-[#ea2b2b] animate-pop">
-                <div className="hidden sm:block">
-                  <Mascot size="sm" mood="sad" interactive={false} />
-                </div>
-                <XCircle className="w-9 h-9 stroke-[3] sm:hidden" />
-                <div>
-                  <h4 className="text-xl font-black">Hatalı Yanıt</h4>
-                  <p className="text-xs font-bold text-red-800 mt-0.5">{currentQ?.explanation}</p>
+              <div className="flex items-center gap-3 text-[#ea2b2b] dark:text-rose-300">
+                <KnowzaAvatar
+                  size="md"
+                  costume={stats.selectedCostume}
+                  frameId={stats.equippedAvatarFrame ?? 'none'}
+                  customBear={stats.customBear}
+                  reaction="shocked"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <XCircle className="w-5 h-5 stroke-[3] flex-shrink-0" />
+                    <h4 className="text-base sm:text-xl font-black">Doğru Cevaba Bakalım</h4>
+                  </div>
+                  <p className="text-xs font-bold text-red-800 dark:text-rose-200 mt-0.5 leading-snug">
+                    {currentQ?.explanation}
+                  </p>
                 </div>
               </div>
             )}

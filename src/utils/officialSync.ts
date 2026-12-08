@@ -11,6 +11,8 @@ export interface OfficialSyncManifest {
 const CACHE_KEY = 'knowza_official_manifest_v1';
 const REMOTE_MANIFEST_URL =
   'https://raw.githubusercontent.com/ZypherStudio/akademigo-platform/main/public/official-tests/manifest.json';
+const RENDER_MANIFEST_URL =
+  'https://akademigo-platform.onrender.com/official-tests/manifest.json';
 
 export function loadCachedOfficialManifest(): OfficialSyncManifest | null {
   try {
@@ -21,24 +23,69 @@ export function loadCachedOfficialManifest(): OfficialSyncManifest | null {
   }
 }
 
+function parseVersionTuple(v?: string): number[] {
+  if (!v) return [0];
+  return v
+    .split(/[^0-9]+/)
+    .filter(Boolean)
+    .map((n) => parseInt(n, 10) || 0);
+}
+
+function isNewerOrEqualManifest(candidate: OfficialSyncManifest, baseline: OfficialSyncManifest | null): boolean {
+  if (!baseline) return true;
+  const a = parseVersionTuple(candidate.version);
+  const b = parseVersionTuple(baseline.version);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const av = a[i] || 0;
+    const bv = b[i] || 0;
+    if (av > bv) return true;
+    if (av < bv) return false;
+  }
+  return true;
+}
+
 export async function syncOfficialTests(): Promise<OfficialSyncManifest | null> {
-  const urls = [REMOTE_MANIFEST_URL, '/official-tests/manifest.json'];
-  for (const url of urls) {
+  let bestManifest: OfficialSyncManifest | null = loadCachedOfficialManifest();
+
+  // Always check bundled local manifest first so a newer APK never gets downgraded
+  try {
+    const localRes = await fetch('/official-tests/manifest.json', { cache: 'no-store' });
+    if (localRes.ok) {
+      const localData = (await localRes.json()) as OfficialSyncManifest;
+      if (localData?.version && localData?.updates && isNewerOrEqualManifest(localData, bestManifest)) {
+        bestManifest = localData;
+      }
+    }
+  } catch {
+    // ignore local fetch error
+  }
+
+  // Check live OTA endpoints for even newer curriculum updates
+  const remoteUrls = [REMOTE_MANIFEST_URL, RENDER_MANIFEST_URL];
+  for (const url of remoteUrls) {
     try {
-      const res = await fetch(url, { cache: 'no-store' });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+      clearTimeout(timeoutId);
       if (!res.ok) continue;
       const data = (await res.json()) as OfficialSyncManifest;
-      if (data && data.version) {
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-        } catch {
-          // ignore storage quota
-        }
-        return data;
+      if (data?.version && data?.updates && isNewerOrEqualManifest(data, bestManifest)) {
+        bestManifest = data;
+        break;
       }
     } catch {
-      // try next source
+      // try next remote source
     }
   }
-  return loadCachedOfficialManifest();
+
+  if (bestManifest) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(bestManifest));
+    } catch {
+      // ignore storage quota
+    }
+  }
+  return bestManifest;
 }

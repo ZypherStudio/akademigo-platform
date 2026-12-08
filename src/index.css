@@ -320,6 +320,213 @@
 }
 
 /* =========================================================
+   DUOLINGO-GRADE 60FPS SPRING FLUIDITY & LIVING BEAR PHYSICS
+   ========================================================= */
+@keyframes bearEarTwitchLeft {
+  0%, 84%, 100% {
+    transform: rotate(0deg);
+  }
+  88% {
+    transform: rotate(-8deg) scale(1.03);
+  }
+  92% {
+    transform: rotate(4deg);
+  }
+  96% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes bearEarTwitchRight {
+  0%, 80%, 100% {
+    transform: rotate(0deg);
+  }
+  85% {
+    transform: rotate(8deg) scale(1.03);
+  }
+  90% {
+    transform: rotate(-3deg);
+  }
+  95% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes bearHeadFloat {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotate(-1deg);
+  }
+  50% {
+    transform: translate3d(0, -2.2px, 0) rotate(1.4deg);
+  }
+}
+
+@keyframes bearPawWave {
+  0%, 70%, 100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  78% {
+    transform: rotate(-14deg) translate3d(-1px, -2px, 0);
+  }
+  86% {
+    transform: rotate(8deg) translate3d(1px, -1px, 0);
+  }
+  93% {
+    transform: rotate(-9deg) translate3d(-1px, -2px, 0);
+  }
+}
+
+@keyframes bearTasselSway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes bearVictoryHop {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  18% {
+    transform: translate3d(0, 2px, 0) scale(1.05, 0.94);
+  }
+  48% {
+    transform: translate3d(0, -7px, 0) scale(0.96, 1.06);
+  }
+  75% {
+    transform: translate3d(0, 1px, 0) scale(1.03, 0.97);
+  }
+}
+
+@keyframes bearShockShake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(-4px, 0, 0) rotate(-4deg);
+  }
+  40% {
+    transform: translate3d(4px, 0, 0) rotate(4deg);
+  }
+  60% {
+    transform: translate3d(-3px, 0, 0) rotate(-2deg);
+  }
+  80% {
+    transform: translate3d(2px, 0, 0) rotate(2deg);
+  }
+}
+
+@keyframes bearShiver {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-1.2px, 0, 0);
+  }
+  75% {
+    transform: translate3d(1.2px, 0, 0);
+  }
+}
+
+@keyframes duoSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes duoDrawerUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes duoCorrectPop {
+  0% {
+    transform: scale(0.97);
+  }
+  55% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes duoWrongShake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-7px, 0, 0);
+  }
+  40% {
+    transform: translate3d(7px, 0, 0);
+  }
+  60% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  80% {
+    transform: translate3d(4px, 0, 0);
+  }
+}
+
+.animate-bear-ear-left {
+  animation: bearEarTwitchLeft 5.4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.animate-bear-ear-right {
+  animation: bearEarTwitchRight 6.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite 1.4s;
+}
+.animate-bear-head {
+  animation: bearHeadFloat 4.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.animate-bear-paw {
+  animation: bearPawWave 3.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.animate-bear-tassel {
+  animation: bearTasselSway 3.2s ease-in-out infinite;
+}
+.animate-bear-hop {
+  animation: bearVictoryHop 0.95s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+}
+.animate-bear-shock {
+  animation: bearShockShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.animate-bear-shiver {
+  animation: bearShiver 0.36s ease-in-out infinite;
+}
+.animate-duo-slide-in {
+  animation: duoSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-duo-drawer-up {
+  animation: duoDrawerUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-duo-correct-pop {
+  animation: duoCorrectPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-duo-wrong-shake {
+  animation: duoWrongShake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.duo-press {
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease;
+  will-change: transform;
+}
+.duo-press:active:not(:disabled) {
+  transform: translate3d(0, 2px, 0) scale(0.985);
+}
+
+/* =========================================================
    KNOWZA GLOBAL DARK MODE (html.dark)
    ========================================================= */
 html.dark body {

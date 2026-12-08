@@ -2,7 +2,7 @@ import { Course, CourseCategory, Lesson, MultipleChoiceQuestion } from '../types
 import { COURSES } from './coursesData';
 import { getDrivingLicenseCourse } from './drivingLicenseData';
 import { RegionCode } from '../i18n/locale';
-import { OfficialSyncManifest } from '../utils/officialSync';
+import { loadCachedOfficialManifest, OfficialSyncManifest } from '../utils/officialSync';
 import { buildCourse, RawCourseInput } from '../utils/courseBuilder';
 
 function mc(
@@ -421,21 +421,28 @@ export function getCourseForRegion(
   }
 
   // Merge any auto-synced latest official lessons for this region + course
+  const activeManifest =
+    syncManifest !== undefined ? syncManifest : loadCachedOfficialManifest();
   const extraLessons: Lesson[] | undefined =
-    syncManifest?.updates?.[region]?.[courseId] ||
-    syncManifest?.updates?.GLOBAL?.[courseId];
+    activeManifest?.updates?.[region]?.[courseId] ||
+    activeManifest?.updates?.GLOBAL?.[courseId];
 
   if (extraLessons && extraLessons.length > 0) {
     const existingIds = new Set(baseCourse.units.flatMap((u) => u.lessons.map((l) => l.id)));
     const newLessons = extraLessons.filter((l) => !existingIds.has(l.id));
     if (newLessons.length > 0 && baseCourse.units.length > 0) {
+      const firstUnitLessons = baseCourse.units[0].lessons;
+      const mergedFirstUnitLessons =
+        firstUnitLessons.length > 0
+          ? [firstUnitLessons[0], ...newLessons, ...firstUnitLessons.slice(1)]
+          : [...newLessons];
       return {
         ...baseCourse,
-        badge: `${syncManifest?.version || '2026'} Güncel`,
+        badge: `${activeManifest?.version || '2026'} Güncel`,
         units: [
           {
             ...baseCourse.units[0],
-            lessons: [...newLessons, ...baseCourse.units[0].lessons],
+            lessons: mergedFirstUnitLessons,
           },
           ...baseCourse.units.slice(1),
         ],

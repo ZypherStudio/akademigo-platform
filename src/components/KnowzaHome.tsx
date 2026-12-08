@@ -65,6 +65,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
   const [showWrappedModal, setShowWrappedModal] = useState(false);
   const [showLuckyWheel, setShowLuckyWheel] = useState(false);
   const [showTopicGuideModal, setShowTopicGuideModal] = useState(false);
+  const [manualBearIdx, setManualBearIdx] = useState<number | null>(null);
   const [isMusicPlaying, setIsMusicPlaying] = useState(() => sound.getBgmEnabled());
   const [isDark, toggleDarkMode] = useDarkMode();
   const [officialManifest, setOfficialManifest] = useState<OfficialSyncManifest | null>(() =>
@@ -136,10 +137,10 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
   const currentHour = nowDate.getHours();
   const freezeCount = stats.inventory?.streakFreeze || 0;
 
-  const heroBearReaction: BearReaction = isTodayDone
+  const autoBearReaction: BearReaction = isTodayDone
     ? currentHour >= 22
       ? 'sleeping'
-      : 'happy'
+      : 'celebrating'
     : currentHour >= 21
     ? 'melting'
     : currentHour >= 17
@@ -150,12 +151,28 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
     ? 'pleading'
     : 'normal';
 
+  const displayIdentity = getDisplayIdentity(stats);
+  const interactiveReactions: { reaction: BearReaction; label: string; quote: string }[] = [
+    { reaction: 'fire_streak', label: '🔥 Süper Seri', quote: `Ateş gibisin ${displayIdentity.handle}! 🔥 3 soru üst üste bil, süper seri bonusunu kap!` },
+    { reaction: 'celebrating', label: '🎉 Kutlama', quote: `Şampiyon enerjisi! 🎉 Bugün yeni rekor kırmaya hazır mıyız?` },
+    { reaction: 'confident', label: '😎 Özgüven', quote: `Bu sınav bizim işimiz ${displayIdentity.handle}! 😎 Konu özetine göz at ve başla!` },
+    { reaction: 'thinking', label: '🤔 Düşünen', quote: `Hmm... Takıldığın soru olursa fotoğrafını çek, adım adım çözelim! 🤔` },
+    { reaction: 'shocked', label: '😱 Şaşkın', quote: `Eyvah! Yanlış yaptığın soruları sakın dert etme, Akıllı Tekrar'a kaydediyorum! 😱` },
+    { reaction: 'pleading', label: '🥺 Yalvaran', quote: `Lütfen bugün beni unutma ${displayIdentity.handle}... 🥺 Sadece 3 dakikalık 1 test!` },
+    { reaction: 'angry', label: '😠 Trip Modu', quote: `Kollarımı bağladım bekliyorum ${displayIdentity.handle}! 😠 Hadi seriyi koruyalım!` },
+    { reaction: 'melting', label: '🫠 Eriyen', quote: `Gece yarısına kalmadan yetiş! 🫠 Serimiz erimesin!` },
+    { reaction: 'frozen', label: '🥶 Buz Korumalı', quote: `Buz kalkanım hazır ama biz yine de ateşli serimizi sürdürelim! 🧊` },
+    { reaction: 'sleeping', label: '😴 Uyku Modu', quote: `Zzz... 😴 Hedefini bitirdiğinde gönül rahatlığıyla uyurum!` },
+  ];
+
+  const activeManualBear = manualBearIdx !== null ? interactiveReactions[manualBearIdx] : null;
+  const heroBearReaction: BearReaction = activeManualBear ? activeManualBear.reaction : autoBearReaction;
+
   const currentGems = stats.gems ?? 0;
   const formattedGems =
     currentGems >= 10000
       ? `${(currentGems / 1000).toFixed(currentGems >= 99000 ? 0 : 1)}k`
       : String(currentGems);
-  const displayIdentity = getDisplayIdentity(stats);
 
   const preferredToolIds: QuickToolId[] =
     stats.preferredQuickTools && stats.preferredQuickTools.length > 0
@@ -338,11 +355,21 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             </div>
 
             {/* Mascot Speech Bubble */}
-            <div className="bg-white/95 rounded-2xl p-2.5 border border-amber-200 shadow-xs text-left relative">
+            <div
+              key={heroBearReaction}
+              className="bg-white/95 rounded-2xl p-2.5 border border-amber-200 shadow-xs text-left relative animate-duo-slide-in"
+            >
+              {activeManualBear && (
+                <span className="inline-block text-[9px] font-black uppercase px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 mb-1">
+                  {activeManualBear.label}
+                </span>
+              )}
               <p className="text-xs font-black text-slate-800 leading-snug">
-                {heroBearReaction === 'sleeping'
+                {activeManualBear
+                  ? activeManualBear.quote
+                  : heroBearReaction === 'sleeping'
                   ? `İyi geceler ${displayIdentity.handle}! 😴 Bugünün hedefi tamam, serin güvende.`
-                  : heroBearReaction === 'happy'
+                  : heroBearReaction === 'celebrating' || heroBearReaction === 'happy'
                   ? `Harikasın ${displayIdentity.handle}! 🎉 Bugünkü serini tamamladın (${currentStreak} gün 🔥)!`
                   : heroBearReaction === 'melting'
                   ? `${displayIdentity.handle}, seri eriyor! 🫠 Gece yarısına az kaldı, hemen 1 test çöz!`
@@ -386,13 +413,28 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             <div className="absolute bottom-0 w-24 sm:w-28 h-7 bg-amber-400/35 rounded-[100%] border border-amber-300/60" />
 
             <div
-              onClick={() => onNavigateTab('aicoach')}
-              className="relative z-10 hover:scale-105 active:scale-95 transition-transform duration-200 cursor-pointer pb-1"
-              title="3D Knowza Ayıcığı - Tıkla ve Koçuna Soru Sor!"
+              onClick={() => {
+                sound.playClick();
+                setManualBearIdx((prev) => {
+                  if (prev === null) return 0;
+                  if (prev + 1 >= interactiveReactions.length) return null;
+                  return prev + 1;
+                });
+              }}
+              className="relative z-10 duo-press cursor-pointer pb-1"
+              title="3D Knowza Ayıcığı - Dokun ve İfadesini Değiştir!"
             >
               <KnowzaAvatar
                 size="xl"
-                animate={heroBearReaction === 'happy' ? 'bounce' : heroBearReaction === 'angry' || heroBearReaction === 'melting' ? 'wiggle' : false}
+                animate={
+                  heroBearReaction === 'celebrating' || heroBearReaction === 'fire_streak'
+                    ? 'dance'
+                    : heroBearReaction === 'happy'
+                    ? 'bounce'
+                    : heroBearReaction === 'angry' || heroBearReaction === 'melting'
+                    ? 'wiggle'
+                    : false
+                }
                 costume={stats.selectedCostume}
                 frameId={stats.equippedAvatarFrame ?? 'none'}
                 customBear={stats.customBear}
@@ -400,10 +442,10 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
               />
             </div>
 
-            {/* Real Streak Badge Pill */}
+            {/* Real Streak Badge Pill + Tap Hint */}
             <div className="relative z-20 -mt-2 bg-slate-900 text-amber-400 font-black text-[9px] px-2 py-0.5 rounded-full border border-amber-400/50 shadow-xs flex items-center gap-1">
               <Flame className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-              <span>{currentStreak} Gün Seri</span>
+              <span>{currentStreak} Gün • 🐾 Dokun</span>
             </div>
           </div>
 
@@ -621,9 +663,17 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="text-base font-black text-[#2A1E00] truncate">
-              {currentCourse?.name || 'Bugünün Dersleri'}
-            </h3>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-base font-black text-[#2A1E00] truncate">
+                {currentCourse?.name || 'Bugünün Dersleri'}
+              </h3>
+              {officialManifest?.version && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-[9px] font-black text-emerald-800">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>Canlı v{officialManifest.version}</span>
+                </span>
+              )}
+            </div>
             <p className="text-[11px] font-bold text-[#8C7A5E] truncate">
               {currentCourse?.subTitle || 'Adım adım pratik yap ve seviye atla'}
             </p>
@@ -632,7 +682,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             onClick={() => setShowAllCategoriesModal(true)}
             className="text-xs font-black text-[#FFB800] hover:underline whitespace-nowrap flex-shrink-0"
           >
-            Tüm Testler ({allUnits.length})
+            Tüm Testler ({playableLessons.length})
           </button>
         </div>
 
@@ -677,8 +727,11 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <span className="text-[9px] font-black text-[#FFB800] uppercase tracking-wider block">
-                    Bölüm {idx + 2} • +{lesson.xpReward} XP
+                  <span className="text-[9px] font-black text-[#FFB800] uppercase tracking-wider flex items-center gap-1">
+                    <span>Bölüm {idx + 2} • +{lesson.xpReward} XP</span>
+                    {lesson.id.startsWith('sync-') && (
+                      <span className="px-1 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[8px]">CANLI</span>
+                    )}
                   </span>
                   <span className="font-black text-xs text-[#2A1E00] line-clamp-2 mt-0.5 leading-tight">
                     {lesson.title}

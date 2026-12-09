@@ -17,8 +17,10 @@ import {
   Compass,
   GraduationCap,
   Sun,
-  Moon
+  Moon,
+  ShieldCheck
 } from 'lucide-react';
+import { KvkkPrivacyModal } from './KvkkPrivacyModal';
 import { soundSystem } from '../utils/audio';
 import { KnowzaAvatar } from './KnowzaAvatar';
 import { getDisplayIdentity } from '../utils/accountStorage';
@@ -74,6 +76,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
   const [nameFeedback, setNameFeedback] = useState<string | null>(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showKvkkModal, setShowKvkkModal] = useState(false);
   const [activeModal, setActiveModal] = useState<string | null>(null);
 
   React.useEffect(() => {
@@ -471,6 +474,23 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
             <ChevronRight className="w-5 h-5 text-slate-400" />
           </button>
 
+          {/* KVKK & Gizlilik Politikası */}
+          <button
+            onClick={() => setShowKvkkModal(true)}
+            className="w-full flex items-center justify-between p-3.5 hover:bg-amber-50/60 rounded-2xl transition text-left"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-sm font-bold text-slate-800 block">KVKK &amp; Gizlilik Politikası</span>
+                <span className="text-[11px] font-medium text-slate-400">Aydınlatma metni ve reklam gizlilik tercihi</span>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-slate-400" />
+          </button>
+
           {/* Yardım & Destek */}
           <button
             onClick={() => setActiveModal('help')}
@@ -861,6 +881,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
         </div>
       )}
       <FriendsAndChatModal open={showFriendsModal} onClose={() => setShowFriendsModal(false)} />
+      {showKvkkModal && <KvkkPrivacyModal onClose={() => setShowKvkkModal(false)} />}
     </div>
   );
 };

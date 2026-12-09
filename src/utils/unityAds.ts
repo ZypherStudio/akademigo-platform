@@ -11,8 +11,30 @@ declare global {
       isAvailable: () => boolean;
       showInterstitial: (callbackId: string) => void;
       showRewarded: (callbackId: string) => void;
+      setAdPersonalization?: (allowPersonalized: boolean) => void;
     };
     __knowzaUnityAdResult?: (callbackId: string, shown: boolean, rewarded: boolean) => void;
+  }
+}
+
+const AD_PERSONALIZATION_KEY = 'knowza_ad_personalization';
+
+export function getUnityAdPersonalization(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(AD_PERSONALIZATION_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setUnityAdPersonalization(allowPersonalized: boolean): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(AD_PERSONALIZATION_KEY, allowPersonalized ? 'true' : 'false');
+    }
+    window.KnowzaNativeAds?.setAdPersonalization?.(allowPersonalized);
+  } catch {
+    // ignore storage/bridge issues on non-Android environments
   }
 }
 

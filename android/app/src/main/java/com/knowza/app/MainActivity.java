@@ -30,6 +30,7 @@ import com.unity3d.ads.IUnityAdsLoadListener;
 import com.unity3d.ads.IUnityAdsShowListener;
 import com.unity3d.ads.UnityAds;
 import com.unity3d.ads.UnityAdsShowOptions;
+import com.unity3d.ads.metadata.MetaData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -44,10 +45,26 @@ public class MainActivity extends BridgeActivity {
     private static final String INTERSTITIAL_FALLBACK = "video";
     private static final String REWARDED_PLACEMENT = "Rewarded_Android";
     private static final String REWARDED_FALLBACK = "rewardedVideo";
+    private static final String AD_PREFS_NAME = "knowza_privacy_prefs";
+    private static final String KEY_AD_PERSONALIZED = "ad_personalized";
+
+    private static void applyUnityPrivacyMetadata(Context context, boolean allowPersonalized) {
+        try {
+            MetaData privacyMeta = new MetaData(context);
+            privacyMeta.set("user.nonbehavioral", !allowPersonalized);
+            privacyMeta.set("gdpr.consent", allowPersonalized);
+            privacyMeta.set("privacy.consent", allowPersonalized);
+            privacyMeta.commit();
+        } catch (Exception ignored) {}
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        SharedPreferences privacyPrefs = getApplicationContext().getSharedPreferences(AD_PREFS_NAME, Context.MODE_PRIVATE);
+        boolean allowPersonalized = privacyPrefs.getBoolean(KEY_AD_PERSONALIZED, false);
+        applyUnityPrivacyMetadata(getApplicationContext(), allowPersonalized);
 
         String unityGameId = getString(R.string.unity_game_id);
         boolean testMode = getResources().getBoolean(R.bool.unity_test_mode);
@@ -204,6 +221,16 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean isAvailable() {
             return UnityAds.isInitialized();
+        }
+
+        @JavascriptInterface
+        public void setAdPersonalization(boolean allowPersonalized) {
+            Context appCtx = activity.getApplicationContext();
+            appCtx.getSharedPreferences(AD_PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_AD_PERSONALIZED, allowPersonalized)
+                .apply();
+            applyUnityPrivacyMetadata(appCtx, allowPersonalized);
         }
 
         @JavascriptInterface

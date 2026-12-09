@@ -5,103 +5,161 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Knowza — KVKK Aydınlatma Metni, Gizlilik Politikası ve Kullanım Koşulları</title>
     <style>
-      body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px 48px; background: #FFFDF7; color: #1E293B; line-height: 1.65; }
-      h1 { color: #B45309; font-size: 1.8rem; margin-bottom: 6px; }
-      h2 { color: #92400E; font-size: 1.15rem; margin-top: 0; }
-      .meta { color: #475569; font-size: 0.92rem; margin-bottom: 20px; }
-      .card { background: #FFFFFF; border: 1px solid #FDE68A; border-radius: 16px; padding: 20px 22px; margin: 16px 0; box-shadow: 0 2px 8px rgba(180, 83, 9, 0.04); }
-      ul { padding-left: 20px; margin: 8px 0; }
-      li { margin-bottom: 6px; }
-      .badge { display: inline-block; background: #FEF3C7; color: #92400E; font-weight: 700; font-size: 0.78rem; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; }
-      strong { color: #0F172A; }
+      :root {
+        --amber: #b45309;
+        --amber-soft: #fde68a;
+        --ink: #1e293b;
+        --muted: #475569;
+        --bg: #fffdf7;
+      }
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        max-width: 860px;
+        margin: 36px auto;
+        padding: 0 20px 48px;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.65;
+      }
+      h1 {
+        color: var(--amber);
+        margin-bottom: 6px;
+        font-size: 1.75rem;
+      }
+      h2 {
+        color: #92400e;
+        margin-top: 0;
+        font-size: 1.15rem;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 0.92rem;
+        margin-bottom: 20px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid var(--amber-soft);
+        border-radius: 16px;
+        padding: 20px 22px;
+        margin: 16px 0;
+        box-shadow: 0 2px 8px rgba(180, 83, 9, 0.04);
+      }
+      ul {
+        padding-left: 20px;
+        margin: 8px 0;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      .notice {
+        background: #fffbeb;
+        border-left: 4px solid #f59e0b;
+        padding: 12px 14px;
+        border-radius: 8px;
+        font-size: 0.94rem;
+      }
     </style>
   </head>
   <body>
-    <span class="badge">6698 Sayılı KVKK &amp; Google Play Veri Güvenliği Uyumlu</span>
-    <h1>Knowza — KVKK Aydınlatma Metni, Gizlilik Politikası &amp; Kullanım Koşulları</h1>
+    <h1>Knowza — 6698 Sayılı KVKK Aydınlatma Metni ve Gizlilik Politikası</h1>
     <p class="meta">
-      Son Güncelleme: <strong>09.12.2026</strong> &bull;
-      Veri Sorumlusu: <strong>ZypherStudio (Knowza Mobil Uygulaması)</strong> &bull;
-      İletişim &amp; Başvuru: <strong>destek@knowza.app</strong>
+      Yürürlük / Son Güncelleme: <strong>09 Aralık 2026</strong> &bull;
+      Uygulama: <strong>Knowza: Ders Çalışma &amp; Sınav (com.knowza.app)</strong> &bull;
+      Veri Sorumlusu: <strong>Knowza / ZypherStudio</strong> &bull;
+      İletişim: <strong>destek@knowza.app</strong>
     </p>
 
     <div class="card">
-      <h2>1. Veri Sorumlusu ve Kapsam</h2>
+      <h2>1. Veri Sorumlusunun Kimliği (KVKK m.10/1-a)</h2>
       <p>
-        6698 sayılı Kişisel Verilerin Korunması Kanunu (<strong>"KVKK"</strong>) uyarınca kişisel verileriniz;
-        veri sorumlusu sıfatıyla <strong>ZypherStudio</strong> tarafından, aşağıda açıklanan amaçlar, hukuki sebepler ve
-        güvenlik tedbirleri kapsamında işlenmektedir. Knowza; YKS, LGS, KPSS ve yabancı dil öğrenimi odaklı bir eğitim ve
-        sınav hazırlık platformudur.
+        İşbu Aydınlatma Metni ve Gizlilik Politikası, <strong>6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”)</strong>,
+        Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ ve Google Play Kullanıcı Verileri Politikası kapsamında,
+        <strong>Knowza</strong> mobil uygulaması (“Uygulama”) üzerinden işlenen kişisel verilere ilişkin sizleri bilgilendirmek amacıyla
+        veri sorumlusu sıfatıyla <strong>Knowza / ZypherStudio</strong> tarafından hazırlanmıştır.
       </p>
     </div>
 
     <div class="card">
-      <h2>2. İşlenen Kişisel Veriler ve Hukuki Sebepleri (KVKK m. 5)</h2>
+      <h2>2. İşlenen Kişisel Veri Kategorileri</h2>
+      <p>Uygulamayı kullanım şeklinize bağlı olarak aşağıdaki kişisel veriler işlenebilmektedir:</p>
       <ul>
-        <li>
-          <strong>Kimlik ve Hesap Bilgileri (Ad/Kullanıcı Adı, E-posta, Firebase Kullanıcı Kimliği / UID, Google Profil Fotoğrafı):</strong>
-          Google veya E-posta ile hesap açmanız hâlinde hesabınızın oluşturulması, ilerlemenizin cihazlar arasında senkronize edilmesi ve hesap güvenliği amacıyla
-          <em>"bir sözleşmenin kurulması veya ifasıyla doğrudan doğruya ilgili olması"</em> (KVKK m. 5/2-c) hukuki sebebine dayanılarak işlenir.
-        </li>
-        <li>
-          <strong>Eğitim ve Uygulama Etkinliği Verileri (Sınav Hedefi, XP, Seviye, Seri, Çalışma Notları, Düello ELO Puanı, Yapay Zeka Koçuna Gönderilen Sorular):</strong>
-          Ders takibi, haftalık lig sıralaması, düello eşleştirme ve eğitim koçluğu hizmetinin sunulabilmesi amacıyla KVKK m. 5/2-c ve m. 5/2-f uyarınca işlenir.
-        </li>
-        <li>
-          <strong>Finansal Satın Alma Kayıtları:</strong>
-          Google Play Billing üzerinden yapılan abonelik, elmas veya özellik paketi alımlarına ait yalnızca Google Play satın alma doğrulama belirteci (token) ve paket bilgisi işlenir.
-          <strong>Kredi kartı veya banka kartı bilgileriniz Knowza sunucularında kesinlikle toplanmaz ve saklanmaz.</strong> (KVKK m. 5/2-c ve m. 5/2-ç).
-        </li>
-        <li>
-          <strong>Cihaz / Reklam Kimlikleri, Yaklaşık Konum (IP Kaynaklı) ve Tanılama Verileri:</strong>
-          Uygulama kararlılığı, çökme/hata analizi ve dolandırıcılığın önlenmesi için Firebase Analytics (Google LLC);
-          reklamsız/VIP paketi bulunmayan hesaplarda ise reklam gösterimi için Unity Ads (Unity Technologies) tarafından cihaz/reklam kimliği, IP tabanlı yaklaşık konum ve reklam etkileşimi verileri işlenir.
-          Varsayılan olarak <strong>kişiselleştirilmemiş güvenli reklam modu</strong> etkindir; kişiselleştirilmiş reklam yalnızca uygulama içi gizlilik ayarlarından kullanıcının ayrı ve isteğe bağlı açık rızası vermesi hâlinde açılır.
-        </li>
-        <li>
-          <strong>Gereksiz İzin ve Hassas Veri Toplanmaz:</strong> Rehber, SMS, arama geçmişi veya hassas arka plan GPS konumu kesinlikle toplanmaz.
-        </li>
+        <li><strong>Kimlik ve Hesap Bilgileri:</strong> Kullanıcı adı / görünen ad, Google ile oturum açılması halinde Google profil fotoğrafı bağlantısı (URL) ve benzersiz Firebase kullanıcı kimliği (UID).</li>
+        <li><strong>İletişim Bilgileri:</strong> E-posta adresi.</li>
+        <li><strong>Eğitim İlerlemesi ve Uygulama Etkinliği:</strong> Seçilen sınav alanı ve günlük hedef, test/ders ilerlemeleri, XP puanları, haftalık lig durumu, düello ELO puanı ve istatistikleri, günlük seri, çalışma notları, ayıcık kostümü ve çerçeve seçimleri.</li>
+        <li><strong>Yapay Zeka (AI Koç) Etkileşim Verileri:</strong> Yapay Zeka Koçu özelliğini kullandığınızda gönüllü olarak yazdığınız soru metinleri ve isteğe bağlı olarak yüklediğiniz soru görselleri.</li>
+        <li><strong>Finansal İşlem / Satın Alma Bilgileri:</strong> Google Play Faturalandırma (Google Play Billing) üzerinden alınan VIP abonelik, elmas veya güç paketlerine ait ürün kodu (SKU) ve doğrulama jetonları. <em>Kredi kartı, banka hesabı veya ödeme yöntemi bilgileriniz Knowza sunucularına kesinlikle iletilmez ve Knowza tarafından tutulmaz.</em></li>
+        <li><strong>Cihaz veya Diğer Kimlikler / Reklam ve Analiz Verileri:</strong> Kimlik doğrulama, uygulama kararlılığı, analiz ve reklam gösterimi amacıyla Google Firebase (Authentication, Analytics) ve reklamsız paketi bulunmayan kullanıcılarda <strong>Unity Ads</strong> tarafından işlenen Cihaz/Reklam Kimliği (Google Advertising ID - GAID), cihaz modeli, işletim sistemi sürümü ve temel hata/güvenlik kayıtları.</li>
       </ul>
     </div>
 
     <div class="card">
-      <h2>3. Yurt Dışına Veri Aktarımı ve Üçüncü Taraf Hizmetler (KVKK m. 9)</h2>
-      <p>
-        Bulut kimlik doğrulama, veri senkronizasyonu, analiz ve reklam altyapısının küresel sağlayıcılar üzerinden çalışması nedeniyle kişisel verileriniz aşağıdaki alıcı gruplarına, tümü <strong>HTTPS/TLS şifreli</strong> aktarım kanalları ve ilgili sağlayıcıların Veri İşleme Şartları / Standart Sözleşmesel Güvenceleri çerçevesinde aktarılabilir:
-      </p>
+      <h2>3. Kişisel Verilerin İşlenme Amaçları ve Hukuki Sebepleri (KVKK m.5)</h2>
       <ul>
-        <li><strong>Google LLC (Firebase Authentication, Cloud Firestore, Firebase Analytics, Google Play Billing):</strong> ABD / AB bulut sunucuları (hesap doğrulama, bulut kayıt, satın alma doğrulama ve temel analiz).</li>
-        <li><strong>Unity Technologies (Unity Ads):</strong> ABD / AB sunucuları (yalnızca reklamsız/VIP paketi olmayan hesaplarda reklam gösterimi, sıklık kontrolü ve sahtecilik önleme).</li>
-        <li><strong>Google Gemini API (İsteğe Bağlı AI Koçu):</strong> Yalnızca Yapay Zeka Koçu ekranında kullanıcının kendi gönderdiği soru metni/görseli anlık yanıt üretimi için Google API üzerinden işlenir.</li>
+        <li><strong>Sözleşmenin Kurulması ve İfası (KVKK m.5/2-c):</strong> Üyelik ve oturum açma işlemlerinin yürütülmesi, sınav/ders ilerlemenizin bulut hesabınıza kaydedilmesi, haftalık lig ve düello özelliklerinin işletilmesi, satın alınan dijital paketlerin hesabınıza tanımlanması.</li>
+        <li><strong>Hukuki Yükümlülüklerin Yerine Getirilmesi (KVKK m.5/2-ç):</strong> Yetkili kamu kurum ve kuruluşlarının yasal taleplerinin karşılanması ve tüketici mevzuatı kapsamındaki yükümlülüklerin yürütülmesi.</li>
+        <li><strong>Veri Sorumlusunun Meşru Menfaati (KVKK m.5/2-f):</strong> Uygulama güvenliğinin sağlanması, hile/suistimalin ve sahte reklam tıklamalarının önlenmesi, teknik hataların giderilmesi ve performansın ölçülmesi.</li>
+        <li><strong>Açık Rıza (KVKK m.5/1):</strong> Kullanıcının isteğine bağlı olarak Yapay Zeka Koçu ekranından soru/görsel göndermesi ve reklam teknolojileri kapsamında cihaz reklam kimliği tercihleri.</li>
       </ul>
     </div>
 
     <div class="card">
-      <h2>4. 18 Yaş Altı Öğrenciler ve Veli / Vasi Bilgilendirmesi</h2>
+      <h2>4. Üçüncü Taraflara ve Yurt Dışına Veri Aktarımı (KVKK m.8 ve m.9)</h2>
       <p>
-        Knowza, LGS ve YKS dâhil olmak üzere öğrencilere yönelik eğitim içerikleri barındırır. 18 yaşından küçük kullanıcılarımızın
-        hesap oluşturma, yurt dışı bulut sistemleri üzerinden veri işleme ve Google Play üzerinden ücretli satın alma işlemlerini
-        <strong>veli veya yasal temsilcilerinin bilgisi ve onayıyla</strong> gerçekleştirmesi esastır.
-        Küçük kullanıcıların davranışsal profillemeye maruz kalmaması adına reklam SDK'sı varsayılan olarak kişiselleştirilmemiş (<code>non-behavioral</code>) modda yapılandırılmıştır. Veli veya vasiler, çocuklarına ait verilerin silinmesi için uygulama içindeki silme butonunu veya <strong>destek@knowza.app</strong> adresini kullanabilir.
+        Uygulamanın teknik altyapısı nedeniyle kişisel verileriniz, yalnızca yukarıda belirtilen amaçlarla sınırlı ve taşıma sırasında
+        <strong>HTTPS/TLS şifrelemesi</strong> ile korunarak aşağıdaki altyapı sağlayıcılarıyla paylaşılabilir ve bu sağlayıcıların yurt dışında
+        bulunan sunucularına aktarılabilir:
       </p>
-    </div>
-
-    <div class="card">
-      <h2>5. Kullanım Koşulları &amp; Abonelik / İade Politikası</h2>
       <ul>
-        <li>Tüm dijital paketler, VIP abonelikler ve elmaslar Google Play Store faturalandırması ile sunulur; abonelikler yenileme tarihinden önce Google Play hesabınız üzerinden dilediğiniz zaman iptal edilebilir.</li>
-        <li>Yapay Zeka Koçu yanıtları ve deneme içerikleri eğitime yardımcı niteliktedir; resmî sınav kurumlarının yerine geçmez.</li>
-        <li>Aydınlatma metni ile açık rıza süreçleri birbirinden ayrıdır; reklam veya analiz amaçlı isteğe bağlı tercihler temel eğitim hizmetinden yararlanmanın ön şartı değildir.</li>
+        <li><strong>Google LLC / Google Cloud (Firebase Authentication, Cloud Firestore, Firebase Analytics, Google Play Billing, Google Gemini API):</strong> Oturum açma, bulut ilerleme senkronizasyonu, performans analizi, Play Store satın alma doğrulaması ve AI Koç soru çözüm yanıtları.</li>
+        <li><strong>Unity Technologies (Unity Ads SDK):</strong> Reklamsız sürümü bulunmayan kullanıcılara uygulama içi ödüllü/geçiş reklamlarının sunulması ve sahtecilik önleme (cihaz/reklam kimliği).</li>
+        <li><strong>GitHub Inc. (GitHub Pages / Raw):</strong> Resmi test paketleri ve işbu gizlilik politikası dokümanının yayınlanması (statik dosya sunumu).</li>
       </ul>
+      <p class="notice">
+        <strong>KVKK Madde 9 Uyum Notu:</strong> 6698 sayılı KVKK'nın 9. maddesi çerçevesinde yurt dışına veri aktarımları, ilgili küresel hizmet sağlayıcıların
+        Veri İşleme Ekleri (DPA), <strong>Standart Sözleşmeler (SCC)</strong> ve teknik/idari güvenlik tedbirleri kapsamında gerçekleştirilmektedir.
+        Android cihazınızın <em>Ayarlar &rarr; Google &rarr; Reklamlar</em> menüsünden Reklam Kimliğini istediğiniz zaman sıfırlayabilir veya silebilirsiniz.
+      </p>
     </div>
 
     <div class="card">
-      <h2>6. KVKK Madde 11 Kapsamındaki Haklarınız ve Anında Hesap Silme</h2>
+      <h2>5. 18 Yaş Altı Kullanıcılar (Çocukların Gizliliği)</h2>
       <p>
-        KVKK'nın 11. maddesi gereğince verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini veya silinmesini/yok edilmesini isteme ve aktarılan üçüncü kişilere bildirilmesini talep etme haklarına sahipsiniz.
+        Knowza eğitici ders çalışma ve sınav hazırlığı sunan bir uygulamadır. 18 yaşından küçük kullanıcıların uygulamada hesap oluşturması ve
+        uygulama içi satın alma işlemi gerçekleştirmesi, velisinin veya yasal temsilcisinin bilgisi ve onayı ile yapılmalıdır.
+        Yasal temsilcinin <strong>destek@knowza.app</strong> adresine bildirimde bulunması halinde ilgili çocuğa ait veriler derhal silinir.
       </p>
+    </div>
+
+    <div class="card">
+      <h2>6. Saklama Süresi, Anında Hesap ve Veri Silme (KVKK m.7 &amp; Google Play)</h2>
       <p>
-        <strong>Anında Kalıcı Silme:</strong> Uygulama içinden <strong>Profil &rarr; Hesabı ve Tüm Verileri Kalıcı Olarak Sil</strong> adımını kullanarak hesabınızı ve buluttaki kullanıcı kayıtlarınızı anında silebilir veya <strong>destek@knowza.app</strong> adresine yazılı talepte bulunabilirsiniz (talepler en geç 30 gün içinde ücretsiz sonuçlandırılır).
+        Kişisel verileriniz hesabınız aktif olduğu sürece ve yasal yükümlülüklerin gerektirdiği azami süreler boyunca saklanır.
+        Uygulama içinden <strong>Profil &rarr; Hesabı ve Tüm Verileri Kalıcı Olarak Sil</strong> adımını kullanarak
+        Firestore bulut kayıtlarınızı, cihazdaki yerel verilerinizi ve Firebase kullanıcı hesabınızı <strong>tek adımda anında ve kalıcı olarak silebilirsiniz</strong>.
+        Uygulamaya erişiminiz yoksa <strong>destek@knowza.app</strong> adresine kayıtlı e-posta adresinizden yazarak hesap ve veri silme talebinde bulunabilirsiniz.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>7. İlgili Kişinin KVKK Madde 11 Kapsamındaki Hakları</h2>
+      <p>KVKK'nın 11. maddesi uyarınca veri sorumlusu <strong>destek@knowza.app</strong> adresine başvurarak:</p>
+      <ul>
+        <li>Kişisel verilerinizin işlenip işlenmediğini öğrenme ve işlenmişse buna ilişkin bilgi talep etme,</li>
+        <li>Verilerin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme,</li>
+        <li>Yurt içinde veya yurt dışında kişisel verilerin aktarıldığı üçüncü kişileri bilme,</li>
+        <li>Eksik veya yanlış işlenmiş verilerin düzeltilmesini ve KVKK m.7 kapsamında verilerin silinmesini veya yok edilmesini isteme,</li>
+        <li>İşlenen verilerin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme ve kanuna aykırı işleme sebebiyle zarara uğramanız halinde zararın giderilmesini talep etme haklarına sahipsiniz.</li>
+      </ul>
+      <p>Başvurularınız KVKK m.13 uyarınca talebin niteliğine göre en kısa sürede ve en geç <strong>30 gün</strong> içinde ücretsiz olarak sonuçlandırılır.</p>
+    </div>
+
+    <div class="card">
+      <h2>8. Özet Kullanım Koşulları &amp; Dijital Satın Almalar</h2>
+      <p>
+        Knowza üzerindeki VIP abonelikler, elmaslar ve güç paketleri Google Play Faturalandırma üzerinden sunulur.
+        Abonelikler dönem sonundan en az 24 saat önce Google Play Abonelikler menüsünden iptal edilmedikçe yenilenir;
+        iptal ve iade talepleri Google Play Store iade politikaları ve 6502 sayılı Tüketicinin Korunması Hakkında Kanun hükümlerine tabidir.
+        Yapay Zeka Koçu tarafından üretilen açıklamalar eğitsel yardımcı niteliktedir; resmi sınav/kurum kaynağı yerine geçmez.
       </p>
     </div>
   </body>

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useGame } from '../context/GameContext';
 import { sound } from '../utils/audio';
-import { KvkkPrivacyModal } from './KvkkPrivacyModal';
 import {
   isFounderAccount,
   listSavedAccounts,
@@ -31,6 +30,7 @@ import {
   CheckCircle2,
   Sparkles,
 } from 'lucide-react';
+import { KvkkPrivacyModal } from './KvkkPrivacyModal';
 
 interface AuthModalProps {
   onClose?: () => void;
@@ -54,6 +54,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [googleClientId, setGoogleClientId] = useState<string>('');
   const [googleEmail, setGoogleEmail] = useState<string>('');
   const [isGoogleLoading, setIsGoogleLoading] = useState<boolean>(false);
+  const [showKvkkModal, setShowKvkkModal] = useState<boolean>(false);
   const [googleLoadingMessage, setGoogleLoadingMessage] = useState<string>('');
   const [savedAccounts, setSavedAccounts] = useState<SavedAccountSummary[]>(() => listSavedAccounts());
   const googleEmailInputRef = useRef<HTMLInputElement>(null);
@@ -63,7 +64,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [password, setPassword] = useState('');
   const [isEmailLoading, setIsEmailLoading] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [showKvkkModal, setShowKvkkModal] = useState(false);
 
   useEffect(() => {
     resolveGoogleClientId().then((id) => {
@@ -586,26 +586,29 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         )}
 
-        {/* Security Trust & KVKK Notice Footnote */}
-        <div className="mt-4 pt-2.5 border-t border-slate-100 space-y-1.5 text-center">
+        {/* Security Trust & KVKK Disclosure Footnote */}
+        <div className="mt-4 pt-2.5 border-t border-slate-100 text-center space-y-1.5">
           <div className="flex items-center justify-center gap-1 text-[10px] font-bold text-slate-400">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>İlerlemen, Düello ELO &amp; Çerçevelerin Hesabına Kaydedilir</span>
           </div>
-          <p className="text-[10px] font-medium text-slate-500 leading-snug px-2">
-            Giriş veya kayıt işlemi öncesinde{' '}
+          <p className="text-[10px] font-medium text-slate-500 leading-snug">
+            Oturum açarak{' '}
             <button
               type="button"
-              onClick={() => setShowKvkkModal(true)}
+              onClick={() => {
+                sound.playClick();
+                setShowKvkkModal(true);
+              }}
               className="font-black text-amber-700 underline underline-offset-2 hover:text-amber-900"
             >
               KVKK Aydınlatma Metni &amp; Gizlilik Politikası
-            </button>
-            &apos;nı inceleyebilirsiniz. 18 yaş altı kullanıcıların veli onayıyla işlem yapması gerekir.
+            </button>{' '}
+            bilgilendirmesini inceleyebilirsiniz.
           </p>
         </div>
       </div>
-      {showKvkkModal && <KvkkPrivacyModal onClose={() => setShowKvkkModal(false)} />}
+      <KvkkPrivacyModal isOpen={showKvkkModal} onClose={() => setShowKvkkModal(false)} />
     </div>
   );
 };

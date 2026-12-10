@@ -25,11 +25,33 @@ import {
   PhoneCall,
   PhoneOff,
   Radio,
+  History,
+  Plus,
+  Trash2,
+  Cpu,
 } from 'lucide-react';
 import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
 import { AiChatMessage } from '../types';
 import { KnowzaAvatar } from './KnowzaAvatar';
+import {
+  AiChatSession,
+  deleteChatSession,
+  formatRelativeTimeTr,
+  getActiveChatSessionId,
+  loadChatSessions,
+  loadLiveTranscripts,
+  makeSessionTitle,
+  saveLiveTranscripts,
+  setActiveChatSessionId,
+  upsertChatSession,
+} from '../utils/chatHistory';
+import {
+  GEMMA_ENABLED_STORAGE,
+  getOpenSourceLlmConfig,
+  OSS_LLM_MODEL_STORAGE,
+  OSS_LLM_URL_STORAGE,
+} from '../utils/openSourceAi';
 import {
   askGeminiCoach,
   generateFlashcardsAndQuizFromNotes,
@@ -87,23 +109,47 @@ const TRACK_ORDER: AiTrackId[] = ['yks', 'lgs', 'kpss', 'ehliyet', 'dil', 'kodla
 export const AiCoach: React.FC = () => {
   const { stats, selectedCourseId, addXpAndGems, regionCode, appLang } = useGame();
   const initialTrack = normalizeAiTrack(selectedCourseId);
-  const [activeTrack, setActiveTrack] = useState<AiTrackId>(initialTrack);
+
+  const buildWelcomeMessage = (tr: AiTrackId): AiChatMessage => ({
+    id: `msg-init-${Date.now()}`,
+    sender: 'knowza',
+    text:
+      appLang === 'tr'
+        ? `Merhaba! Ben ${TRACK_AI_PROFILES[tr].expertTitle} modundaki Knowza Ayıcık Koçun 🐻🎓\n\nTakıldığın ödev sorusunun fotoğrafını 📷 yükleyebilir, kod/cümle hatası yakalatabilir, sesli sorabilir veya sohbet geçmişinden kaldığın derse dönebilirsin!`
+        : `Hi! I'm your Knowza AI Bear Coach (${regionCode} • ${TRACK_AI_PROFILES[tr].badge}) 🐻🎓\n\nUpload a photo 📷, check grammar/code mistakes, or continue any past study session!`,
+    timestamp: appLang === 'tr' ? 'Şimdi' : 'Now',
+    cardTip: `💡 ${regionCode} • ${TRACK_AI_PROFILES[tr].badge}`,
+  });
+
+  const initialSessionSnapshot = React.useMemo(() => {
+    const saved = loadChatSessions();
+    const activeId = getActiveChatSessionId();
+    const matched = saved.find((s) => s.id === activeId) || saved[0] || null;
+    if (matched) {
+      return { sessions: saved, active: matched };
+    }
+    const fresh: AiChatSession = {
+      id: `chat-${Date.now()}`,
+      track: initialTrack,
+      title: `${TRACK_AI_PROFILES[initialTrack].shortName} Sohbeti`,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      messages: [buildWelcomeMessage(initialTrack)],
+    };
+    return { sessions: upsertChatSession(fresh), active: fresh };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [activeTrack, setActiveTrack] = useState<AiTrackId>(initialSessionSnapshot.active.track);
   const [studioTab, setStudioTab] = useState<StudioSubTab>('chat');
 
   const profile = TRACK_AI_PROFILES[activeTrack] || TRACK_AI_PROFILES.yks;
 
-  // ── 1. Chat & Homework Image Solver State ──
-  const [messages, setMessages] = useState<AiChatMessage[]>(() => [
-    {
-      id: 'msg-init',
-      sender: 'knowza',
-      text: appLang === 'tr'
-        ? `Merhaba! Ben ${TRACK_AI_PROFILES[initialTrack].expertTitle} modundaki Knowza Ayıcık Koçun 🐻🎓\n\nTakıldığın ödev sorusunun fotoğrafını 📷 yükleyebilir, sesli sorabilir veya konu hakkında yazabilirsin!`
-        : `Hi! I'm your Knowza AI Bear Coach (${regionCode} • ${TRACK_AI_PROFILES[initialTrack].badge}) 🐻🎓\n\nUpload a photo 📷 of any homework/exam question, ask by voice, or type your topic below!`,
-      timestamp: appLang === 'tr' ? 'Şimdi' : 'Now',
-      cardTip: `💡 ${regionCode} • ${TRACK_AI_PROFILES[initialTrack].badge}`,
-    },
-  ]);
+  // ── 1. Persistent Multi-Session Chat & Homework Image Solver State ──
+  const [chatSessions, setChatSessions] = useState<AiChatSession[]>(initialSessionSnapshot.sessions);
+  const [activeSessionId, setActiveSessionId] = useState<string>(initialSessionSnapshot.active.id);
+  const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
+  const [messages, setMessages] = useState<AiChatMessage[]>(initialSessionSnapshot.active.messages);
   const [inputText, setInputText] = useState('');
   const [pendingImage, setPendingImage] = useState<{
     previewUrl: string;
@@ -136,12 +182,16 @@ export const AiCoach: React.FC = () => {
   const [livePartialSpeech, setLivePartialSpeech] = useState('');
   const [liveTranscripts, setLiveTranscripts] = useState<
     Array<{ id: string; speaker: 'user' | 'coach'; text: string }>
-  >([]);
+  >(() => loadLiveTranscripts(initialSessionSnapshot.active.track));
   const liveActiveRef = useRef(false);
   const handsFreeRef = useRef(true);
   const liveHistoryRef = useRef<{ role: 'user' | 'model'; parts: { text: string }[] }[]>([]);
   const [engineBadge, setEngineBadge] = useState(() => getAiEngineStatusLabel());
   const [showKeyInput, setShowKeyInput] = useState(false);
+  const [showOssInput, setShowOssInput] = useState(false);
+  const [ossUrlDraft, setOssUrlDraft] = useState(() => getOpenSourceLlmConfig().url);
+  const [ossModelDraft, setOssModelDraft] = useState(() => getOpenSourceLlmConfig().model);
+  const [useGemmaDraft, setUseGemmaDraft] = useState(() => getOpenSourceLlmConfig().useGemmaOpenWeights);
 
   // ── 2. Note -> Flashcards & Mini Quiz State ──
   const [noteInput, setNoteInput] = useState('');
@@ -168,6 +218,32 @@ export const AiCoach: React.FC = () => {
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
   useEffect(() => {
+    setActiveChatSessionId(activeSessionId);
+  }, [activeSessionId]);
+
+  useEffect(() => {
+    const firstUser = messages.find((m) => m.sender === 'user');
+    const existing = chatSessions.find((s) => s.id === activeSessionId);
+    const updatedSession: AiChatSession = {
+      id: activeSessionId,
+      track: activeTrack,
+      title: firstUser
+        ? makeSessionTitle(firstUser.text, profile.shortName)
+        : existing?.title || `${profile.shortName} Sohbeti`,
+      createdAt: existing?.createdAt || Date.now(),
+      updatedAt: Date.now(),
+      messages,
+    };
+    const nextList = upsertChatSession(updatedSession);
+    setChatSessions(nextList);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, activeSessionId, activeTrack]);
+
+  useEffect(() => {
+    saveLiveTranscripts(activeTrack, liveTranscripts);
+  }, [liveTranscripts, activeTrack]);
+
+  useEffect(() => {
     handsFreeRef.current = handsFreeLoop;
   }, [handsFreeLoop]);
 
@@ -188,6 +264,52 @@ export const AiCoach: React.FC = () => {
     };
   }, []);
 
+  const handleStartNewChat = (targetTrack: AiTrackId = activeTrack) => {
+    sound.playClick();
+    stopSpeaking();
+    resetTrackInteractionId(targetTrack);
+    const nextProf = TRACK_AI_PROFILES[targetTrack];
+    const fresh: AiChatSession = {
+      id: `chat-${Date.now()}`,
+      track: targetTrack,
+      title: `${nextProf.shortName} Yeni Sohbet`,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      messages: [buildWelcomeMessage(targetTrack)],
+    };
+    setActiveSessionId(fresh.id);
+    setMessages(fresh.messages);
+    setChatSessions(upsertChatSession(fresh));
+    setShowHistoryDrawer(false);
+  };
+
+  const handleSelectChatSession = (session: AiChatSession) => {
+    sound.playClick();
+    stopSpeaking();
+    setActiveTrack(session.track);
+    setFocusSubject(TRACK_AI_PROFILES[session.track].subjects[0]);
+    setLiveTopic(TRACK_AI_PROFILES[session.track].subjects[0]);
+    setActiveSessionId(session.id);
+    setMessages(session.messages);
+    setShowHistoryDrawer(false);
+  };
+
+  const handleDeleteChatSession = (sessionId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    sound.playClick();
+    const remaining = deleteChatSession(sessionId);
+    setChatSessions(remaining);
+    if (sessionId === activeSessionId) {
+      if (remaining.length > 0) {
+        setActiveSessionId(remaining[0].id);
+        setActiveTrack(remaining[0].track);
+        setMessages(remaining[0].messages);
+      } else {
+        handleStartNewChat(activeTrack);
+      }
+    }
+  };
+
   // Switch Exam Track smoothly & update AI specialization
   const handleSelectTrack = (nextTrack: AiTrackId) => {
     if (nextTrack === activeTrack) return;
@@ -200,6 +322,7 @@ export const AiCoach: React.FC = () => {
     const nextProfile = TRACK_AI_PROFILES[nextTrack];
     setFocusSubject(nextProfile.subjects[0]);
     setLiveTopic(nextProfile.subjects[0]);
+    setLiveTranscripts(loadLiveTranscripts(nextTrack));
     setPlanTasks(generateSmartStudyPlan(nextTrack, dailyHours, nextProfile.subjects[0]));
     setFlashcards([]);
     setGeneratedQuiz([]);
@@ -539,11 +662,13 @@ export const AiCoach: React.FC = () => {
     const providerLabel =
       result.provider === 'gemini_4'
         ? 'Gemini 4 Hydrogen'
-        : result.provider === 'firebase_ai'
-          ? 'Firebase AI Logic'
-          : result.provider === 'backend_proxy'
-            ? 'Bulut Koç'
-            : 'Özel Ders Motoru';
+        : result.provider === 'oss_llm'
+          ? 'Açık Kaynak LLM / Gemma 4'
+          : result.provider === 'firebase_ai'
+            ? 'Firebase AI Logic'
+            : result.provider === 'backend_proxy'
+              ? 'Bulut Koç'
+              : 'Açık Kaynak AI';
 
     const aiMsg: AiChatMessage = {
       id: 'ai-' + Date.now(),
@@ -634,9 +759,20 @@ export const AiCoach: React.FC = () => {
     } else {
       localStorage.removeItem('knowza_gemini_api_key');
     }
+    if (ossUrlDraft.trim()) {
+      localStorage.setItem(OSS_LLM_URL_STORAGE, ossUrlDraft.trim());
+    } else {
+      localStorage.removeItem(OSS_LLM_URL_STORAGE);
+    }
+    if (ossModelDraft.trim()) {
+      localStorage.setItem(OSS_LLM_MODEL_STORAGE, ossModelDraft.trim());
+    } else {
+      localStorage.removeItem(OSS_LLM_MODEL_STORAGE);
+    }
+    localStorage.setItem(GEMMA_ENABLED_STORAGE, useGemmaDraft ? 'true' : 'false');
     resetTrackInteractionId(activeTrack);
     setEngineBadge(getAiEngineStatusLabel());
-    setSaveFeedback('✅ AI Koç eğitimi ve ayarların kaydedildi!');
+    setSaveFeedback('✅ AI Koç eğitimi & açık kaynak ayarları kaydedildi!');
     setTimeout(() => setSaveFeedback(null), 2600);
   };
 
@@ -681,7 +817,7 @@ export const AiCoach: React.FC = () => {
               <div className="inline-flex items-center gap-1 bg-black/25 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide mb-0.5 max-w-full truncate">
                 <Sparkles className="w-2.5 h-2.5 text-yellow-300 shrink-0" />
                 <span className="truncate">
-                  {engineBadge.provider === 'local_tutor' ? 'Özel Ders AI' : engineBadge.label}
+                  {engineBadge.provider === 'local_tutor' ? 'Açık Kaynak AI' : engineBadge.label}
                 </span>
               </div>
               <h2 className="text-sm font-black leading-tight truncate">
@@ -1009,8 +1145,24 @@ export const AiCoach: React.FC = () => {
       {/* ================= TAB 1: ÖDEV ÇÖZÜM & SOHBET ================= */}
       {studioTab === 'chat' && (
         <div className="flex flex-col gap-2.5">
-          {/* Quick Track-Specific Prompts */}
+          {/* Quick Track-Specific & Error-Check Prompts */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <button
+              type="button"
+              onClick={() => {
+                sound.playClick();
+                setInputText(
+                  activeTrack === 'kodlama'
+                    ? 'if x = 5: print(x)'
+                    : activeTrack === 'dil'
+                      ? "She don't like coffee and she has went home."
+                      : '2x + 3 = 11 ise x = 5 mi?'
+                );
+              }}
+              className="flex-shrink-0 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[10px] font-black px-3 py-1.5 rounded-full shadow-2xs transition active:scale-95"
+            >
+              🔍 Hata Yakala Testi
+            </button>
             {profile.quickPrompts.map((q, idx) => (
               <button
                 key={idx}
@@ -1022,32 +1174,83 @@ export const AiCoach: React.FC = () => {
             ))}
           </div>
 
-          {/* Chat Container (Mobile Portrait Sized) */}
+          {/* Persistent Chat Container (Mobile Portrait Sized) */}
           <div className="bg-white rounded-3xl border border-[#F2E8D5] shadow-sm flex flex-col h-[52dvh] min-h-[340px] max-h-[460px] overflow-hidden">
-            {/* Sub-header */}
-            <div className="px-3.5 py-2 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between text-[10px] font-black text-amber-900">
-              <span>{profile.name} • Adım Adım Ödev Asistanı</span>
-              <button
-                onClick={() => {
-                  sound.playClick();
-                  stopSpeaking();
-                  resetTrackInteractionId(activeTrack);
-                  setMessages([
-                    {
-                      id: 'msg-reset-' + Date.now(),
-                      sender: 'knowza',
-                      text: `Sohbet temizlendi! **${profile.name}** için yeni soru fotoğrafını veya metnini bekliyorum 🐻✨`,
-                      timestamp: 'Şimdi',
-                      cardTip: profile.badge,
-                    },
-                  ]);
-                }}
-                className="flex items-center gap-1 text-amber-700 hover:text-amber-950"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Sıfırla</span>
-              </button>
+            {/* Sub-header with Chat History & New Chat controls */}
+            <div className="px-3 py-2 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between gap-2 text-[10px] font-black text-amber-900">
+              <span className="truncate">{profile.shortName} • Ödev &amp; Hata Asistanı</span>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    setShowHistoryDrawer((v) => !v);
+                  }}
+                  className={`px-2 py-1 rounded-lg inline-flex items-center gap-1 transition ${
+                    showHistoryDrawer
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-white border border-amber-200 text-amber-800 hover:bg-amber-100'
+                  }`}
+                >
+                  <History className="w-3 h-3" />
+                  <span>Geçmiş ({chatSessions.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStartNewChat(activeTrack)}
+                  className="px-2 py-1 rounded-lg bg-slate-900 text-amber-300 inline-flex items-center gap-1 hover:bg-slate-800 transition"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Yeni</span>
+                </button>
+              </div>
             </div>
+
+            {/* Collapsible Persistent Chat History Drawer */}
+            {showHistoryDrawer && (
+              <div className="bg-[#FFFBEB] border-b border-amber-200 p-2.5 max-h-48 overflow-y-auto space-y-1.5">
+                <div className="flex items-center justify-between text-[9px] font-black uppercase text-amber-800 px-1">
+                  <span>Kayıtlı Sohbet Geçmişi (Dokun &amp; Devam Et)</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowHistoryDrawer(false)}
+                    className="text-amber-700 hover:text-amber-950"
+                  >
+                    Kapat
+                  </button>
+                </div>
+                {chatSessions.map((sess) => {
+                  const isCurr = sess.id === activeSessionId;
+                  const sessTrack = TRACK_AI_PROFILES[sess.track]?.shortName || sess.track.toUpperCase();
+                  return (
+                    <div
+                      key={sess.id}
+                      onClick={() => handleSelectChatSession(sess)}
+                      className={`p-2 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${
+                        isCurr
+                          ? 'bg-amber-200/70 border-amber-400'
+                          : 'bg-white border-amber-100 hover:border-amber-300'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-black text-slate-900 truncate">{sess.title}</p>
+                        <p className="text-[9px] font-bold text-slate-500">
+                          {sessTrack} • {sess.messages.length} mesaj • {formatRelativeTimeTr(sess.updatedAt)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteChatSession(sess.id, e)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex-shrink-0"
+                        title="Sohbeti Sil"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Messages Scroll Area */}
             <div className="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar">
@@ -1591,35 +1794,81 @@ export const AiCoach: React.FC = () => {
               />
             </div>
 
-            {/* Engine Status & Optional Gemini 4 / 3.8 Live Key */}
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-              <div className="flex items-center justify-between gap-2">
+            {/* Engine Status, Open-Source AI (Gemma 4 / Ollama / mathjs / acorn) & Optional Gemini Key */}
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <span className="text-[10px] font-black uppercase text-slate-500 block">
                     Aktif Yapay Zeka Motoru
                   </span>
                   <span className="text-xs font-black text-slate-900">{engineBadge.label}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowKeyInput((v) => !v)}
-                  className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[10px] font-black text-amber-800 inline-flex items-center gap-1"
-                >
-                  <KeyRound className="w-3 h-3" />
-                  <span>{geminiApiKeyDraft ? 'Anahtar Kayıtlı' : 'Gemini Bağla'}</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowOssInput((v) => !v)}
+                    className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[10px] font-black text-emerald-800 inline-flex items-center gap-1"
+                  >
+                    <Cpu className="w-3 h-3" />
+                    <span>{ossUrlDraft ? 'OSS Bağlı' : 'Açık Kaynak AI'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyInput((v) => !v)}
+                    className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[10px] font-black text-amber-800 inline-flex items-center gap-1"
+                  >
+                    <KeyRound className="w-3 h-3" />
+                    <span>{geminiApiKeyDraft ? 'Anahtar Kayıtlı' : 'Gemini Bağla'}</span>
+                  </button>
+                </div>
               </div>
+
+              <div className="text-[10px] font-bold text-slate-600 bg-white px-2.5 py-2 rounded-xl border border-slate-200/80">
+                ✅ Yerleşik Açık Kaynak Modül: <span className="font-mono text-amber-900">mathjs</span> CAS +{' '}
+                <span className="font-mono text-amber-900">acorn</span> JS AST + Python/SQL/Dil Hata Analizörü + BM25 Müfredat Motoru
+              </div>
+
+              {showOssInput && (
+                <div className="space-y-2 pt-1 border-t border-slate-200">
+                  <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200 cursor-pointer">
+                    <span className="text-[11px] font-bold text-slate-800">
+                      🦙 Gemma 4 Açık Ağırlıklı Model (gemma-4-31b-it)
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={useGemmaDraft}
+                      onChange={(e) => setUseGemmaDraft(e.target.checked)}
+                      className="w-4 h-4 accent-emerald-600"
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={ossUrlDraft}
+                    onChange={(e) => setOssUrlDraft(e.target.value)}
+                    placeholder="Ollama / vLLM URL (ör. http://localhost:11434/v1)"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 outline-none focus:border-emerald-500"
+                  />
+                  <input
+                    type="text"
+                    value={ossModelDraft}
+                    onChange={(e) => setOssModelDraft(e.target.value)}
+                    placeholder="Model adı (ör. qwen2.5:7b-instruct veya gemma3)"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 outline-none focus:border-emerald-500"
+                  />
+                </div>
+              )}
+
               {showKeyInput && (
-                <div className="space-y-1.5 pt-1">
+                <div className="space-y-1.5 pt-1 border-t border-slate-200">
                   <input
                     type="password"
                     value={geminiApiKeyDraft}
                     onChange={(e) => setGeminiApiKeyDraft(e.target.value)}
-                    placeholder="AIza... (Opsiyonel Gemini 4 & 3.8 Live anahtarı)"
+                    placeholder="AIza... (Opsiyonel Gemini 4 / Gemma 4 / 3.8 Live anahtarı)"
                     className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 outline-none focus:border-[#FFB800]"
                   />
                   <p className="text-[10px] font-medium text-slate-500 leading-snug">
-                    Yalnızca bu cihazda yerel olarak saklanır; Gemini 4 Hydrogen, 3.8 Live Sesli Özel Ders ve 3.8 TTS aktif olur.
+                    Yalnızca bu cihazda yerel olarak saklanır; Gemini 4 Hydrogen, Gemma 4 ve 3.8 Live Sesli Özel Ders aktif olur.
                   </p>
                 </div>
               )}

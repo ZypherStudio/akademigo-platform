@@ -6,6 +6,11 @@ import {
   solveMathStepByStep,
   tryTracePythonListComp,
 } from './localTutorBrain';
+import {
+  detectAndExplainMistake,
+  evaluateSymbolicWithMathJs,
+  searchCurriculumBm25,
+} from './openSourceAi';
 
 interface HistoryMessage {
   role: 'user' | 'model';
@@ -60,7 +65,7 @@ const TOPIC_RULES: TopicRule[] = [
   {
     track: 'yks',
     keywords: ['üçgen', 'pisagor', 'geometri', 'trigonometri'],
-    reply: `📐 **Geometri & Trigonometri Hap Bilgileri:**\n• **Özel Üçgenler:** \`3-4-5\`, \`5-12-13\`, \`8-15-17\`, \`7-24-25\` • **30-60-90:** \`a, a√3, 2a\`.\n• **Trigonometri:** \`sin²x + cos²x = 1\` ve \`tanx = sinx / cosx\`.`,
+    reply: `📐 **Geometri & Trigonometri Hap Bilgileri:**\n• **Pisagor Teoremi:** Dik üçgende hipotenüs \`c\` için **\`a² + b² = c²\`** geçerlidir.\n• **Özel Üçgenler:** \`3-4-5\`, \`5-12-13\`, \`8-15-17\`, \`7-24-25\` • **30-60-90:** \`a, a√3, 2a\`.\n• **Trigonometri:** \`sin²x + cos²x = 1\` ve \`tanx = sinx / cosx\`.`,
   },
   {
     track: 'yks',
@@ -366,19 +371,39 @@ export async function generateSmartCoachReply(
     }
   }
 
-  // 1. Symbolic Math, Derivative & Word-Problem Solver FIRST
+  // 1. Mistake, Code Bug, Wrong Claim & Language Error Detector
+  const mistakeFound = detectAndExplainMistake(userText, track);
+  if (mistakeFound) {
+    // If the student tested a wrong math answer on an equation, append the true step-by-step fix too!
+    const followUpSolution = mistakeFound.includes('Yanlış Çözümü Yakaladım')
+      ? solveMathStepByStep(userText)
+      : null;
+    const combined = followUpSolution ? `${mistakeFound}\n\n---\n\n${followUpSolution}` : mistakeFound;
+    if (!recentReplies.has(combined)) {
+      return combined;
+    }
+  }
+
+  // 1a. Open-Source CAS Engine (`mathjs` symbolic derivatives, simplification, trig/sqrt/log evaluation)
+  // Run BEFORE simple polynomial regexes so compound expressions like sin(x^2)+3x or sqrt(144)+2^5 aren't truncated!
+  const casSolved = evaluateSymbolicWithMathJs(userText);
+  if (casSolved && !recentReplies.has(casSolved)) {
+    return casSolved;
+  }
+
+  // 1b. Symbolic Math, Equations, Quadratics & Word-Problem Solver
   const mathSolved = solveMathStepByStep(userText);
   if (mathSolved && !recentReplies.has(mathSolved)) {
     return mathSolved;
   }
 
-  // 1a. Deterministic Python / List Comprehension Tracer
+  // 1c. Deterministic Python / List Comprehension Tracer
   const pySolved = tryTracePythonListComp(userText);
   if (pySolved && !recentReplies.has(pySolved)) {
     return pySolved;
   }
 
-  // 1b. Guided Private Lesson Mode ("özel ders", "sıfırdan anlat", "sözlüye çek", "konuşmalı")
+  // 1d. Guided Private Lesson Mode ("özel ders", "sıfırdan anlat", "sözlüye çek", "konuşmalı")
   const matchedLesson = matchGuidedLesson(userText, track);
   if (matchedLesson) {
     const formatted = formatGuidedLessonReply(matchedLesson, true);
@@ -447,6 +472,12 @@ export async function generateSmartCoachReply(
     if (freshReplies.length > 0) {
       return freshReplies.join('\n\n---\n\n');
     }
+  }
+
+  // 3b. Open-Source Typo-Tolerant BM25 Curriculum Retriever over Knowza Study Guides & Flashcards
+  const bm25Reply = searchCurriculumBm25(userText, track);
+  if (bm25Reply && !recentReplies.has(bm25Reply)) {
+    return bm25Reply;
   }
 
   // 4. Live Wikipedia Lookup for any factual question ("tanzimat", "mitokondri", "newton", etc.)

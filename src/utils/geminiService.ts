@@ -4,13 +4,15 @@ import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { CourseCategory } from '../types';
 import { generateSmartCoachReply } from './aiFallbackEngine';
 import { getFirebaseAppInstance } from './firebaseClient';
+import { askOpenSourceEndpoint, getOpenSourceLlmConfig } from './openSourceAi';
 
 export type AiTeachingStyle = 'socratic_tutor' | 'step_by_step' | 'fast_tactic' | 'strict_coach';
 export type AiTrackId = 'yks' | 'lgs' | 'kpss' | 'ehliyet' | 'dil' | 'kodlama';
-export type AiProviderKind = 'gemini_4' | 'firebase_ai' | 'backend_proxy' | 'local_tutor';
+export type AiProviderKind = 'gemini_4' | 'oss_llm' | 'firebase_ai' | 'backend_proxy' | 'local_tutor';
 
 const GEMINI_TUTOR_MODEL = 'gemini-4-hydrogen';
 const GEMINI_LITE_MODEL = 'gemini-3.5-flash-lite';
+const GEMMA_OPEN_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it'] as const;
 const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 const trackInteractionIds: Partial<Record<AiTrackId, string>> = {};
 let firebaseAiBlockedCache: boolean | null = null;
@@ -26,8 +28,16 @@ export function resolveGeminiApiKey(): string {
 }
 
 export function getAiEngineStatusLabel(): { provider: AiProviderKind; label: string; isCloudReady: boolean } {
+  const ossCfg = getOpenSourceLlmConfig();
+  if (ossCfg.url) {
+    return { provider: 'oss_llm', label: `🦙 Açık Kaynak AI (${ossCfg.model})`, isCloudReady: true };
+  }
   if (resolveGeminiApiKey()) {
-    return { provider: 'gemini_4', label: '⚡ Gemini 4 + 3.8 Live Aktif', isCloudReady: true };
+    return {
+      provider: 'gemini_4',
+      label: ossCfg.useGemmaOpenWeights ? '🦙 Gemma 4 Açık Ağırlık Aktif' : '⚡ Gemini 4 + 3.8 Live Aktif',
+      isCloudReady: true,
+    };
   }
   const customOrigin = (((import.meta as unknown as { env?: Record<string, string | undefined> }).env || {}).VITE_API_ORIGIN || '').trim();
   if (customOrigin) {
@@ -36,7 +46,7 @@ export function getAiEngineStatusLabel(): { provider: AiProviderKind; label: str
   if (firebaseAiBlockedCache === false) {
     return { provider: 'firebase_ai', label: '🔥 Firebase AI Logic Aktif', isCloudReady: true };
   }
-  return { provider: 'local_tutor', label: '🧠 Akıllı Özel Ders + Matematik Motoru', isCloudReady: false };
+  return { provider: 'local_tutor', label: '🧠 Açık Kaynak AI + Hata Analizi', isCloudReady: false };
 }
 
 export function normalizeAiTrack(courseId?: CourseCategory): AiTrackId {
@@ -362,9 +372,16 @@ export async function askGeminiCoach(
   const sysPrompt = buildSystemInstruction(track, settings, Boolean(options?.spokenMode));
   const promptText = userText || 'Bu görseldeki ödev sorusunu veya notu inceleyip adım adım açıkla.';
 
-  // 1. Official @google/genai SDK (Interactions API with Gemini 4 Hydrogen / 3.5 Flash-Lite)
+  // 0. Optional Open-Source Self-Hosted LLM (Ollama / LM Studio / vLLM)
+  const ossReply = await askOpenSourceEndpoint(promptText, sysPrompt, history);
+  if (ossReply) {
+    return { text: ossReply.text, success: true, provider: 'oss_llm' };
+  }
+
+  // 1. Official @google/genai SDK (Interactions API with Gemini 4 Hydrogen / 3.5 Flash-Lite or Gemma 4 Open Weights)
   if (customKey) {
     try {
+      const ossCfg = getOpenSourceLlmConfig();
       const client = new GoogleGenAI({ apiKey: customKey });
       const prevId = trackInteractionIds[track];
       const inputPayload: any =
@@ -386,7 +403,11 @@ export async function askGeminiCoach(
                   .join('\n')}\nÖğrenci: ${promptText}`
               : promptText;
 
-      for (const modelName of [GEMINI_TUTOR_MODEL, GEMINI_LITE_MODEL]) {
+      const candidateModels = ossCfg.useGemmaOpenWeights
+        ? [...GEMMA_OPEN_MODELS, GEMINI_LITE_MODEL]
+        : [GEMINI_TUTOR_MODEL, GEMINI_LITE_MODEL];
+
+      for (const modelName of candidateModels) {
         try {
           const interaction = await client.interactions.create({
             model: modelName as any,
@@ -404,7 +425,11 @@ export async function askGeminiCoach(
             if ((interaction as any)?.id) {
               trackInteractionIds[track] = String((interaction as any).id);
             }
-            return { text: reply, success: true, provider: 'gemini_4' };
+            return {
+              text: reply,
+              success: true,
+              provider: modelName.startsWith('gemma-') ? 'oss_llm' : 'gemini_4',
+            };
           }
         } catch {
           // If stale previous_interaction_id caused an error, clear it before next attempt
@@ -474,7 +499,9 @@ export async function askGeminiCoach(
         window.location.protocol === 'capacitor:' ||
         window.location.protocol === 'file:' ||
         window.location.hostname.endsWith('github.io') ||
-        (window.location.hostname === 'localhost' && window.location.port === ''));
+        window.location.port === '4173' ||
+        ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+          window.location.port === ''));
     if (isStaticHost && !customApiOrigin) {
       throw new Error('static_runtime_skip_api');
     }

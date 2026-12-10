@@ -159,7 +159,9 @@ export async function speakCoachText(options: {
     (window.location.protocol === 'capacitor:' ||
       window.location.protocol === 'file:' ||
       window.location.hostname.endsWith('github.io') ||
-      (window.location.hostname === 'localhost' && window.location.port === ''));
+      window.location.port === '4173' ||
+      ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+        window.location.port === ''));
   const ttsEndpoint = customOrigin ? `${customOrigin}/api/tts` : isStaticMobile ? '' : '/api/tts';
   if (ttsEndpoint) {
     try {

@@ -4,6 +4,7 @@ import {
   GUIDED_LESSONS,
   matchGuidedLesson,
   solveMathStepByStep,
+  tryTracePythonListComp,
 } from './localTutorBrain';
 
 interface HistoryMessage {
@@ -13,87 +14,115 @@ interface HistoryMessage {
 
 // ── 2. Knowledge Topics Bank ─────────────────────────────────────────────────
 interface TopicRule {
+  track?: AiTrackId;
   keywords: string[];
   reply: string;
 }
 
 const TOPIC_RULES: TopicRule[] = [
-  // Greetings
-  {
-    keywords: ['merhaba', 'selam', 'naber', 'nasılsın', 'hey', 'hi', 'hello', 'bonjour', 'günaydın', 'iyi akşamlar'],
-    reply: '', // Handled dynamically with varied greeting bank!
-  },
   // Ehliyet / Traffic / Moto
   {
-    keywords: ['hız', 'limit', 'otoyol', 'otoban', 'km/s', 'mph'],
-    reply: `🚗 **Güncel Hız Limitleri Özeti (2026):**\n• **Türkiye (Otomobil B):** Şehir içi \`50\`, Şehirlerarası çift yön \`90\`, Bölünmüş yol \`110\`, Devlet otoyolu \`130\`, YİD otoyolu \`140 km/sa\`.\n• **Fransa (Code):** Şehir içi \`50\`, Tek gidiş-geliş \`80\`, Yağmurlu otoyol \`110\`, Normal otoyol \`130 km/h\`.\n• **Almanya (StVO):** Şehir içi \`50\`, Autobahn önerilen \`130 km/h\`.\n\n❓ Hangi ülke veya araç sınıfı (Araba B / Motor A) için hız kuralı sormak istersin?`,
+    track: 'ehliyet',
+    keywords: ['hız', 'hiz', 'limit', 'otoyol', 'otoban', 'kamyonet', 'km/s', 'mph'],
+    reply: `🚗 **Güncel Hız Limitleri Özeti (2026):**\n• **Otomobil (B):** Şehir içi \`50\`, Çift yön \`90\`, Bölünmüş yol \`110\`, Devlet otoyolu \`130\`, YİD otoyolu \`140 km/sa\`.\n• **Kamyonet / Panelvan:** Şehir içi \`50\`, Çift yön \`80\`, Bölünmüş \`85\`, Otoyol \`95 km/sa\`.\n• **Fransa / Almanya:** Fransa otoyol \`130\` (yağmur \`110\`), Almanya Autobahn önerilen \`130 km/h\`.`,
   },
   {
-    keywords: ['kavşak', 'geçiş hakkı', 'üstünlük', 'ambulans', 'itfaiye', 'polis', 'priorité'],
-    reply: `🚦 **Kavşak & Geçiş Üstünlüğü Kuralı:**\n1. Görev halindeki araç sırası: **Can kurtaran (Ambulans) → İtfaiye → Polis → Sivil Savunma**.\n2. Kontrolsüz kavşakta işaretsiz kesişimde **sağdan gelen araca** (İngiltere'de sağa) yol verilir.\n3. Dönüş yapan sürücüler **karşıdan karşıya geçen yayalara** daima öncelik tanır!`,
+    track: 'ehliyet',
+    keywords: ['kavşak', 'geçiş hakkı', 'geçiş üstünlüğü', 'üstünlük', 'ambulans', 'itfaiye', 'polis'],
+    reply: `🚦 **Kavşak & Geçiş Üstünlüğü Sırası:**\n1. Görev halindeki araç sırası: **Can kurtaran (Ambulans) → İtfaiye → Polis → Sivil Savunma**.\n2. Kontrolsüz kavşakta **dönüş yapan araç düz giden araca**, herkes düz gidiyorsa **soldaki sürücü sağdan gelen araca** yol verir!`,
   },
   {
-    keywords: ['motor', 'motosiklet', 'fren', 'kask', 'buji', 'akü', 'radyatör', 'lastik', 'yağ'],
-    reply: `🏍️ **Motor Tekniği & Motosiklet Güvenliği:**\n• **Frenleme:** Motosiklette durma gücünün ~**%70'i ön fren**, **%30'u arka fren** ile dengeli yapılır.\n• **Ateşleme:** Benzinli motorlarda karışımı **buji**, dizelde ise yüksek basınçla ısınan hava ateşler.\n• **Soğutma & Yağlama:** Hararet göstergesi yükselirse radyatör suyu/termostat; yağ lambası yanarsa motor hemen stop edilir!`,
+    track: 'ehliyet',
+    keywords: ['motosiklet', 'fren', 'kask', 'buji', 'akü', 'radyatör', 'lastik'],
+    reply: `🏍️ **Motor Tekniği & Motosiklet Güvenliği:**\n• **Frenleme:** Motosiklette durma gücünün ~**%70'i ön fren**, **%30'u arka fren** ile dengeli yapılır.\n• **Ateşleme:** Benzinli motorlarda karışımı **buji**, dizelde sıkıştırılan sıcak hava ateşler.`,
   },
   {
-    keywords: ['ilk yardım', 'kalp masajı', 'turnike', 'koma', 'şok', 'heimlich', 'abc'],
-    reply: `🚑 **Ehliyet İlk Yardım Altın Rakamları:**\n• **Kalp Masajı (Yetişkin):** **30 bası / 2 suni solunum**, göğüs **5 cm** çökmeli, hız dakikada **100-120 bası**.\n• **112 Acil** aramasında önce adres ve yaralı sayısı net verilir.\n• **Bilinci kapalı ama solunumu varsa:** **Koma (yarı yüzükoyun yan yatış)** pozisyonu verilir!`,
+    track: 'ehliyet',
+    keywords: ['ilk yardım', 'kalp masajı', 'turnike', 'koma', 'şok', 'heimlich'],
+    reply: `🚑 **Ehliyet İlk Yardım Altın Rakamları:**\n• **Kalp Masajı (Yetişkin):** **30 bası / 2 suni solunum**, göğüs **5 cm** çökmeli, hız dakikada **100-120 bası**.\n• **Bilinci kapalı ama solunumu varsa:** **Koma (yarı yüzükoyun yan yatış)** pozisyonu verilir!`,
   },
-  // Math & Science & Humanities
+  // Math & Science
   {
+    track: 'yks',
+    keywords: ['kloroplast', 'mitokondri', 'fotosentez', 'solunum'],
+    reply: `🧬 **Mitokondri vs Kloroplast Karşılaştırması:**\n• **Mitokondri:** Tüm **ökaryot** canlılarda (bitki + hayvan) bulunur; oksijenli solunumla **ATP üretir**, O₂ tüketip CO₂ verir.\n• **Kloroplast:** Yalnızca **bitki ve fotosentetik alglerde** bulunur; ışık enerjisiyle **besin (glikoz) üretir**, CO₂ alıp O₂ verir.\n• **Ortak Yönleri:** Her ikisi de çift zarlıdır ve kendi DNA, RNA ile ribozomlarına sahiptir!`,
+  },
+  {
+    track: 'yks',
     keywords: ['türev', 'integral', 'limit', 'ekstremum'],
-    reply: `📈 **AYT Türev & İntegral Hızlı Özet:**\n• **Türev:** \`f(x) = xⁿ\` ise \`f'(x) = n·xⁿ⁻¹\`. Zincir kuralında dışın türevi × içinin türevi alınır!\n• **Ekstremum:** \`f'(x) = 0\` noktalarında işaret \`+\` → \`-\` değişirse **yerel maksimum**, \`-\` → \`+\` değişirse **yerel minimum** vardır.\n• **İntegral:** Türevin tersidir (` + '`∫ xⁿ dx = xⁿ⁺¹/(n+1) + C`' + `). Çözmek istediğin belirli bir fonksiyon varsa yaz!`,
+    reply: `📈 **AYT Türev & İntegral Özeti:**\n• **Türev:** \`f(x) = xⁿ\` → \`f'(x) = n·xⁿ⁻¹\`. Sabitin türevi \`0\`dır.\n• **Ekstremum:** \`f'(x) = 0\` köklerinde işaret \`+\` → \`-\` ise **yerel maks**, \`-\` → \`+\` ise **yerel min** olur.\n• **İntegral:** \`∫ xⁿ dx = xⁿ⁺¹/(n+1) + C\`. Somut bir fonksiyon yazarsan türevini ve köklerini hesaplarım!`,
   },
   {
+    track: 'yks',
     keywords: ['logaritma', 'ln', 'üstel'],
-    reply: `🔢 **Logaritma Altın Kuralları:**\n• \`log_a(b·c) = log_a(b) + log_a(c)\`\n• \`log_a(b/c) = log_a(b) - log_a(c)\`\n• \`log_a(bⁿ) = n·log_a(b)\`\n• **Tanım Şartı (ÖSYM Tuzağı!):** Taban \`a > 0\` ve \`a ≠ 1\`, iç kısım \`b > 0\` olmak zorundadır!`,
+    reply: `🔢 **Logaritma Altın Kuralları:**\n• \`log_a(b·c) = log_a(b) + log_a(c)\` ve \`log_a(bⁿ) = n·log_a(b)\`\n• **ÖSYM Tuzağı:** Taban \`a > 0\`, \`a ≠ 1\` ve iç kısım \`b > 0\` olmak zorundadır!`,
   },
   {
-    keywords: ['üçgen', 'pisagor', 'geometri', 'açı', 'trigonometri', 'sin', 'cos', 'tan'],
-    reply: `📐 **Geometri & Trigonometri Hap Bilgileri:**\n• **Özel Dik Üçgenler:** \`3-4-5\`, \`5-12-13\`, \`8-15-17\`, \`7-24-25\` (katlarını görür görmez işaretle!).\n• **30-60-90:** 30° karşısı \`a\`, 60° karşısı \`a√3\`, 90° karşısı \`2a\`.\n• **Trigonometri Temeli:** \`sin²x + cos²x = 1\` ve \`tanx = sinx / cosx\`.`,
+    track: 'yks',
+    keywords: ['üçgen', 'pisagor', 'geometri', 'trigonometri'],
+    reply: `📐 **Geometri & Trigonometri Hap Bilgileri:**\n• **Özel Üçgenler:** \`3-4-5\`, \`5-12-13\`, \`8-15-17\`, \`7-24-25\` • **30-60-90:** \`a, a√3, 2a\`.\n• **Trigonometri:** \`sin²x + cos²x = 1\` ve \`tanx = sinx / cosx\`.`,
   },
   {
-    keywords: ['fizik', 'newton', 'kuvvet', 'ivme', 'enerji', 'elektrik', 'ohm', 'optik', 'basınç'],
-    reply: `⚛️ **Fizik Temel Formül Kutusu:**\n• **Dinamik:** \`F_net = m · a\`\n• **Mekanik Enerji:** \`E_k = ½ m v²\` ve \`E_p = m g h\` (sürtünmesiz ortamda toplam enerji korunur!).\n• **Elektrik (Ohm):** \`V = I · R\`, elektriksel güç \`P = V · I\`. Hangi konudan soru çözelim?`,
+    track: 'yks',
+    keywords: ['fizik', 'newton', 'kuvvet', 'ivme', 'enerji', 'elektrik', 'ohm'],
+    reply: `⚛️ **Fizik Temel Formül Kutusu:**\n• \`F_net = m · a\` • \`E_k = ½ m v²\` • \`E_p = m g h\` • Ohm: \`V = I · R\`, Güç: \`P = V · I\`.`,
   },
   {
-    keywords: ['kimya', 'mol', 'atom', 'periyodik', 'asit', 'baz', 'ph', 'tepkime'],
-    reply: `🧪 **Kimya Kritik Notlar:**\n• **Mol:** \`n = m / M_A\` ve normal koşullarda (NŞA) \`1 mol gaz = 22,4 L\`.\n• **pH Ölçeği:** \`pH < 7\` → **Asit** (turnusolu kırmızıya), \`pH = 7\` → **Nötr**, \`pH > 7\` → **Baz** (turnusolu maviye çevirir).\n• **Periyodik Tablo:** Soldan sağa atom yarıçapı genelde küçülür, iyonlaşma enerjisi artar.`,
+    track: 'yks',
+    keywords: ['kimya', 'mol', 'atom', 'periyodik', 'asit', 'baz', 'ph'],
+    reply: `🧪 **Kimya Kritik Notlar:**\n• **Mol:** \`n = m / M_A\`, NŞA \`1 mol gaz = 22,4 L\`.\n• **pH:** \`pH < 7\` Asit, \`pH = 7\` Nötr, \`pH > 7\` Baz.`,
   },
   {
-    keywords: ['biyoloji', 'hücre', 'mitokondri', 'dna', 'rna', 'mitoz', 'mayoz', 'fotosentez', 'solunum'],
-    reply: `🧬 **Biyoloji Sınav Özeti:**\n• **Mitokondri:** Oksijenli solunumla ATP üretir, kendi DNA/RNA'sı vardır.\n• **Ribozom:** Tüm canlılarda (prokaryot + ökaryot) bulunan zarsız protein sentezi organelidir.\n• **Mitoz vs Mayoz:** Mitozda kromozom sayısı sabit kalır (\`2n → 2n\`, 2 hücre), Mayozda yarıya iner (\`2n → n\`, 4 hücre ve krossing-over ile çeşitlilik!).`,
+    track: 'yks',
+    keywords: ['biyoloji', 'hücre', 'mitoz', 'mayoz', 'ribozom', 'dna', 'rna'],
+    reply: `🧬 **Hücre Bölünmesi (Mitoz vs Mayoz):**\n• **Mitoz:** Vücut hücrelerinde görülür, \`2n → 2n\` (kromozom sabit), 2 özdeş hücre oluşur.\n• **Mayoz:** Üreme ana hücrelerinde görülür, \`2n → n\`, 4 farklı hücre ve krossing-over ile kalıtsal çeşitlilik sağlar!`,
+  },
+  // English / Languages
+  {
+    track: 'dil',
+    keywords: ['past perfect', 'present perfect', 'simple past', 'tense', 'grammar', 'phrasal', 'if clause', 'by the time'],
+    reply: `🇬🇧 **Present Perfect vs Past Perfect & Grammar Özeti:**\n• **Present Perfect (\`have/has + V3\`):** Geçmişte başlayıp etkisi şimdi süren durumlar (\`for, since, already, yet\`) → *"I have lived here since 2021."*\n• **Past Perfect (\`had + V3\`):** Geçmişteki başka bir olaydan **daha önce** tamamlanmış eylem (\`By the time + V2, had + V3\`) → *"By the time she arrived, we had already finished eating."*\n• **If Clause Type 2 / 3:** Type 2 (\`If + V2, would V1\`), Type 3 (\`If + had V3, would have V3\`).`,
+  },
+  // Coding
+  {
+    track: 'kodlama',
+    keywords: ['python', 'javascript', 'react', 'sql', 'algoritma', 'async', 'list comprehension', 'döngü'],
+    reply: `💻 **Yazılım & Debug Özeti:**\n• **Python List Comprehension:** \`[expr for x in iterable if cond]\` yapısında önce \`for\` döner, varsa \`if\` filtrelenir, en son \`expr\` listeye eklenir.\n• **JS Async/Await:** \`async\` fonksiyon içinde \`await\` ile Promise beklenir, hata yakalama \`try / catch\` ile yapılır.`,
+  },
+  // History / Geography / KPSS
+  {
+    track: 'kpss',
+    keywords: ['amasya', 'sivas', 'erzurum', 'kongre', 'genelge'],
+    reply: `📜 **Amasya Genelgesi vs Erzurum & Sivas Kongreleri Farkı:**\n• **Amasya Genelgesi (22 Haziran 1919):** Kurtuluş Savaşı'nın **amacı, gerekçesi ve yöntemi** ilk kez açıklandı (*"Milletin bağımsızlığını yine milletin azim ve kararı kurtaracaktır"*).\n• **Erzurum Kongresi (Temmuz 1919):** Toplanış bakımından **bölgesel**, aldığı kararlar (*Manda ve himaye kabul edilemez*) bakımından **ulusaldır**.\n• **Sivas Kongresi (Eylül 1919):** Hem toplanış hem karar bakımından **tamamen ulusaldır**; tüm cemiyetler *Anadolu ve Rumeli Müdafaa-i Hukuk Cemiyeti* çatısında birleşti ve Temsil Heyeti tüm yurdu temsil eder hale geldi!`,
   },
   {
-    keywords: ['program', 'plan', 'net', 'nasıl çalış', 'motivasyon', 'odak', 'kaç saat', 'sınav'],
-    reply: `📅 **Yüksek Verimli Çalışma Taktiği:**\n1. **Pomodoro + Karma Blok:** 45 dk ders + 10 dk mola. Her gün mutlaka **Paragraf/Okuma + Problem** çöz.\n2. **Hata Defteri Kuralı:** Yanlış yaptığın soruyu o akşam ve 3 gün sonra tekrar çözmeden geçme — netler burada artar!\n3. **Deneme Analizi:** Hangi derste yanlış değil **boş/zaman kaybı** varsa haftalık odağını oraya çevir.`,
+    track: 'kpss',
+    keywords: ['tarih', 'inkılap', 'osmanlı', 'tanzimat', 'cumhuriyet', 'lozan'],
+    reply: `📜 **Tarih & İnkılap Altın Başlıklar:**\n• **1839 Tanzimat Fermanı:** Padişah ilk kez kanun üstünlüğünü kabul etti.\n• **1923 Lozan Antlaşması:** Yeni Türk devletinin tam bağımsızlığı ve kapitülasyonların kalkışı dünyaya kabul ettirildi!`,
   },
   {
-    keywords: ['tense', 'grammar', 'ingilizce', 'phrasal', 'passive', 'if clause', 'kelime'],
-    reply: `🇬🇧 **İngilizce Dilbilgisi İpuçları:**\n• **If Clause Type 1 (Gerçek olasılık):** \`If + Present Simple, will + V1\` (*If you study, you will succeed.*)\n• **If Clause Type 2 (Hayali şu an):** \`If + Past Simple (were), would + V1\`\n• **If Clause Type 3 (Geçmiş pişmanlık):** \`If + had V3, would have V3\`\n✍️ Örnek bir İngilizce cümle yaz, hemen düzeltip analiz edeyim!`,
+    track: 'kpss',
+    keywords: ['coğrafya', 'iklim', 'dağ', 'akarsu', 'nüfus', 'enlem'],
+    reply: `🗺️ **Coğrafya Kritik Kurallar:**\n• **Enlem Etkisi:** Türkiye \`36°-42° Kuzey\` paralelindedir; güneyden kuzeye güneş ışınlarının geliş açısı daralır.\n• **Kırık Dağlar:** Ege'de Horst-Graben (Kaz, Madra, Yunt, Boz, Aydın, Menteşe).`,
+  },
+  // Turkish Literature & Grammar (only matches explicit Turkish grammar words with word boundaries!)
+  {
+    track: 'yks',
+    keywords: ['türkçe', 'paragraf', 'dil bilgisi', 'yazım yanlışı', 'noktalama', 'anlatım bozukluğu'],
+    reply: `✍️ **Türkçe & Paragraf Taktikleri:**\n• **Paragrafta Hız:** Olumsuz köklü sorularda (*ulaşılamaz / değinilmemiştir*) önce soru kökünü okuyup şıklardan anahtar kelime tara.\n• **Yazım Tuzakları:** *"Her şey, bir şey, pek çok, birçok, hiçbir, sağ ol, hoşça kal"* daima ÖSYM favorisidir!`,
   },
   {
-    keywords: ['python', 'javascript', 'react', 'html', 'css', 'sql', 'kod', 'döngü', 'for', 'while', 'bug', 'hata'],
-    reply: `💻 **Yazılım & Debug Rehberi:**\n• **Python Döngü:** Liste elemanları için \`for item in items:\`, şart sağlanana kadar \`while kosul:\` kullan.\n• **JavaScript:** Sabitler için \`const\`, değişenler için \`let\` kullan; asenkron API çağrılarında \`async / await + try / catch\` yaz.\n🛠️ Hata aldığın kod parçasını buraya yapıştır, satır satır inceleyelim!`,
-  },
-  {
-    keywords: ['tarih', 'inkılap', 'osmanlı', 'atatürk', 'tanzimat', 'cumhuriyet', 'lozan', 'kurtuluş'],
-    reply: `📜 **Tarih & İnkılap Altın Başlıklar:**\n• **1839 Tanzimat Fermanı:** İlk kez kanun üstünlüğü ilkesi benimsendi.\n• **1919 Amasya Genelgesi:** Kurtuluş Savaşı'nın amacı, gerekçesi ve yöntemi ("Milletin bağımsızlığını yine milletin azim ve kararı kurtaracaktır") ilan edildi.\n• **1923 Lozan Antlaşması:** Yeni Türk devletinin tam bağımsızlığı ve ekonomik kapitülasyonların kalkışı dünyaya kabul ettirildi!`,
-  },
-  {
-    keywords: ['coğrafya', 'iklim', 'harita', 'dağ', 'akarsu', 'nüfus', 'deprem', 'enlem'],
-    reply: `🗺️ **Coğrafya Kritik Kurallar:**\n• **Enlem Etkisi (Özel vs Mutlak Konum):** Türkiye \`36°-42° Kuzey\` paralelinde yer aldığı için güneyden kuzeye gidildikçe sıcaklık ve güneş ışınlarının geliş açısı düşer.\n• **Yağış Dağılışı:** En fazla yağışı **Doğu Karadeniz**, en az yağışı **Tuz Gölü çevresi ve Iğdır** alır.\n• Kırık dağlar Ege'de (Horst-Graben), kıvrım dağlar Karadeniz ve Akdeniz'dedir.`,
-  },
-  {
-    keywords: ['türkçe', 'paragraf', 'dil bilgisi', 'ek', 'noktalama', 'yazım', 'cümle', 'anlatım'],
-    reply: `✍️ **Türkçe & Paragraf Taktikleri:**\n• **Paragrafta Hız:** Önce soru kökünü ("ulaşılamaz", "değinilmemiştir" gibi) oku, sonra metni tara.\n• **Yazım Tuzakları:** *"Her şey, bir şey, pek çok, birçok, hiçbir, sağ ol, hoşça kal"* daima ÖSYM favorisidir!\n• *"De / Ki" Bağlacı:* Cümleden çıkarınca anlam bozulmuyorsa bağlaçtır ve **ayrı** yazılır.`,
-  },
-  {
-    keywords: ['fonksiyon', 'parabol', 'polinom', 'olasılık', 'çarpanlara', 'denklem', 'kök'],
-    reply: `📊 **Fonksiyon, Parabol & Olasılık İpuçları:**\n• **Parabol \`y = ax² + bx + c\`:** Tepe noktası \`T(r, k)\` için \`r = -b / (2a)\` ve \`k = f(r)\`dir. \`a > 0\` ise kollar yukarı (minimum), \`a < 0\` ise kollar aşağıdır.\n• **Olasılık:** \`P(A) = İstenen Durum Sayısı / Tüm Durumların Sayısı\` (daima \`0 ≤ P(A) ≤ 1\`).`,
+    track: 'yks',
+    keywords: ['program', 'çalışma planı', 'kaç saat', 'motivasyon'],
+    reply: `📅 **Yüksek Verimli Çalışma Taktiği:**\n1. **Pomodoro:** 45 dk odak + 10 dk mola. Her gün Paragraf + Problem rutinini aksatma.\n2. **Hata Defteri:** Yanlış yaptığın soruyu o akşam ve 3 gün sonra tekrar çöz!`,
   },
 ];
+
+function ruleMatchesText(rule: TopicRule, lower: string): boolean {
+  return rule.keywords.some((kw) =>
+    new RegExp(`(^|[^a-zçğıöşü0-9])${kw}(?=$|[^a-zçğıöşü0-9])`, 'i').test(lower)
+  );
+}
 
 interface MiniChatQuestion {
   tag: string;
@@ -337,13 +366,19 @@ export async function generateSmartCoachReply(
     }
   }
 
-  // 1. Symbolic Math & Equation Solver FIRST (even when combined with lesson text!)
+  // 1. Symbolic Math, Derivative & Word-Problem Solver FIRST
   const mathSolved = solveMathStepByStep(userText);
   if (mathSolved && !recentReplies.has(mathSolved)) {
     return mathSolved;
   }
 
-  // 1a. Guided Private Lesson Mode ("özel ders", "sıfırdan anlat", "sözlüye çek", "konuşmalı")
+  // 1a. Deterministic Python / List Comprehension Tracer
+  const pySolved = tryTracePythonListComp(userText);
+  if (pySolved && !recentReplies.has(pySolved)) {
+    return pySolved;
+  }
+
+  // 1b. Guided Private Lesson Mode ("özel ders", "sıfırdan anlat", "sözlüye çek", "konuşmalı")
   const matchedLesson = matchGuidedLesson(userText, track);
   if (matchedLesson) {
     const formatted = formatGuidedLessonReply(matchedLesson, true);
@@ -396,13 +431,21 @@ export async function generateSmartCoachReply(
     ]);
   }
 
-  // 3. Topic Keyword Matching
-  for (const rule of TOPIC_RULES) {
-    if (!rule.reply) continue;
-    if (rule.keywords.some((kw) => lower.includes(kw))) {
-      if (!recentReplies.has(rule.reply)) {
-        return rule.reply;
-      }
+  // 3. Track-Prioritized Multi-Topic Keyword Matching (merges multi-part questions cleanly!)
+  const orderedRules = [
+    ...TOPIC_RULES.filter((r) => r.track === track),
+    ...TOPIC_RULES.filter((r) => r.track !== track),
+  ];
+  const matchedRules = orderedRules.filter(
+    (rule) => rule.reply && ruleMatchesText(rule, lower)
+  );
+  if (matchedRules.length > 0) {
+    const freshReplies = matchedRules
+      .map((r) => r.reply)
+      .filter((r) => !recentReplies.has(r))
+      .slice(0, 2);
+    if (freshReplies.length > 0) {
+      return freshReplies.join('\n\n---\n\n');
     }
   }
 

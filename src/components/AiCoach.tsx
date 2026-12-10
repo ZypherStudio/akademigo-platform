@@ -681,7 +681,7 @@ export const AiCoach: React.FC = () => {
               <div className="inline-flex items-center gap-1 bg-black/25 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide mb-0.5 max-w-full truncate">
                 <Sparkles className="w-2.5 h-2.5 text-yellow-300 shrink-0" />
                 <span className="truncate">
-                  {engineBadge.provider === 'local_tutor' ? 'Özel Ders Motoru' : engineBadge.label}
+                  {engineBadge.provider === 'local_tutor' ? 'Özel Ders AI' : engineBadge.label}
                 </span>
               </div>
               <h2 className="text-sm font-black leading-tight truncate">

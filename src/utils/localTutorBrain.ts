@@ -1,4 +1,4 @@
-// Deterministic Symbolic Math Solver & Guided Private-Lesson Curriculum Engine for Knowza
+// Deterministic Symbolic Math, Calculus, Word-Problem & Guided Private-Lesson Engine for Knowza
 import type { AiTrackId } from './geminiService';
 
 function gcd(a: number, b: number): number {
@@ -18,16 +18,29 @@ function lcm(a: number, b: number): number {
 }
 
 function formatNum(n: number): string {
-  if (Number.isInteger(n)) return String(n);
-  return Number(n.toFixed(3)).toString();
+  const rounded = Math.abs(n) < 1e-9 ? 0 : n;
+  if (Number.isInteger(rounded)) return String(rounded);
+  return Number(rounded.toFixed(3)).toString();
 }
 
-/** Expand simple `k(ax+b)` terms and collect `(coeffX, constant)` for one side of a linear equation. */
+function parseLinearTerm(tok: string): { type: 'x' | 'c'; val: number } | null {
+  if (/^[+-]?\d*(?:\.\d+)?x$/i.test(tok)) {
+    const raw = tok.slice(0, -1);
+    const val = raw === '' || raw === '+' ? 1 : raw === '-' ? -1 : Number(raw);
+    return Number.isNaN(val) ? null : { type: 'x', val };
+  }
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(tok)) {
+    const val = Number(tok);
+    return Number.isNaN(val) ? null : { type: 'c', val };
+  }
+  return null;
+}
+
+/** Expand single-level `k(ax+b)` terms and collect `(coeffX, constant)` for one side of a linear equation. */
 function parseLinearSide(side: string): { x: number; c: number } | null {
   let s = side.replace(/\s+/g, '');
   if (!s) return null;
 
-  // Expand single-level parentheses like 2(x+3) or -(2x-5)
   s = s.replace(/([+-]?\d*)?\(([^()]+)\)/g, (_, multRaw: string, inner: string) => {
     const mult =
       !multRaw || multRaw === '+'
@@ -67,24 +80,273 @@ function parseLinearSide(side: string): { x: number; c: number } | null {
   return { x: xSum, c: cSum };
 }
 
-function parseLinearTerm(tok: string): { type: 'x' | 'c'; val: number } | null {
-  if (/^[+-]?\d*(?:\.\d+)?x$/i.test(tok)) {
-    const raw = tok.slice(0, -1);
-    const val = raw === '' || raw === '+' ? 1 : raw === '-' ? -1 : Number(raw);
-    return Number.isNaN(val) ? null : { type: 'x', val };
+function formatPolyTerm(coeff: number, power: number, isFirst: boolean): string {
+  if (Math.abs(coeff) < 1e-9) return '';
+  const sign = coeff < 0 ? (isFirst ? '-' : ' - ') : isFirst ? '' : ' + ';
+  const absVal = Math.abs(coeff);
+  const coeffStr = power > 0 && absVal === 1 ? '' : formatNum(absVal);
+  const varStr = power === 0 ? '' : power === 1 ? 'x' : `x^${power}`;
+  return `${sign}${coeffStr}${varStr}`;
+}
+
+function formatPoly(terms: Array<{ coeff: number; power: number }>): string {
+  const nonZero = terms
+    .filter((t) => Math.abs(t.coeff) > 1e-9)
+    .sort((a, b) => b.power - a.power);
+  if (nonZero.length === 0) return '0';
+  return nonZero.map((t, i) => formatPolyTerm(t.coeff, t.power, i === 0)).join('');
+}
+
+function evalPoly(terms: Array<{ coeff: number; power: number }>, x: number): number {
+  return terms.reduce((acc, t) => acc + t.coeff * Math.pow(x, t.power), 0);
+}
+
+/** Solve polynomial derivatives & extremum points, e.g. `f(x) = x^3 - 6x^2 + 9x`. */
+function trySolveDerivative(raw: string): string | null {
+  if (!/(türev|ekstremum|f'\s*\(|d\/dx)/i.test(raw)) return null;
+  const polyMatch = raw
+    .replace(/x²/gi, 'x^2')
+    .replace(/x³/gi, 'x^3')
+    .replace(/\s+/g, '')
+    .match(/(?:f\(x\)=|y=)?([+-]?(?:\d*(?:\.\d+)?)x(?:\^\d+)?(?:[+-]\d*(?:\.\d+)?x?(?:\^\d+)?)+|[+-]?\d*x\^\d+)/i);
+  if (!polyMatch) return null;
+
+  const expr = polyMatch[1];
+  const normalized = expr.startsWith('+') || expr.startsWith('-') ? expr : `+${expr}`;
+  const rawTerms = normalized.match(/[+-][^+-]+/g);
+  if (!rawTerms) return null;
+
+  const parsedTerms: Array<{ coeff: number; power: number }> = [];
+  for (const tok of rawTerms) {
+    const m = tok.match(/^([+-]?\d*(?:\.\d+)?)(?:x(?:\^(\d+))?)?$/i);
+    if (!m) return null;
+    const hasX = /x/i.test(tok);
+    const cRaw = m[1];
+    const coeff =
+      hasX && (cRaw === '' || cRaw === '+')
+        ? 1
+        : hasX && cRaw === '-'
+          ? -1
+          : Number(cRaw);
+    const power = hasX ? (m[2] ? Number(m[2]) : 1) : 0;
+    if (Number.isNaN(coeff) || Number.isNaN(power)) return null;
+    parsedTerms.push({ coeff, power });
   }
-  if (/^[+-]?\d+(?:\.\d+)?$/.test(tok)) {
-    const val = Number(tok);
-    return Number.isNaN(val) ? null : { type: 'c', val };
+
+  const derivTerms = parsedTerms
+    .filter((t) => t.power > 0)
+    .map((t) => ({ coeff: t.coeff * t.power, power: t.power - 1 }));
+  const secondDerivTerms = derivTerms
+    .filter((t) => t.power > 0)
+    .map((t) => ({ coeff: t.coeff * t.power, power: t.power - 1 }));
+
+  const derivStr = formatPoly(derivTerms);
+  const fStr = formatPoly(parsedTerms);
+
+  let extraAnalysis = '';
+  const evalXMatch = raw.match(/(?:x\s*=\s*|f'\(\s*)(-?\d+(?:\.\d+)?)/i);
+  if (evalXMatch) {
+    const xVal = Number(evalXMatch[1]);
+    extraAnalysis = `\n3. \`x = ${formatNum(xVal)}\` noktasındaki türev: \`f'(${formatNum(xVal)}) = ${formatNum(evalPoly(derivTerms, xVal))}\``;
+  } else {
+    // Check quadratic or linear derivative roots for extremum analysis
+    const a2 = derivTerms.find((t) => t.power === 2)?.coeff || 0;
+    const b1 = derivTerms.find((t) => t.power === 1)?.coeff || 0;
+    const c0 = derivTerms.find((t) => t.power === 0)?.coeff || 0;
+
+    if (Math.abs(a2) > 1e-9) {
+      const delta = b1 * b1 - 4 * a2 * c0;
+      if (delta > 1e-9) {
+        const r1 = (-b1 - Math.sqrt(delta)) / (2 * a2);
+        const r2 = (-b1 + Math.sqrt(delta)) / (2 * a2);
+        const roots = [r1, r2].sort((u, v) => u - v);
+        const lines = roots.map((r) => {
+          const f2 = evalPoly(secondDerivTerms, r);
+          const kind = f2 < 0 ? 'Yerel Maksimum' : f2 > 0 ? 'Yerel Minimum' : 'Dönüm/Sabit';
+          return `   • \`x = ${formatNum(r)}\` → **${kind}** (\`f(${formatNum(r)}) = ${formatNum(evalPoly(parsedTerms, r))}\`)`;
+        });
+        extraAnalysis = `\n3. **Ekstremum Noktaları** (\`f'(x) = 0\`):\n${lines.join('\n')}`;
+      } else if (Math.abs(delta) <= 1e-9) {
+        const r = -b1 / (2 * a2);
+        extraAnalysis = `\n3. \`f'(x) = 0\` denkleminin çift katlı kökü \`x = ${formatNum(r)}\` işareti değiştirmediğinden yerel ekstremum yoktur.`;
+      } else {
+        extraAnalysis = `\n3. \`f'(x) = 0\` denkleminin gerçel kökü olmadığından (\`Δ < 0\`) fonksiyon daima monoton (ekstremumsuz) olur.`;
+      }
+    } else if (Math.abs(b1) > 1e-9) {
+      const r = -c0 / b1;
+      const kind = b1 > 0 ? 'Yerel Minimum' : 'Yerel Maksimum';
+      extraAnalysis = `\n3. **Ekstremum Noktası (\`f'(x) = 0\`):** \`x = ${formatNum(r)}\` noktasında **${kind}** vardır (\`f(${formatNum(r)}) = ${formatNum(evalPoly(parsedTerms, r))}\`).`;
+    }
+  }
+
+  return (
+    `📈 **Adım Adım Türev & Ekstremum Çözümü:**\n\n` +
+    `Fonksiyon: \`f(x) = ${fStr}\`\n` +
+    `1. Kuvvet kuralını (\`xⁿ → n·xⁿ⁻¹\`) her terime uygula.\n` +
+    `2. **Türev:** \`f'(x) = ${derivStr}\`` +
+    extraAnalysis
+  );
+}
+
+/** Parse classic Turkish linear word problems: "Bir sayının A katının B fazlası/eksiği, C fazlasına/eksiğine eşitse..." */
+function trySolveTurkishWordProblem(raw: string): string | null {
+  const m = raw.match(
+    /bir\s+say[ıi]n[ıi]n\s+(\d+)\s*kat[ıi]n[ıi]n\s+(\d+)\s*(eksiği|eksigi|fazlas[ıi])[^0-9]+ayn[ıi]\s+say[ıi]n[ıi]n\s+(\d+)\s*(eksiği|eksigi|fazlas[ıi])/i
+  );
+  if (m) {
+    const a = Number(m[1]);
+    const b = /eksi/i.test(m[2 + 1]) ? -Number(m[2]) : Number(m[2]);
+    const d = /eksi/i.test(m[5]) ? -Number(m[4]) : Number(m[4]);
+    const netX = a - 1;
+    if (netX !== 0) {
+      const ans = (d - b) / netX;
+      return (
+        `🧮 **Adım Adım Sözel Sayı Problemi Çözümü:**\n\n` +
+        `Sayıya \`x\` diyelim:\n` +
+        `1. Denklemi kur: \`${a}x ${b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`} = x ${d >= 0 ? `+ ${d}` : `- ${Math.abs(d)}`}\`\n` +
+        `2. \`x\`'leri sola, sayıları sağa topla: \`${netX}x = ${formatNum(d - b)}\`\n` +
+        `3. Bölme: \`x = ${formatNum(d - b)} / ${netX}\`\n\n` +
+        `✅ **Sonuç:** Bu sayı **${formatNum(ans)}** olur.`
+      );
+    }
+  }
+
+  const mConst = raw.match(
+    /bir\s+say[ıi]n[ıi]n\s+(\d+)\s*kat[ıi]n[ıi]n\s+(\d+)\s*(eksiği|eksigi|fazlas[ıi])\s+(-?\d+)/i
+  );
+  if (mConst) {
+    const a = Number(mConst[1]);
+    const b = /eksi/i.test(mConst[3]) ? -Number(mConst[2]) : Number(mConst[2]);
+    const rhs = Number(mConst[4]);
+    if (a !== 0) {
+      const ans = (rhs - b) / a;
+      return (
+        `🧮 **Adım Adım Sözel Problem Çözümü:**\n\n` +
+        `1. Sayıya \`x\` de: \`${a}x ${b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`} = ${rhs}\`\n` +
+        `2. \`${a}x = ${formatNum(rhs - b)}\` → \`x = ${formatNum(ans)}\`\n\n` +
+        `✅ **Sonuç:** **${formatNum(ans)}**`
+      );
+    }
   }
   return null;
 }
 
-/** Step-by-step symbolic solver for Turkish math prompts (equations, quadratics, percentages, EBOB/EKOK, roots, arithmetic). */
+/** Sequential percentage changes ("800 TL'ye önce %20 zam sonra %20 indirim...") & single percentages. */
+function trySolvePercentages(raw: string): string | null {
+  const normalized = raw.replace(/,/g, '.');
+  const sequentialOps = [...normalized.matchAll(/%\s*(\d+(?:\.\d+)?)\s*(zam|artış|artir|fazla|kâr|kar|indirim|eksik|eksiğ|zarar|azalış|düş)/gi)];
+  const baseLead = normalized.match(/(\d+(?:\.\d+)?)\s*(?:tl|lira|₺|ürün|fiyat|sayı|puan)?/i);
+
+  if (sequentialOps.length >= 2 && baseLead) {
+    let cur = Number(baseLead[1]);
+    if (!Number.isNaN(cur) && cur > 0) {
+      const steps: string[] = [];
+      sequentialOps.forEach((op, i) => {
+        const rate = Number(op[1]);
+        const isInc = /(zam|artış|artir|fazla|kâr|kar)/i.test(op[2]);
+        const delta = (cur * rate) / 100;
+        const prev = cur;
+        cur = isInc ? cur + delta : cur - delta;
+        steps.push(
+          `${i + 1}. **%${formatNum(rate)} ${isInc ? 'Zam' : 'İndirim'}:** \`${formatNum(prev)} ${isInc ? '+' : '-'} ${formatNum(delta)} = ${formatNum(cur)}\``
+        );
+      });
+      return (
+        `🧮 **Adım Adım Zincirleme Yüzde Çözümü:**\n\n` +
+        `Başlangıç değeri: \`${baseLead[1]}\` *(Dikkat: Yüzdeler birbirini doğrudan götürmez, ikinci yüzde yeni tutar üzerinden hesaplanır!)*\n` +
+        `${steps.join('\n')}\n\n` +
+        `✅ **Son Fiyat / Sonuç:** **${formatNum(cur)}**`
+      );
+    }
+  }
+
+  // Strictly match `Base %Rate` (e.g. `200 %20 fazlası`, `500'ün %15'i`) without ever splitting `%20` into `2` and `0`
+  const singleBasePct = normalized.match(
+    /(^|\s)(\d+(?:\.\d+)?)\s*(?:'?[uü]n|'?(?:i|ı|nın|nin|nun|nün|sayısının|tl|₺)?)\s*%\s*(\d+(?:\.\d+)?)/i
+  );
+  if (singleBasePct) {
+    const base = Number(singleBasePct[2]);
+    const rate = Number(singleBasePct[3]);
+    if (!Number.isNaN(base) && !Number.isNaN(rate)) {
+      const delta = (base * rate) / 100;
+      if (/(fazla|zam|artış|kâr|kar|ekle)/i.test(normalized)) {
+        return `🧮 **Adım Adım Yüzde Artışı:** \`(${formatNum(base)} × ${formatNum(rate)}) / 100 = ${formatNum(delta)}\` → \`${formatNum(base)} + ${formatNum(delta)} =\` ✅ **${formatNum(base + delta)}**`;
+      }
+      if (/(eksiğ|eksik|indirim|azalış|zarar|düş)/i.test(normalized)) {
+        return `🧮 **Adım Adım Yüzde İndirimi:** \`(${formatNum(base)} × ${formatNum(rate)}) / 100 = ${formatNum(delta)}\` → \`${formatNum(base)} - ${formatNum(delta)} =\` ✅ **${formatNum(base - delta)}**`;
+      }
+      return `🧮 **Yüzde Hesabı:** \`(${formatNum(base)} × ${formatNum(rate)}) / 100 =\` ✅ **${formatNum(delta)}**`;
+    }
+  }
+
+  return null;
+}
+
+/** Deterministic Python list comprehension tracer: e.g. `[x*2 for x in range(1, 5) if x % 2 == 0]` */
+export function tryTracePythonListComp(raw: string): string | null {
+  const m = raw.match(/\[([^[\]]+)\s+for\s+([a-zA-Z_]\w*)\s+in\s+range\(\s*(-?\d+)\s*(?:,\s*(-?\d+))?(?:\s*,\s*(-?\d+))?\s*\)(?:\s+if\s+([^[\]]+))?\]/);
+  if (!m) return null;
+
+  const exprRaw = m[1].trim();
+  const varName = m[2].trim();
+  const start = m[4] !== undefined ? Number(m[3]) : 0;
+  const stop = m[4] !== undefined ? Number(m[4]) : Number(m[3]);
+  const step = m[5] !== undefined ? Number(m[5]) : 1;
+  const condRaw = m[6]?.trim() || '';
+
+  if (step === 0 || Math.abs(stop - start) > 60) return null;
+  const safeToken = new RegExp(`^[0-9+\\-*/%<>=!&|()\\s${varName}]+$`);
+  if (!safeToken.test(exprRaw.replace(/\*\*/g, '*')) || (condRaw && !safeToken.test(condRaw))) {
+    return null;
+  }
+
+  const values: number[] = [];
+  const traceLines: string[] = [];
+  for (let val = start; step > 0 ? val < stop : val > stop; val += step) {
+    let passes = true;
+    if (condRaw) {
+      try {
+        const condFn = new Function(varName, `"use strict"; return Boolean(${condRaw});`);
+        passes = Boolean(condFn(val));
+      } catch {
+        return null;
+      }
+    }
+    if (!passes) {
+      traceLines.push(`• \`${varName} = ${val}\` → koşul sağlanmadı (atlandı)`);
+      continue;
+    }
+    try {
+      const exprFn = new Function(varName, `"use strict"; return (${exprRaw});`);
+      const out = exprFn(val);
+      values.push(out);
+      traceLines.push(`• \`${varName} = ${val}\` → \`${exprRaw} = ${out}\``);
+    } catch {
+      return null;
+    }
+  }
+
+  return (
+    `💻 **Python List Comprehension Adım Adım Analizi:**\n\n` +
+    `\`range(${m[3]}${m[4] !== undefined ? `, ${m[4]}` : ''}${m[5] !== undefined ? `, ${m[5]}` : ''})\` aralığı:\n` +
+    `${traceLines.join('\n')}\n\n` +
+    `✅ **Ekran Çıktısı:** \`[${values.join(', ')}]\``
+  );
+}
+
+/** Step-by-step symbolic solver for Turkish math prompts (equations, quadratics, derivatives, percentages, word problems, EBOB/EKOK, roots, arithmetic). */
 export function solveMathStepByStep(raw: string): string | null {
   const normalizedRaw = raw.replace(/,/g, '.').trim();
 
-  // 1. EBOB / EKOK (OBEB / OKEK)
+  // 0. Symbolic Derivative / Extremum (before equation extraction!)
+  const derivSolved = trySolveDerivative(raw);
+  if (derivSolved) return derivSolved;
+
+  // 1. Word problem ("bir sayının 3 katının 5 eksiği...")
+  const wordSolved = trySolveTurkishWordProblem(raw);
+  if (wordSolved) return wordSolved;
+
+  // 2. EBOB / EKOK
   if (/\b(ebob|ekok|obeb|okek)\b/i.test(normalizedRaw)) {
     const nums = (normalizedRaw.match(/\d+/g) || [])
       .map(Number)
@@ -97,124 +359,98 @@ export function solveMathStepByStep(raw: string): string | null {
       return (
         `🔢 **Adım Adım EBOB & EKOK Çözümü:**\n\n` +
         `Sayılar: \`${nums.join(', ')}\`\n` +
-        `1. **EBOB (En Büyük Ortak Bölen):** Tüm sayıları aynı anda bölebilen en büyük doğal sayı → **${g}**\n` +
+        `1. **EBOB (En Büyük Ortak Bölen):** Tüm sayıları aynı anda bölebilen en büyük sayı → **${g}**\n` +
         `2. **EKOK (En Küçük Ortak Kat):** Sayıların ortak katlarının en küçüğü${nums.length === 2 ? ` (\`${a} × ${b} / ${g}\`)` : ''} → **${l}**\n\n` +
         `✅ **Sonuç:** \`EBOB = ${g}\` • \`EKOK = ${l}\``
       );
     }
   }
 
-  // 2. Percentages (including fazlası / eksiği / zammı / indirimi)
-  const pctMatch =
-    normalizedRaw.match(/(\d+(?:\.\d+)?)\s*(?:'?[uü]n|'?(?:i|ı|nın|nin|nun|nün|sayısının|tl|lira))?\s*%\s*(\d+(?:\.\d+)?)/i) ||
-    normalizedRaw.match(/%\s*(\d+(?:\.\d+)?)\s*(?:i|ı|si|sı|of)?\s*(\d+(?:\.\d+)?)/i);
-  if (pctMatch) {
-    const base = Number(pctMatch[1]);
-    const rate = Number(pctMatch[2]);
-    if (!Number.isNaN(base) && !Number.isNaN(rate)) {
-      const delta = (base * rate) / 100;
-      const isIncrease = /(fazla|zam|artış|kâr|kar|ekle)/i.test(normalizedRaw);
-      const isDecrease = /(eksiğ|eksik|indirim|azalış|zarar|düş)/i.test(normalizedRaw);
-      if (isIncrease) {
-        return (
-          `🧮 **Adım Adım Yüzde Artışı Çözümü:**\n\n` +
-          `1. Önce %${rate} tutarını bul: \`(${base} × ${rate}) / 100 = ${formatNum(delta)}\`\n` +
-          `2. Ana sayıya ekle: \`${base} + ${formatNum(delta)} = ${formatNum(base + delta)}\`\n\n` +
-          `✅ **Sonuç:** **${formatNum(base + delta)}**`
-        );
-      }
-      if (isDecrease) {
-        return (
-          `🧮 **Adım Adım Yüzde İndirimi / Eksiği Çözümü:**\n\n` +
-          `1. Önce %${rate} tutarını bul: \`(${base} × ${rate}) / 100 = ${formatNum(delta)}\`\n` +
-          `2. Ana sayıdan çıkar: \`${base} - ${formatNum(delta)} = ${formatNum(base - delta)}\`\n\n` +
-          `✅ **Sonuç:** **${formatNum(base - delta)}**`
-        );
-      }
-      return (
-        `🧮 **Adım Adım Yüzde Çözümü:**\n\n` +
-        `1. Formül: \`(Sayı × Yüzde) / 100\`\n` +
-        `2. İşlem: \`(${base} × ${rate}) / 100 = ${formatNum(delta)}\`\n\n` +
-        `✅ **Sonuç:** **${formatNum(delta)}**`
-      );
-    }
-  }
+  // 3. Percentages (chained or single)
+  const pctSolved = trySolvePercentages(raw);
+  if (pctSolved) return pctSolved;
 
-  // Extract pure math expression if user wrote prose around it (e.g., "2x + 5 = 17 çöz")
-  const eqCandidate = normalizedRaw
-    .replace(/\b(çöz|hesapla|nedir|kaçtır|bul|denklem(?:ini)?|denklemi|lütfen)\b/gi, ' ')
-    .replace(/\s+/g, '')
-    .replace(/x²/gi, 'x^2');
+  // Extract pure math equation token cleanly so surrounding Turkish words like "çöz", "denkleminin kökleri" never interfere!
+  const eqMatch = raw
+    .replace(/x²/gi, 'x^2')
+    .replace(/,/g, '.')
+    .match(/([0-9xX()+\-*/^.\s]+=+[0-9xX()+\-*/^.\s]+)/);
 
-  // 3. Quadratic equations ax^2 + bx + c = 0 (supports left = 0 or left = const)
-  const quadMatch = eqCandidate.match(/^(-?\d*(?:\.\d+)?)x\^2([+-]\d*(?:\.\d+)?x)?([+-]\d+(?:\.\d+)?)?=(-?\d+(?:\.\d+)?)$/);
-  if (quadMatch) {
-    const aRaw = quadMatch[1];
-    const a = aRaw === '' || aRaw === '+' ? 1 : aRaw === '-' ? -1 : Number(aRaw);
-    let b = 0;
-    if (quadMatch[2]) {
-      const bRaw = quadMatch[2].slice(0, -1);
-      b = bRaw === '' || bRaw === '+' ? 1 : bRaw === '-' ? -1 : Number(bRaw);
-    }
-    const cLeft = quadMatch[3] ? Number(quadMatch[3]) : 0;
-    const cRight = Number(quadMatch[4]);
-    const c = cLeft - cRight;
-    if (a !== 0 && [a, b, c].every((v) => !Number.isNaN(v))) {
-      const delta = b * b - 4 * a * c;
-      if (delta < 0) {
-        return (
-          `📐 **İkinci Dereceden Denklem (Diskriminant Analizi):**\n\n` +
-          `Standart biçim: \`${a}x² ${b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`}x ${c >= 0 ? `+ ${c}` : `- ${Math.abs(c)}`} = 0\`\n` +
-          `1. \`Δ = b² - 4ac = (${b})² - 4·(${a})·(${c}) = ${formatNum(delta)}\`\n` +
-          `2. \`Δ < 0\` olduğu için denklemin **gerçel (reel) kökü yoktur** (Çözüm Kümesi = \`∅\`).`
-        );
+  if (eqMatch) {
+    const eqCandidate = eqMatch[1].replace(/\s+/g, '');
+
+    // 4a. Quadratic equation ax^2 + bx + c = rhs
+    const quadMatch = eqCandidate.match(
+      /^(-?\d*(?:\.\d+)?)x\^2([+-]\d*(?:\.\d+)?x)?([+-]\d+(?:\.\d+)?)?=(-?\d+(?:\.\d+)?)$/i
+    );
+    if (quadMatch) {
+      const aRaw = quadMatch[1];
+      const a = aRaw === '' || aRaw === '+' ? 1 : aRaw === '-' ? -1 : Number(aRaw);
+      let b = 0;
+      if (quadMatch[2]) {
+        const bRaw = quadMatch[2].slice(0, -1);
+        b = bRaw === '' || bRaw === '+' ? 1 : bRaw === '-' ? -1 : Number(bRaw);
       }
-      const sqrtD = Math.sqrt(delta);
-      const x1 = (-b - sqrtD) / (2 * a);
-      const x2 = (-b + sqrtD) / (2 * a);
-      return (
-        `📐 **Adım Adım İkinci Dereceden Denklem Çözümü:**\n\n` +
-        `Standart biçim: \`${a}x² ${b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`}x ${c >= 0 ? `+ ${c}` : `- ${Math.abs(c)}`} = 0\`\n` +
-        `1. Diskriminant: \`Δ = b² - 4ac = ${formatNum(delta)}\`\n` +
-        `2. Kök formülü: \`x = (-b ± √Δ) / (2a)\`\n` +
-        (delta === 0
-          ? `\n✅ **Çakışık Tek Kök:** \`x₁ = x₂ = ${formatNum(x1)}\``
-          : `\n✅ **Kökler:** \`x₁ = ${formatNum(x1)}\` ve \`x₂ = ${formatNum(x2)}\``)
-      );
-    }
-  }
-
-  // 4. General Linear Equation on both sides (e.g., 5x - 3 = 2x + 12, 2(x+3) = 14)
-  if (eqCandidate.includes('=') && /x/i.test(eqCandidate)) {
-    const parts = eqCandidate.split('=');
-    if (parts.length === 2) {
-      const left = parseLinearSide(parts[0]);
-      const right = parseLinearSide(parts[1]);
-      if (left && right) {
-        const netX = left.x - right.x;
-        const netC = right.c - left.c;
-        if (netX === 0) {
-          return netC === 0
-            ? '📐 **Özdeşlik!** Her iki taraf birbirine tamamen eşit olduğu için tüm gerçel sayılar (`ℝ`) çözümüdür.'
-            : '📐 **Çözümsüz Denklem!** `x` terimleri birbirini götürdü ve geriye eşit olmayan sayılar kaldı (`Ç.K = ∅`).';
+      const cLeft = quadMatch[3] ? Number(quadMatch[3]) : 0;
+      const cRight = Number(quadMatch[4]);
+      const c = cLeft - cRight;
+      if (a !== 0 && [a, b, c].every((v) => !Number.isNaN(v))) {
+        const delta = b * b - 4 * a * c;
+        if (delta < 0) {
+          return (
+            `📐 **İkinci Dereceden Denklem (Diskriminant Analizi):**\n\n` +
+            `Standart biçim: \`${a}x² ${b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`}x ${c >= 0 ? `+ ${c}` : `- ${Math.abs(c)}`} = 0\`\n` +
+            `1. \`Δ = b² - 4ac = (${b})² - 4·(${a})·(${c}) = ${formatNum(delta)}\`\n` +
+            `2. \`Δ < 0\` olduğu için denklemin **gerçel (reel) kökü yoktur** (Reel Çözüm Kümesi = \`∅\`; karmaşık kökleri \`x = (${-b} ± i√${formatNum(-delta)}) / ${2 * a}\`).`
+          );
         }
-        const xVal = netC / netX;
+        const sqrtD = Math.sqrt(delta);
+        const x1 = (-b - sqrtD) / (2 * a);
+        const x2 = (-b + sqrtD) / (2 * a);
         return (
-          `📐 **Adım Adım Denklem Çözümü:**\n\n` +
-          `Verilen: \`${parts[0]} = ${parts[1]}\`\n` +
-          `1. \`x\` terimlerini sol tarafta, sabit sayıları sağ tarafta topla:\n` +
-          `   \`${formatNum(netX)}x = ${formatNum(netC)}\`\n` +
-          `2. Her iki tarafı \`${formatNum(netX)}\` ile böl:\n` +
-          `   \`x = ${formatNum(netC)} / ${formatNum(netX)}\`\n\n` +
-          `✅ **Sonuç:** \`x = ${formatNum(xVal)}\``
+          `📐 **Adım Adım İkinci Dereceden Denklem Çözümü:**\n\n` +
+          `Standart biçim: \`${a}x² ${b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`}x ${c >= 0 ? `+ ${c}` : `- ${Math.abs(c)}`} = 0\`\n` +
+          `1. Diskriminant: \`Δ = b² - 4ac = (${b})² - 4·(${a})·(${c}) = ${formatNum(delta)}\`\n` +
+          `2. Kök formülü: \`x = (-b ± √Δ) / (2a)\`\n` +
+          (delta === 0
+            ? `\n✅ **Çakışık Tek Kök:** \`x₁ = x₂ = ${formatNum(x1)}\``
+            : `\n✅ **Kökler:** \`x₁ = ${formatNum(x1)}\` ve \`x₂ = ${formatNum(x2)}\``)
         );
+      }
+    }
+
+    // 4b. General Linear Equation with parentheses & x on either/both sides
+    if (/x/i.test(eqCandidate) && !/\^/.test(eqCandidate)) {
+      const parts = eqCandidate.split('=');
+      if (parts.length === 2) {
+        const left = parseLinearSide(parts[0]);
+        const right = parseLinearSide(parts[1]);
+        if (left && right) {
+          const netX = left.x - right.x;
+          const netC = right.c - left.c;
+          if (netX === 0) {
+            return netC === 0
+              ? '📐 **Özdeşlik!** Her iki taraf birbirine tamamen eşit olduğu için tüm gerçel sayılar (`ℝ`) çözümüdür.'
+              : '📐 **Çözümsüz Denklem!** `x` terimleri birbirini götürdü ve geriye eşit olmayan sayılar kaldı (`Ç.K = ∅`).';
+          }
+          const xVal = netC / netX;
+          return (
+            `📐 **Adım Adım Denklem Çözümü:**\n\n` +
+            `Verilen: \`${parts[0]} = ${parts[1]}\`\n` +
+            `1. Parantezleri açıp \`x\` terimlerini sol tarafta, sabit sayıları sağ tarafta topla:\n` +
+            `   \`${formatNum(netX)}x = ${formatNum(netC)}\`\n` +
+            `2. Her iki tarafı \`${formatNum(netX)}\` ile böl:\n` +
+            `   \`x = ${formatNum(netC)} / ${formatNum(netX)}\`\n\n` +
+            `✅ **Sonuç:** \`x = ${formatNum(xVal)}\``
+          );
+        }
       }
     }
   }
 
   // 5. Square Root
   const sqrtMatch = normalizedRaw.match(/(?:√|kök(?:ü)?\s*)(\d+)/i);
-  if (sqrtMatch) {
+  if (sqrtMatch && !/[x=]/i.test(normalizedRaw)) {
     const n = Number(sqrtMatch[1]);
     if (n >= 0 && n <= 1000000) {
       const val = Math.sqrt(n);
@@ -238,28 +474,27 @@ export function solveMathStepByStep(raw: string): string | null {
     }
   }
 
-  // 6. Safe arithmetic expression
-  const mathCleaned = normalizedRaw
-    .replace(/×/g, '*')
-    .replace(/÷/g, '/')
-    .replace(/(\d)\s*x\s*(\d)/gi, '$1*$2');
-  const mathExprMatch = mathCleaned.match(/([0-9]+(?:\.[0-9]+)?(?:\s*[\+\-\*\/\^]\s*[0-9\(\)\.]+)+)/);
-  if (mathExprMatch) {
-    const expr = mathExprMatch[1].replace(/\^/g, '**').trim();
-    if (/^[0-9\+\-\*\/\.\(\)\s]+$/.test(expr) && expr.length <= 64) {
-      try {
-        const fn = new Function(`"use strict"; return (${expr});`);
-        const res = fn();
-        if (typeof res === 'number' && Number.isFinite(res)) {
-          return (
-            `🧮 **Adım Adım İşlem Önceliği:**\n\n` +
-            `İfade: \`${mathExprMatch[1]}\`\n` +
-            `• Sıra: Parantez → Üslü Sayılar → Çarpma/Bölme → Toplama/Çıkarma.\n\n` +
-            `✅ **Sonuç:** **${formatNum(res)}**`
-          );
+  // 6. Safe Pure Arithmetic Expression (NEVER run if string contains algebra `x`, `f(x)`, `=` or Python brackets!)
+  if (!/[x=\[\]]/i.test(normalizedRaw)) {
+    const mathCleaned = normalizedRaw.replace(/×/g, '*').replace(/÷/g, '/');
+    const mathExprMatch = mathCleaned.match(/([0-9]+(?:\.[0-9]+)?(?:\s*[\+\-\*\/\^]\s*[0-9\(\)\.]+)+)/);
+    if (mathExprMatch) {
+      const expr = mathExprMatch[1].replace(/\^/g, '**').trim();
+      if (/^[0-9\+\-\*\/\.\(\)\s]+$/.test(expr) && expr.length <= 64) {
+        try {
+          const fn = new Function(`"use strict"; return (${expr});`);
+          const res = fn();
+          if (typeof res === 'number' && Number.isFinite(res)) {
+            return (
+              `🧮 **Adım Adım İşlem Önceliği:**\n\n` +
+              `İfade: \`${mathExprMatch[1]}\`\n` +
+              `• Sıra: Parantez → Üslü Sayılar → Çarpma/Bölme → Toplama/Çıkarma.\n\n` +
+              `✅ **Sonuç:** **${formatNum(res)}**`
+            );
+          }
+        } catch {
+          // Ignore invalid syntax
         }
-      } catch {
-        // Ignore invalid syntax
       }
     }
   }
@@ -332,10 +567,10 @@ export const GUIDED_LESSONS: GuidedLessonPlan[] = [
   {
     id: 'lesson_present_perfect',
     track: 'dil',
-    keywords: ['present perfect', 'simple past', 'tense', 'grammar', 'speaking', 'diyalog'],
-    title: 'İngilizce: Present Perfect vs Simple Past & Speaking',
-    step1Concept: '**Simple Past (`V2`)**: Geçmişte net bir zamanda (*yesterday, in 2022, ago*) başlamış ve tamamen bitmiş eylemler için kullanılır.\n**Present Perfect (`have/has + V3`)**: Zamanı belirsiz deneyimler (*ever, never, already, yet*) veya etkisi şimdi de süren durumlar (*for, since*) içindir.',
-    step2Example: 'Örnek:\n• `I visited İzmir in 2023.` (Zaman belli → Past)\n• `I have lived in Ankara since 2021.` (2021’den beri sürüyor → Present Perfect)',
+    keywords: ['present perfect', 'simple past', 'past perfect', 'tense', 'grammar', 'speaking', 'diyalog'],
+    title: 'İngilizce: Present Perfect vs Past Perfect & Speaking',
+    step1Concept: '**Present Perfect (`have/has + V3`)**: Geçmişte başlayıp etkisi şimdiye ulaşan durumlar (`for, since, yet, already`).\n**Past Perfect (`had + V3`)**: Geçmişteki başka bir olaydan **daha önce** tamamlanmış eylem (`By the time she arrived, we had finished`).',
+    step2Example: 'Örnek:\n• `I have lived in Ankara since 2021.` (Hâlâ yaşıyorum → Present Perfect)\n• `By the time she arrived, we had already eaten.` (O gelmeden önce yemiştik → Past Perfect)',
     step3Question: 'Choose the grammatically correct sentence: "She ____ her homework yet."',
     options: ['didn\'t finish', 'hasn\'t finished', 'isn\'t finishing', 'wasn\'t finish'],
     correctLetter: 'B',
@@ -384,6 +619,9 @@ export function matchGuidedLesson(userText: string, track: AiTrackId): GuidedLes
   const wantsPrivateLesson =
     /\b(özel\s*ders|sıfırdan\s*anlat|konu\s*anlat|sözlü|çalıştır|konuşmalı|ders\s*başlat|öğret)\b/i.test(lower);
 
+  // Explicit lesson launch only — do not hijack direct comparison/factual/code questions unless requested
+  if (!wantsPrivateLesson) return null;
+
   const prioritized = [
     ...GUIDED_LESSONS.filter((l) => l.track === track),
     ...GUIDED_LESSONS.filter((l) => l.track !== track),
@@ -392,14 +630,9 @@ export function matchGuidedLesson(userText: string, track: AiTrackId): GuidedLes
   const byKeyword = prioritized.find((lesson) =>
     lesson.keywords.some((kw) => new RegExp(`(^|[^a-zçğıöşü0-9])${kw}(?=$|[^a-zçğıöşü0-9])`, 'i').test(lower))
   );
-  if (byKeyword && (wantsPrivateLesson || lower.length < 90)) {
-    return byKeyword;
-  }
+  if (byKeyword) return byKeyword;
 
-  if (wantsPrivateLesson) {
-    return GUIDED_LESSONS.find((l) => l.track === track) || GUIDED_LESSONS[0];
-  }
-  return null;
+  return GUIDED_LESSONS.find((l) => l.track === track) || GUIDED_LESSONS[0];
 }
 
 export function formatGuidedLessonReply(lesson: GuidedLessonPlan, includeQuestion = true): string {
@@ -414,7 +647,7 @@ export function formatGuidedLessonReply(lesson: GuidedLessonPlan, includeQuestio
   return (
     `🎓 **${lesson.title}**\n\n` +
     `1️⃣ **Mantık:** ${lesson.step1Concept}\n\n` +
-    `2️⃣ **Örnek:** ${lesson.step2Example}\n\n` +
+    `2️⃣ **Örnek:** ${lesson.step2Example.replace(/^Örnek\s*(?:\([^)]+\))?:\s*/i, '')}\n\n` +
     `3️⃣ **Şimdi Sen Dene:**\n**${lesson.step3Question}**\n\n` +
     `A) ${lesson.options[0]}\nB) ${lesson.options[1]}\nC) ${lesson.options[2]}\nD) ${lesson.options[3]}\n\n` +
     `✍️ *Cevabını **A, B, C veya D** olarak söyle ya da yaz, anında kontrol edeyim!*`

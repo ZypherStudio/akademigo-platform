@@ -20,7 +20,6 @@ import {
   Zap,
   Clock,
   ChevronRight,
-  KeyRound,
   Award,
   PhoneCall,
   PhoneOff,
@@ -28,7 +27,7 @@ import {
   History,
   Plus,
   Trash2,
-  Cpu,
+  ShieldCheck,
 } from 'lucide-react';
 import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
@@ -46,12 +45,6 @@ import {
   setActiveChatSessionId,
   upsertChatSession,
 } from '../utils/chatHistory';
-import {
-  GEMMA_ENABLED_STORAGE,
-  getOpenSourceLlmConfig,
-  OSS_LLM_MODEL_STORAGE,
-  OSS_LLM_URL_STORAGE,
-} from '../utils/openSourceAi';
 import {
   askGeminiCoach,
   generateFlashcardsAndQuizFromNotes,
@@ -82,11 +75,16 @@ import {
   stopVoiceListening,
 } from '../utils/voiceEngine';
 
-function renderRichCoachText(text: string): React.ReactNode {
+function renderInlineRichText(text: string, depth = 0): React.ReactNode {
+  if (depth > 3) return text;
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-      return <strong key={i} className="font-black text-slate-950">{part.slice(2, -2)}</strong>;
+      return (
+        <strong key={i} className="font-black text-slate-950">
+          {renderInlineRichText(part.slice(2, -2), depth + 1)}
+        </strong>
+      );
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
@@ -96,9 +94,27 @@ function renderRichCoachText(text: string): React.ReactNode {
       );
     }
     if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-      return <em key={i} className="italic text-slate-700">{part.slice(1, -1)}</em>;
+      return <em key={i} className="italic text-slate-700">{renderInlineRichText(part.slice(1, -1), depth + 1)}</em>;
     }
     return <React.Fragment key={i}>{part}</React.Fragment>;
+  });
+}
+
+function renderRichCoachText(text: string): React.ReactNode {
+  const blocks = text.split(/(```[\s\S]*?```)/g);
+  return blocks.map((block, bIdx) => {
+    if (block.startsWith('```') && block.endsWith('```') && block.length >= 6) {
+      const inner = block.slice(3, -3).replace(/^[a-zA-Z0-9_-]+\n/, '').trim();
+      return (
+        <pre
+          key={`code-${bIdx}`}
+          className="my-1.5 p-2.5 rounded-xl bg-slate-900 text-amber-200 font-mono text-[11px] overflow-x-auto whitespace-pre"
+        >
+          <code>{inner}</code>
+        </pre>
+      );
+    }
+    return <React.Fragment key={`txt-${bIdx}`}>{renderInlineRichText(block)}</React.Fragment>;
   });
 }
 
@@ -187,11 +203,6 @@ export const AiCoach: React.FC = () => {
   const handsFreeRef = useRef(true);
   const liveHistoryRef = useRef<{ role: 'user' | 'model'; parts: { text: string }[] }[]>([]);
   const [engineBadge, setEngineBadge] = useState(() => getAiEngineStatusLabel());
-  const [showKeyInput, setShowKeyInput] = useState(false);
-  const [showOssInput, setShowOssInput] = useState(false);
-  const [ossUrlDraft, setOssUrlDraft] = useState(() => getOpenSourceLlmConfig().url);
-  const [ossModelDraft, setOssModelDraft] = useState(() => getOpenSourceLlmConfig().model);
-  const [useGemmaDraft, setUseGemmaDraft] = useState(() => getOpenSourceLlmConfig().useGemmaOpenWeights);
 
   // ── 2. Note -> Flashcards & Mini Quiz State ──
   const [noteInput, setNoteInput] = useState('');
@@ -211,9 +222,6 @@ export const AiCoach: React.FC = () => {
   // ── 4. AI Training & Settings State ──
   const [trainingSettings, setTrainingSettings] = useState<AiTrainingSettings>(() =>
     loadAiTrainingSettings()
-  );
-  const [geminiApiKeyDraft, setGeminiApiKeyDraft] = useState<string>(
-    () => localStorage.getItem('knowza_gemini_api_key') || ''
   );
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
@@ -660,15 +668,9 @@ export const AiCoach: React.FC = () => {
     setEngineBadge(getAiEngineStatusLabel());
 
     const providerLabel =
-      result.provider === 'gemini_4'
-        ? 'Gemini 4 Hydrogen'
-        : result.provider === 'oss_llm'
-          ? 'Açık Kaynak LLM / Gemma 4'
-          : result.provider === 'firebase_ai'
-            ? 'Firebase AI Logic'
-            : result.provider === 'backend_proxy'
-              ? 'Bulut Koç'
-              : 'Açık Kaynak AI';
+      result.provider === 'gemini_4' || result.provider === 'firebase_ai' || result.provider === 'backend_proxy'
+        ? 'Knowza AI • Bulut'
+        : 'Knowza AI';
 
     const aiMsg: AiChatMessage = {
       id: 'ai-' + Date.now(),
@@ -754,25 +756,8 @@ export const AiCoach: React.FC = () => {
   const handleSaveTraining = () => {
     sound.playCorrect();
     saveAiTrainingSettings(trainingSettings);
-    if (geminiApiKeyDraft.trim()) {
-      localStorage.setItem('knowza_gemini_api_key', geminiApiKeyDraft.trim());
-    } else {
-      localStorage.removeItem('knowza_gemini_api_key');
-    }
-    if (ossUrlDraft.trim()) {
-      localStorage.setItem(OSS_LLM_URL_STORAGE, ossUrlDraft.trim());
-    } else {
-      localStorage.removeItem(OSS_LLM_URL_STORAGE);
-    }
-    if (ossModelDraft.trim()) {
-      localStorage.setItem(OSS_LLM_MODEL_STORAGE, ossModelDraft.trim());
-    } else {
-      localStorage.removeItem(OSS_LLM_MODEL_STORAGE);
-    }
-    localStorage.setItem(GEMMA_ENABLED_STORAGE, useGemmaDraft ? 'true' : 'false');
-    resetTrackInteractionId(activeTrack);
     setEngineBadge(getAiEngineStatusLabel());
-    setSaveFeedback('✅ AI Koç eğitimi & açık kaynak ayarları kaydedildi!');
+    setSaveFeedback('✅ Knowza AI koç tercihlerin kaydedildi!');
     setTimeout(() => setSaveFeedback(null), 2600);
   };
 
@@ -817,7 +802,7 @@ export const AiCoach: React.FC = () => {
               <div className="inline-flex items-center gap-1 bg-black/25 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide mb-0.5 max-w-full truncate">
                 <Sparkles className="w-2.5 h-2.5 text-yellow-300 shrink-0" />
                 <span className="truncate">
-                  {engineBadge.provider === 'local_tutor' ? 'Açık Kaynak AI' : engineBadge.label}
+                  {engineBadge.provider === 'local_tutor' ? 'Knowza AI' : engineBadge.label}
                 </span>
               </div>
               <h2 className="text-sm font-black leading-tight truncate">
@@ -1794,84 +1779,39 @@ export const AiCoach: React.FC = () => {
               />
             </div>
 
-            {/* Engine Status, Open-Source AI (Gemma 4 / Ollama / mathjs / acorn) & Optional Gemini Key */}
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
+            {/* Built-in Zero-Setup Knowza AI System Status */}
+            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-50 to-amber-50/50 border border-amber-200/80 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-slate-500 block">
-                    Aktif Yapay Zeka Motoru
+                  <span className="text-[10px] font-black uppercase tracking-wide text-slate-500 block">
+                    Knowza AI Sistem Durumu
                   </span>
                   <span className="text-xs font-black text-slate-900">{engineBadge.label}</span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowOssInput((v) => !v)}
-                    className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[10px] font-black text-emerald-800 inline-flex items-center gap-1"
-                  >
-                    <Cpu className="w-3 h-3" />
-                    <span>{ossUrlDraft ? 'OSS Bağlı' : 'Açık Kaynak AI'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowKeyInput((v) => !v)}
-                    className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[10px] font-black text-amber-800 inline-flex items-center gap-1"
-                  >
-                    <KeyRound className="w-3 h-3" />
-                    <span>{geminiApiKeyDraft ? 'Anahtar Kayıtlı' : 'Gemini Bağla'}</span>
-                  </button>
-                </div>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-black inline-flex items-center gap-1 shrink-0">
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>Hazır</span>
+                </span>
               </div>
 
-              <div className="text-[10px] font-bold text-slate-600 bg-white px-2.5 py-2 rounded-xl border border-slate-200/80">
-                ✅ Yerleşik Açık Kaynak Modül: <span className="font-mono text-amber-900">mathjs</span> CAS +{' '}
-                <span className="font-mono text-amber-900">acorn</span> JS AST + Python/SQL/Dil Hata Analizörü + BM25 Müfredat Motoru
+              <p className="text-[11px] font-bold text-slate-600 leading-snug">
+                Ekstra kurulum veya bağlantı gerektirmez; aşağıdaki tüm akıllı sistemler hesabında otomatik çalışır:
+              </p>
+
+              <div className="grid grid-cols-2 gap-1.5 text-[10px] font-bold text-slate-700">
+                <div className="bg-white px-2.5 py-2 rounded-xl border border-slate-200/80">
+                  📐 Sembolik Matematik &amp; Türev
+                </div>
+                <div className="bg-white px-2.5 py-2 rounded-xl border border-slate-200/80">
+                  🔍 Kod &amp; Dil Hata Analizi
+                </div>
+                <div className="bg-white px-2.5 py-2 rounded-xl border border-slate-200/80">
+                  🧠 Kalıcı Sohbet Geçmişi
+                </div>
+                <div className="bg-white px-2.5 py-2 rounded-xl border border-slate-200/80">
+                  🎙️ Sesli Özel Ders Modu
+                </div>
               </div>
-
-              {showOssInput && (
-                <div className="space-y-2 pt-1 border-t border-slate-200">
-                  <label className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200 cursor-pointer">
-                    <span className="text-[11px] font-bold text-slate-800">
-                      🦙 Gemma 4 Açık Ağırlıklı Model (gemma-4-31b-it)
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={useGemmaDraft}
-                      onChange={(e) => setUseGemmaDraft(e.target.checked)}
-                      className="w-4 h-4 accent-emerald-600"
-                    />
-                  </label>
-                  <input
-                    type="text"
-                    value={ossUrlDraft}
-                    onChange={(e) => setOssUrlDraft(e.target.value)}
-                    placeholder="Ollama / vLLM URL (ör. http://localhost:11434/v1)"
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 outline-none focus:border-emerald-500"
-                  />
-                  <input
-                    type="text"
-                    value={ossModelDraft}
-                    onChange={(e) => setOssModelDraft(e.target.value)}
-                    placeholder="Model adı (ör. qwen2.5:7b-instruct veya gemma3)"
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 outline-none focus:border-emerald-500"
-                  />
-                </div>
-              )}
-
-              {showKeyInput && (
-                <div className="space-y-1.5 pt-1 border-t border-slate-200">
-                  <input
-                    type="password"
-                    value={geminiApiKeyDraft}
-                    onChange={(e) => setGeminiApiKeyDraft(e.target.value)}
-                    placeholder="AIza... (Opsiyonel Gemini 4 / Gemma 4 / 3.8 Live anahtarı)"
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 outline-none focus:border-[#FFB800]"
-                  />
-                  <p className="text-[10px] font-medium text-slate-500 leading-snug">
-                    Yalnızca bu cihazda yerel olarak saklanır; Gemini 4 Hydrogen, Gemma 4 ve 3.8 Live Sesli Özel Ders aktif olur.
-                  </p>
-                </div>
-              )}
             </div>
 
             <button

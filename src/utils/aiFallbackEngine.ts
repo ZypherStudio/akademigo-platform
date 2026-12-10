@@ -284,6 +284,10 @@ const ROTATING_PRACTICE_BY_TRACK: Record<AiTrackId, string[]> = {
 
 // ── 3. Live Wikipedia Lookup (Turkish / English) ─────────────────────────────
 async function lookupWikipediaSummary(userText: string): Promise<string | null> {
+  // Never query Wikipedia for math formulas, equations, code snippets, or pure symbol strings
+  if (/[=+*/^;{}()[\]]/.test(userText)) {
+    return null;
+  }
   const cleanQuery = userText
     .replace(/\b(nedir|kimdir|ne demek|ne zaman|nerededir|hakkında bilgi ver|anlat|açıkla|özetle|what is|who is)\b/gi, '')
     .replace(/[?!.]/g, ' ')
@@ -327,8 +331,29 @@ export async function generateSmartCoachReply(
   userText: string,
   track: AiTrackId,
   history: HistoryMessage[],
-  options?: { hasImage?: boolean; trackTitle?: string; expertTitle?: string; trackBadge?: string }
+  options?: {
+    hasImage?: boolean;
+    trackTitle?: string;
+    expertTitle?: string;
+    trackBadge?: string;
+    trainingSettings?: {
+      teachingStyle?: string;
+      includeFormulas?: boolean;
+      askFollowUpQuestion?: boolean;
+    };
+  }
 ): Promise<string> {
+  const withTrainingTone = (baseReply: string): string => {
+    const st = options?.trainingSettings;
+    if (!st) return baseReply;
+    let out = baseReply;
+    if (st.teachingStyle === 'strict_coach' && !out.includes('🎯') && out.length < 450) {
+      out += '\n\n🔥 **Koç Hedefi:** Bu konuyu oturttuysan hemen **"yeni soru sor"** yaz, tek seferde doğru yapıp geçelim!';
+    } else if (st.askFollowUpQuestion && !out.includes('Cevabını **A, B, C') && !out.includes('?') && out.length < 480) {
+      out += '\n\n❓ *Kontrol Sorusu:* Mantığı net oturdu mu? İstersen hemen bir örnek soru çözüp test edelim!';
+    }
+    return out;
+  };
   const recentReplies = new Set(
     history
       .filter((m) => m.role === 'model')
@@ -470,20 +495,20 @@ export async function generateSmartCoachReply(
       .filter((r) => !recentReplies.has(r))
       .slice(0, 2);
     if (freshReplies.length > 0) {
-      return freshReplies.join('\n\n---\n\n');
+      return withTrainingTone(freshReplies.join('\n\n---\n\n'));
     }
   }
 
-  // 3b. Open-Source Typo-Tolerant BM25 Curriculum Retriever over Knowza Study Guides & Flashcards
+  // 3b. Typo-Tolerant BM25 Curriculum Retriever over Knowza Study Guides & Flashcards
   const bm25Reply = searchCurriculumBm25(userText, track);
   if (bm25Reply && !recentReplies.has(bm25Reply)) {
-    return bm25Reply;
+    return withTrainingTone(bm25Reply);
   }
 
   // 4. Live Wikipedia Lookup for any factual question ("tanzimat", "mitokondri", "newton", etc.)
   const wikiAnswer = await lookupWikipediaSummary(userText);
   if (wikiAnswer && !recentReplies.has(wikiAnswer)) {
-    return wikiAnswer;
+    return withTrainingTone(wikiAnswer);
   }
 
   // 5. Practice Question / Interactive Prompt Pool (never repeats!)

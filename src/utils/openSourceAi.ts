@@ -214,7 +214,7 @@ export function searchCurriculumBm25(queryText: string, track: AiTrackId): strin
 /** Symbolic calculus & scientific evaluation powered by open-source `mathjs`. */
 export function evaluateSymbolicWithMathJs(raw: string): string | null {
   const norm = raw
-    .replace(/,/g, '.')
+    .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
     .replace(/π/g, 'pi')
@@ -247,7 +247,7 @@ export function evaluateSymbolicWithMathJs(raw: string): string | null {
             }
           }
           return (
-            `📈 **Açık Kaynak CAS (` + '`mathjs`' + `) Türev Çözümü:**\n\n` +
+            `📈 **Adım Adım Türev Çözümü:**\n\n` +
             `Fonksiyon: \`f(x) = ${candidate}\`\n` +
             `1. Sembolik türev: \`f'(x) = ${deriv.toString()}\`\n` +
             `2. Sadeleştirilmiş hali: \`f'(x) = ${simplified.toString()}\`${valLine}`
@@ -271,7 +271,7 @@ export function evaluateSymbolicWithMathJs(raw: string): string | null {
       try {
         const simplified = math.simplify(cleaned).toString();
         return (
-          `🧮 **Açık Kaynak CAS (` + '`mathjs`' + `) Sadeleştirme:**\n\n` +
+          `🧮 **Cebirsel Sadeleştirme:**\n\n` +
           `İfade: \`${cleaned}\`\n` +
           `✅ **En Sade Hali:** \`${simplified}\``
         );
@@ -281,21 +281,28 @@ export function evaluateSymbolicWithMathJs(raw: string): string | null {
     }
   }
 
-  // Scientific expression containing sin/cos/tan/log/sqrt/factorial
-  if (/\b(sin|cos|tan|log|log10|sqrt|factorial|abs)\b/i.test(norm) && !/[=]/.test(norm)) {
+  // Scientific & combinatoric expression: sin/cos/tan/log/sqrt/factorial/combinations/permutations
+  if (
+    (/\b(sin|cos|tan|log|log10|sqrt|factorial|abs|combinations|permutations)\b/i.test(norm) ||
+      /[CP]\(\s*\d+\s*,\s*\d+\s*\)|\d+!/.test(norm)) &&
+    !/[=]/.test(norm)
+  ) {
     const cleaned = norm
-      .replace(/[?!,;]+/g, ' ')
+      .replace(/[?;]+/g, ' ')
+      .replace(/(^|\s)!(?=\s|$)/g, ' ')
+      .replace(/\bC\(\s*(\d+)\s*,\s*(\d+)\s*\)/g, 'combinations($1, $2)')
+      .replace(/\bP\(\s*(\d+)\s*,\s*(\d+)\s*\)/g, 'permutations($1, $2)')
       .replace(/(?:kaçtır|kactir|kaç|nedir|hesapla|çöz|coz|sonucu|değeri)\b/gi, ' ')
       .replace(/(\d+)\s*derece/gi, '$1 deg')
       .replace(/\s+/g, ' ')
       .trim();
-    if (cleaned.length >= 4 && cleaned.length <= 70) {
+    if (cleaned.length >= 2 && cleaned.length <= 70) {
       try {
         const evaluated = math.evaluate(cleaned);
         if (typeof evaluated === 'number' && Number.isFinite(evaluated)) {
           const formatted = Number.isInteger(evaluated) ? String(evaluated) : Number(evaluated.toFixed(4)).toString();
           return (
-            `🧮 **Bilimsel Matematik Çözümü (` + '`mathjs`' + `):**\n\n` +
+            `🧮 **Bilimsel Matematik Çözümü:**\n\n` +
             `İfade: \`${cleaned}\`\n` +
             `✅ **Sonuç:** **${formatted}**`
           );
@@ -333,6 +340,14 @@ const TURKISH_SPELLING_MISTAKES: MistakeEntry[] = [
   { wrong: /\bşarz\b/i, wrongLabel: 'şarz', fixed: 'şarj', rule: 'Doğru yazımı **şarj**dır ("z" değil "j" ile biter).' },
   { wrong: /\bmatamatik\b/i, wrongLabel: 'matamatik', fixed: 'matematik', rule: 'Doğru yazımı **matematik**tir.' },
   { wrong: /\bpiskoloji\b/i, wrongLabel: 'piskoloji', fixed: 'psikoloji', rule: 'Doğru yazımı **psikoloji**dir.' },
+  { wrong: /\beylence\b/i, wrongLabel: 'eylence', fixed: 'eğlence', rule: 'Doğru yazımı yumuşak g ile **eğlence**dir.' },
+  { wrong: /\btraş\b/i, wrongLabel: 'traş', fixed: 'tıraş', rule: 'TDK kuralına göre arada "ı" vardır: **tıraş**.' },
+  { wrong: /\bhalbu\s*ki\b/i, wrongLabel: 'halbu ki', fixed: 'halbuki', rule: '**Halbuki** kalıplaştığı için **bitişik** yazılır (SOMBAHÇEMİ kodlaması).' },
+  { wrong: /\böyleki\b/i, wrongLabel: 'öyleki', fixed: 'öyle ki', rule: '**Öyle ki** bağlacı her zaman **ayrı** yazılır.' },
+  { wrong: /\bdokuman\b/i, wrongLabel: 'dokuman', fixed: 'doküman', rule: 'Doğru yazımı **doküman**dır ("ü" harfiyle).' },
+  { wrong: /\b(ama\s+sende|sende\s+(?:gel|git|yap|oku|çalış|bak|yaz|ol|mi))\b/i, wrongLabel: 'sende ... (bağlaç)', fixed: 'sen de', rule: 'Cümleden çıkarıldığında anlam bozulmuyorsa **"de" bağlaçtır** ve her zaman **ayrı** yazılır (**sen de**).' },
+  { wrong: /\b(bende\s+(?:bilmiyorum|geliyorum|gideceğim|yaptım|varım|mi))\b/i, wrongLabel: 'bende ... (bağlaç)', fixed: 'ben de', rule: '"Dahi / bile" anlamındaki **"de"** bağlacı mutlaka **ayrı** yazılır (**ben de**).' },
+  { wrong: /\b(oda\s+(?:geldi|biliyor|haklı|yaptı|var|mi))\b/i, wrongLabel: 'oda ... (bağlaç)', fixed: 'o da', rule: 'Zamir olan **o** ile bağlaç **da** birleşmez: doğrusu **o da**!' },
 ];
 
 const ENGLISH_GRAMMAR_MISTAKES: MistakeEntry[] = [
@@ -343,9 +358,9 @@ const ENGLISH_GRAMMAR_MISTAKES: MistakeEntry[] = [
     rule: 'Simple Present Tense tekil 3. şahısta (`he, she, it`) yardımcı fiil **does / doesn\'t** olur (örn: *She doesn\'t like...*).',
   },
   {
-    wrong: /\bdid\s+(went|saw|ate|came|took|made|did)\b/i,
-    wrongLabel: 'did + V2',
-    fixed: 'did + V1 (yalın fiil)',
+    wrong: /\bdid(?:n't|\s*not|\s+)\s+(went|saw|ate|came|took|made|did|wrote|knew)\b/i,
+    wrongLabel: 'did / didn\'t + V2',
+    fixed: 'did / didn\'t + V1 (yalın fiil)',
     rule: 'Simple Past olumsuz veya soru cümlesinde `did / didn\'t` geldiğinde fiil mutlaka **1. haline (V1)** döner (*didn\'t go*, *did you see*).',
   },
   {
@@ -379,10 +394,28 @@ const ENGLISH_GRAMMAR_MISTAKES: MistakeEntry[] = [
     rule: '"Depend" fiili **of** değil daima **on** edatıyla kullanılır (*It depends on the weather*).',
   },
   {
-    wrong: /\b(have|has)\s+(went|saw|wrote|spoke|broke|took)\b/i,
+    wrong: /\b(have|has)\s+(went|saw|wrote|spoke|broke|took|ate|came)\b/i,
     wrongLabel: 'have/has + V2',
     fixed: 'have/has + V3 (gone/seen/written)',
     rule: 'Present Perfect yapısında `have / has` yardımcı fiilinden sonra daima fiilin **3. hali (V3)** gelir.',
+  },
+  {
+    wrong: /\bsince\s+\d+\s+(?:years?|months?|weeks?|days?|hours?|minutes?)\b/i,
+    wrongLabel: 'since + süre',
+    fixed: 'for + süre',
+    rule: 'Süre uzunluğu (`3 years, 2 hours`) bildirirken **since** değil **for** kullanılır (*for 3 years*); **since** başlangıç noktasıdır (*since 2021*).',
+  },
+  {
+    wrong: /\b(informations|advices|equipments|furnitures|homeworks)\b/i,
+    wrongLabel: 'uncountable + -s',
+    fixed: 'sayılamayan tekil kullanım',
+    rule: '`information, advice, equipment, furniture, homework` sayılamayan isimlerdir; **-s çoğul eki almaz** (*a piece of advice / some information*).',
+  },
+  {
+    wrong: /\b(explain|listen|wait)\s+me\b/i,
+    wrongLabel: 'explain/listen/wait me',
+    fixed: 'explain to me / listen to me / wait for me',
+    rule: 'İngilizcede bu fiiller nesne alırken edat ister: **explain to me**, **listen to me**, **wait for me**.',
   },
 ];
 
@@ -406,22 +439,22 @@ function analyzeCodeMistakes(raw: string): string | null {
       acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module' });
     } catch (err: any) {
       findings.push(
-        `🔴 **Sözdizimi Hatası (Acorn JS AST):** Satır ${err?.loc?.line || 1}, Sütun ${err?.loc?.column || 0} konumunda \`${err?.message || 'SyntaxError'}\` hatası var.`
+        `🔴 **Sözdizimi Hatası:** Satır ${err?.loc?.line || 1}, Sütun ${err?.loc?.column || 0} konumunda \`${err?.message || 'SyntaxError'}\` hatası tespit edildi.`
       );
     }
 
     if (/if\s*\([^=]*[^=!<>]=[^=][^)]*\)/.test(code)) {
-      findings.push('🟡 **Mantık Hatası:** `if (...)` koşulu içinde tek `=` (atama) yapılmış; karşılaştırma için **`===`** kullanmalısın!');
+      findings.push('🟡 **Mantık Hatası:** `if (...)` koşulu içinde tek `=` (atama) yapılmış; karşılaştırma için `===` kullanmalısın!');
     }
     if (/[^=!]==[^=]/.test(code)) {
-      findings.push('💡 **Güvenlik Önerisi:** Tip güvenli karşılaştırma için `==` yerine **`===`** kullan.');
+      findings.push('💡 **Güvenlik Önerisi:** Tip güvenli karşılaştırma için `==` yerine `===` kullan.');
     }
 
     if (findings.length > 0) {
       return (
-        `🛠️ **Kod Hata Analizi (Açık Kaynak Acorn AST):**\n\n` +
+        `🛠️ **JavaScript Kod Analizi:**\n\n` +
         `${findings.join('\n')}\n\n` +
-        `✅ **Nasıl Düzeltilir?** Eksik parantez/noktalı virgül veya koşuldaki \`=\` operatörünü düzelttiğinde kod hatasız çalışır.`
+        `✅ **Nasıl Düzeltilir?** İşaretlenen parantez/noktalı virgül veya koşuldaki \`=\` operatörünü düzelttiğinde kod hatasız çalışır.`
       );
     }
   }
@@ -534,6 +567,30 @@ export function detectAndExplainMistake(raw: string, _track: AiTrackId): string 
     } catch {
       // ignore
     }
+  }
+
+  // 3b. Division by zero trap check: e.g., "5 / 0 = 0 mı?" or "0'a bölümü nedir"
+  if (/(?:\b\d+\s*\/\s*0\b|sıfıra\s+böl)/i.test(raw)) {
+    return (
+      `⚠️ **Matematik Kritik Hata Tespiti (Sıfıra Bölme):**\n\n` +
+      `Herhangi bir sayının **0'a bölümü 0 değildir — TANIMSIZDIR**! ❌\n` +
+      `• Örneğin \`5 / 0 = Tanımsız\` (ama \`0 / 5 = 0\` doğrudur!).`
+    );
+  }
+
+  // 3c. Percentage symmetry trap: "%20 zam sonra %20 indirim aynı kalır mı?"
+  const pctSymMatch = raw.match(/%\s*(\d+)[^%]{0,40}(?:zam|art|fazla)[^%]{0,40}%\s*\1[^%]{0,40}(?:indirim|azal|eksi)/i);
+  if (pctSymMatch) {
+    const p = Number(pctSymMatch[1]);
+    const finalPct = Number((((100 + p) * (100 - p)) / 100).toFixed(2));
+    const lossPct = Number((100 - finalPct).toFixed(2));
+    return (
+      `⚠️ **ÖSYM Yüzde Tuzağını Yakaladım!**\n\n` +
+      `Önce **%${p} artış** sonra **%${p} azalış** yapılırsa başa dönülmez (**aynı kalmaz**)! ❌\n` +
+      `• Başlangıç: \`100\` → +%${p} sonrası: \`${100 + p}\`\n` +
+      `• \`${100 + p}\` sayısının %${p}'i indirildiğinde: \`${finalPct}\` kalır.\n` +
+      `✅ **Sonuç:** İlk değerine göre toplam **%${lossPct} azalış** olur!`
+    );
   }
 
   // 4. English & Turkish Grammar / Spelling Errors (skip if user specifically asked an "orijinal doğru mu" meta question without misspellings)

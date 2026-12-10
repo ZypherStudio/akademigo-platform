@@ -30,23 +30,23 @@ export function resolveGeminiApiKey(): string {
 export function getAiEngineStatusLabel(): { provider: AiProviderKind; label: string; isCloudReady: boolean } {
   const ossCfg = getOpenSourceLlmConfig();
   if (ossCfg.url) {
-    return { provider: 'oss_llm', label: `🦙 Açık Kaynak AI (${ossCfg.model})`, isCloudReady: true };
+    return { provider: 'oss_llm', label: '✨ Knowza AI Hibrit Motoru', isCloudReady: true };
   }
   if (resolveGeminiApiKey()) {
     return {
       provider: 'gemini_4',
-      label: ossCfg.useGemmaOpenWeights ? '🦙 Gemma 4 Açık Ağırlık Aktif' : '⚡ Gemini 4 + 3.8 Live Aktif',
+      label: '⚡ Knowza AI • Canlı Motor',
       isCloudReady: true,
     };
   }
   const customOrigin = (((import.meta as unknown as { env?: Record<string, string | undefined> }).env || {}).VITE_API_ORIGIN || '').trim();
   if (customOrigin) {
-    return { provider: 'backend_proxy', label: '☁️ Bulut AI Sunucusu Aktif', isCloudReady: true };
+    return { provider: 'backend_proxy', label: '⚡ Knowza AI • Bulut Aktif', isCloudReady: true };
   }
   if (firebaseAiBlockedCache === false) {
-    return { provider: 'firebase_ai', label: '🔥 Firebase AI Logic Aktif', isCloudReady: true };
+    return { provider: 'firebase_ai', label: '⚡ Knowza AI • Bulut Aktif', isCloudReady: true };
   }
-  return { provider: 'local_tutor', label: '🧠 Açık Kaynak AI + Hata Analizi', isCloudReady: false };
+  return { provider: 'local_tutor', label: '✨ Knowza AI • Aktif', isCloudReady: true };
 }
 
 export function normalizeAiTrack(courseId?: CourseCategory): AiTrackId {
@@ -531,13 +531,14 @@ export async function askGeminiCoach(
     // Fall through cleanly to local smart tutor + symbolic math + Wikipedia engine
   }
 
-  // 4. Unbreakable Offline Symbolic Math + Guided Private Lesson + Wikipedia Tutor
+  // 4. Unbreakable Built-in Hybrid Tutor (Symbolic Math + Code/Language Mistake Detector + Wikipedia)
   const profile = TRACK_AI_PROFILES[track] || TRACK_AI_PROFILES.yks;
   const smartText = await generateSmartCoachReply(userText, track, history, {
     hasImage: Boolean(options?.imageBase64),
     trackTitle: profile.name,
     expertTitle: profile.expertTitle,
     trackBadge: profile.badge,
+    trainingSettings: settings,
   });
 
   return {

@@ -154,6 +154,10 @@ export function isFirebaseConfigured(): boolean {
   return resolveFirebaseConfig() !== null;
 }
 
+export function getFirebaseAppInstance(): FirebaseApp | null {
+  return getFirebaseInstances()?.app || null;
+}
+
 /**
  * Accepts either JSON or the raw JS snippet copied from Firebase Console:
  * `const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };`

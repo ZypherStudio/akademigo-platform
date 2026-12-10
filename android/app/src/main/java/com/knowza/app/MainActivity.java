@@ -3,12 +3,19 @@ package com.knowza.app;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import java.util.Locale;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.android.billingclient.api.AcknowledgePurchaseParams;
@@ -30,7 +37,6 @@ import com.unity3d.ads.IUnityAdsLoadListener;
 import com.unity3d.ads.IUnityAdsShowListener;
 import com.unity3d.ads.UnityAds;
 import com.unity3d.ads.UnityAdsShowOptions;
-import com.unity3d.ads.metadata.MetaData;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -45,26 +51,16 @@ public class MainActivity extends BridgeActivity {
     private static final String INTERSTITIAL_FALLBACK = "video";
     private static final String REWARDED_PLACEMENT = "Rewarded_Android";
     private static final String REWARDED_FALLBACK = "rewardedVideo";
-    private static final String AD_PREFS_NAME = "knowza_privacy_prefs";
-    private static final String KEY_AD_PERSONALIZED = "ad_personalized";
+    private static final int REQ_RECORD_AUDIO = 902;
 
-    private static void applyUnityPrivacyMetadata(Context context, boolean allowPersonalized) {
-        try {
-            MetaData privacyMeta = new MetaData(context);
-            privacyMeta.set("user.nonbehavioral", !allowPersonalized);
-            privacyMeta.set("gdpr.consent", allowPersonalized);
-            privacyMeta.set("privacy.consent", allowPersonalized);
-            privacyMeta.commit();
-        } catch (Exception ignored) {}
-    }
+    private KnowzaVoiceBridge voiceBridge;
+    private String pendingMicCallbackId = null;
+    private String pendingMicLang = "tr-TR";
+    private boolean pendingMicAutoStart = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        SharedPreferences privacyPrefs = getApplicationContext().getSharedPreferences(AD_PREFS_NAME, Context.MODE_PRIVATE);
-        boolean allowPersonalized = privacyPrefs.getBoolean(KEY_AD_PERSONALIZED, false);
-        applyUnityPrivacyMetadata(getApplicationContext(), allowPersonalized);
 
         String unityGameId = getString(R.string.unity_game_id);
         boolean testMode = getResources().getBoolean(R.bool.unity_test_mode);
@@ -116,8 +112,44 @@ public class MainActivity extends BridgeActivity {
                     new KnowzaNotificationBridge(getApplicationContext()),
                     "KnowzaNativeNotifications"
                 );
+                voiceBridge = new KnowzaVoiceBridge(this, webView);
+                webView.addJavascriptInterface(
+                    voiceBridge,
+                    "KnowzaNativeVoice"
+                );
             }
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_RECORD_AUDIO) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            String cbId = pendingMicCallbackId;
+            String lang = pendingMicLang;
+            boolean autoStart = pendingMicAutoStart;
+            pendingMicCallbackId = null;
+            pendingMicAutoStart = false;
+            if (voiceBridge != null) {
+                voiceBridge.notifyMicPermission(granted);
+                if (autoStart && cbId != null) {
+                    if (granted) {
+                        voiceBridge.startListening(lang, cbId);
+                    } else {
+                        voiceBridge.notifyVoiceResult(cbId, false, "", "permission_denied");
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (voiceBridge != null) {
+            voiceBridge.shutdown();
+        }
+        super.onDestroy();
     }
 
     /**
@@ -221,16 +253,6 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean isAvailable() {
             return UnityAds.isInitialized();
-        }
-
-        @JavascriptInterface
-        public void setAdPersonalization(boolean allowPersonalized) {
-            Context appCtx = activity.getApplicationContext();
-            appCtx.getSharedPreferences(AD_PREFS_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean(KEY_AD_PERSONALIZED, allowPersonalized)
-                .apply();
-            applyUnityPrivacyMetadata(appCtx, allowPersonalized);
         }
 
         @JavascriptInterface
@@ -620,6 +642,239 @@ public class MainActivity extends BridgeActivity {
                     });
                 });
             }, () -> notifyRestoreJs(callbackId, Collections.emptyList(), Collections.emptyMap()));
+        }
+    }
+
+    /**
+     * Native Android SpeechRecognizer + TextToSpeech bridge for reliable hands-free AI tutoring.
+     */
+    public class KnowzaVoiceBridge implements TextToSpeech.OnInitListener {
+        private final Activity activity;
+        private final WebView webView;
+        private TextToSpeech tts;
+        private volatile boolean ttsReady = false;
+        private SpeechRecognizer speechRecognizer;
+
+        public KnowzaVoiceBridge(Activity activity, WebView webView) {
+            this.activity = activity;
+            this.webView = webView;
+            this.tts = new TextToSpeech(activity.getApplicationContext(), this);
+        }
+
+        private String escapeJs(String value) {
+            if (value == null) return "";
+            return value.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ").replace("\r", " ");
+        }
+
+        @Override
+        public void onInit(int status) {
+            if (status == TextToSpeech.SUCCESS) {
+                ttsReady = true;
+                tts.setLanguage(new Locale("tr", "TR"));
+                tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    @Override public void onStart(String utteranceId) {}
+
+                    @Override
+                    public void onDone(String utteranceId) {
+                        notifyTtsDone(utteranceId);
+                    }
+
+                    @Override
+                    public void onError(String utteranceId) {
+                        notifyTtsDone(utteranceId);
+                    }
+                });
+            }
+        }
+
+        private void notifyTtsDone(String callbackId) {
+            activity.runOnUiThread(() -> {
+                String js = "if (window.__knowzaNativeTtsDone) window.__knowzaNativeTtsDone('" + escapeJs(callbackId) + "');";
+                webView.evaluateJavascript(js, null);
+            });
+        }
+
+        void notifyMicPermission(boolean granted) {
+            activity.runOnUiThread(() -> {
+                String js = "if (window.__knowzaMicPermissionResult) window.__knowzaMicPermissionResult(" + granted + ");";
+                webView.evaluateJavascript(js, null);
+            });
+        }
+
+        void notifyVoicePartial(String callbackId, String text) {
+            activity.runOnUiThread(() -> {
+                String js = "if (window.__knowzaNativeVoicePartial) window.__knowzaNativeVoicePartial('"
+                    + escapeJs(callbackId) + "', '" + escapeJs(text) + "');";
+                webView.evaluateJavascript(js, null);
+            });
+        }
+
+        void notifyVoiceResult(String callbackId, boolean ok, String text, String error) {
+            activity.runOnUiThread(() -> {
+                String js = "if (window.__knowzaNativeVoiceResult) window.__knowzaNativeVoiceResult('"
+                    + escapeJs(callbackId) + "', " + ok + ", '" + escapeJs(text) + "', '" + escapeJs(error) + "');";
+                webView.evaluateJavascript(js, null);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean isTtsAvailable() {
+            return ttsReady;
+        }
+
+        @JavascriptInterface
+        public boolean isSpeechRecognitionAvailable() {
+            return SpeechRecognizer.isRecognitionAvailable(activity.getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public boolean hasMicPermission() {
+            return ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void ensureMicPermission() {
+            if (hasMicPermission()) {
+                notifyMicPermission(true);
+                return;
+            }
+            pendingMicAutoStart = false;
+            ActivityCompat.requestPermissions(activity, new String[] { Manifest.permission.RECORD_AUDIO }, REQ_RECORD_AUDIO);
+        }
+
+        @JavascriptInterface
+        public void speak(String text, String langCode, float pitch, float rate, String callbackId) {
+            activity.runOnUiThread(() -> {
+                if (!ttsReady || tts == null) {
+                    notifyTtsDone(callbackId);
+                    return;
+                }
+                Locale targetLocale = "en".equalsIgnoreCase(langCode) ? Locale.US : new Locale("tr", "TR");
+                int langRes = tts.setLanguage(targetLocale);
+                if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts.setLanguage(Locale.getDefault());
+                }
+                tts.setPitch(Math.max(0.6f, Math.min(1.5f, pitch)));
+                tts.setSpeechRate(Math.max(0.75f, Math.min(1.4f, rate)));
+                Bundle params = new Bundle();
+                params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, callbackId);
+                tts.speak(text != null ? text : "", TextToSpeech.QUEUE_FLUSH, params, callbackId);
+            });
+        }
+
+        @JavascriptInterface
+        public void stopSpeaking() {
+            activity.runOnUiThread(() -> {
+                if (tts != null) {
+                    tts.stop();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void startListening(String langTag, String callbackId) {
+            if (!hasMicPermission()) {
+                pendingMicCallbackId = callbackId;
+                pendingMicLang = langTag != null ? langTag : "tr-TR";
+                pendingMicAutoStart = true;
+                ActivityCompat.requestPermissions(activity, new String[] { Manifest.permission.RECORD_AUDIO }, REQ_RECORD_AUDIO);
+                return;
+            }
+            activity.runOnUiThread(() -> {
+                try {
+                    if (speechRecognizer != null) {
+                        speechRecognizer.destroy();
+                        speechRecognizer = null;
+                    }
+                    speechRecognizer = SpeechRecognizer.createSpeechRecognizer(activity.getApplicationContext());
+                    final String[] lastPartial = { "" };
+                    final boolean[] settled = { false };
+
+                    speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                        @Override public void onReadyForSpeech(Bundle params) {}
+                        @Override public void onBeginningOfSpeech() {}
+                        @Override public void onRmsChanged(float rmsdB) {}
+                        @Override public void onBufferReceived(byte[] buffer) {}
+                        @Override public void onEndOfSpeech() {}
+                        @Override public void onEvent(int eventType, Bundle params) {}
+
+                        @Override
+                        public void onPartialResults(Bundle partialResults) {
+                            ArrayList<String> matches = partialResults != null
+                                ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                : null;
+                            if (matches != null && !matches.isEmpty()) {
+                                lastPartial[0] = matches.get(0);
+                                notifyVoicePartial(callbackId, lastPartial[0]);
+                            }
+                        }
+
+                        @Override
+                        public void onResults(Bundle results) {
+                            if (settled[0]) return;
+                            settled[0] = true;
+                            ArrayList<String> matches = results != null
+                                ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                : null;
+                            String best = (matches != null && !matches.isEmpty()) ? matches.get(0) : lastPartial[0];
+                            if (best != null && !best.trim().isEmpty()) {
+                                notifyVoiceResult(callbackId, true, best.trim(), "");
+                            } else {
+                                notifyVoiceResult(callbackId, false, "", "no_speech");
+                            }
+                        }
+
+                        @Override
+                        public void onError(int error) {
+                            if (settled[0]) return;
+                            settled[0] = true;
+                            if (lastPartial[0] != null && !lastPartial[0].trim().isEmpty()) {
+                                notifyVoiceResult(callbackId, true, lastPartial[0].trim(), "");
+                                return;
+                            }
+                            String errTag = error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS
+                                ? "permission_denied"
+                                : (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                                    ? "no_speech"
+                                    : "recognizer_error_" + error;
+                            notifyVoiceResult(callbackId, false, "", errTag);
+                        }
+                    });
+
+                    Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag != null && !langTag.isEmpty() ? langTag : "tr-TR");
+                    intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+                    intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                    speechRecognizer.startListening(intent);
+                } catch (Exception e) {
+                    notifyVoiceResult(callbackId, false, "", "start_failed");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopListening() {
+            activity.runOnUiThread(() -> {
+                if (speechRecognizer != null) {
+                    speechRecognizer.stopListening();
+                }
+            });
+        }
+
+        public void shutdown() {
+            try {
+                if (tts != null) {
+                    tts.stop();
+                    tts.shutdown();
+                    tts = null;
+                }
+                if (speechRecognizer != null) {
+                    speechRecognizer.destroy();
+                    speechRecognizer = null;
+                }
+            } catch (Exception ignored) {}
         }
     }
 }

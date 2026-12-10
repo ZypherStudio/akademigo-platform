@@ -1,91 +1,14 @@
 import type { AiTrackId } from './geminiService';
+import {
+  formatGuidedLessonReply,
+  GUIDED_LESSONS,
+  matchGuidedLesson,
+  solveMathStepByStep,
+} from './localTutorBrain';
 
 interface HistoryMessage {
   role: 'user' | 'model';
   parts: { text: string }[];
-}
-
-// ── 1. Safe Step-by-Step Math & Linear Equation Solver ───────────────────────
-function trySolveMath(raw: string): string | null {
-  const cleaned = raw
-    .replace(/,/g, '.')
-    .replace(/×|x(?=\s*\d)/gi, '*')
-    .replace(/÷/g, '/')
-    .trim();
-
-  // Percentage query: "200'ün %15'i" or "200 %20"
-  const pctMatch = raw.match(/(\d+(?:[.,]\d+)?)\s*(?:'?[uü]n|'?(?:i|ı|nın|nin|nun|nün))?\s*%\s*(\d+(?:[.,]\d+)?)/i)
-    || raw.match(/%\s*(\d+(?:[.,]\d+)?)\s*(?:of|'\s*si)?\s*(\d+(?:[.,]\d+)?)/i);
-  if (pctMatch) {
-    const a = Number(pctMatch[1].replace(',', '.'));
-    const b = Number(pctMatch[2].replace(',', '.'));
-    if (!Number.isNaN(a) && !Number.isNaN(b)) {
-      const val = (a * b) / 100;
-      const formatted = Number.isInteger(val) ? String(val) : val.toFixed(2);
-      return `🧮 **Adım Adım Yüzde Çözümü:**\n\n1. Formül: \`(Sayı × Yüzde) / 100\`\n2. İşlem: \`(${a} × ${b}) / 100 = ${formatted}\`\n\n✅ **Sonuç:** **${formatted}**`;
-    }
-  }
-
-  // Linear equation: "3x + 5 = 20" or "2x - 4 = 10" or "5x = 35"
-  const eqMatch = raw.replace(/\s+/g, '').match(/^(-?\d+)?x([+-]\d+)?=(-?\d+)$/i);
-  if (eqMatch) {
-    const a = eqMatch[1] === undefined ? 1 : eqMatch[1] === '-' ? -1 : Number(eqMatch[1]);
-    const b = eqMatch[2] ? Number(eqMatch[2]) : 0;
-    const c = Number(eqMatch[3]);
-    if (a !== 0 && !Number.isNaN(a) && !Number.isNaN(b) && !Number.isNaN(c)) {
-      const rhs = c - b;
-      const x = rhs / a;
-      const xStr = Number.isInteger(x) ? String(x) : x.toFixed(3);
-      return `📐 **Adım Adım Denklem Çözümü:**\n\nVerilen: \`${a}x ${b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`} = ${c}\`\n1. Sabit sayıyı karşıya at: \`${a}x = ${c} ${b >= 0 ? `- ${b}` : `+ ${Math.abs(b)}`} = ${rhs}\`\n2. Her iki tarafı \`${a}\` ile böl: \`x = ${rhs} / ${a}\`\n\n✅ **Sonuç:** \`x = ${xStr}\``;
-    }
-  }
-
-  // Square root: "√144" or "kök 72"
-  const sqrtMatch = raw.match(/(?:√|kök\s*)(\d+)/i);
-  if (sqrtMatch) {
-    const n = Number(sqrtMatch[1]);
-    if (n >= 0 && n <= 1000000) {
-      const val = Math.sqrt(n);
-      if (Number.isInteger(val)) {
-        return `√ **Karekök Çözümü:**\n\n\`${n} = ${val} × ${val}\` olduğundan:\n✅ **√${n} = ${val}**`;
-      }
-      // Simplify a√b
-      let outside = 1;
-      let inside = n;
-      for (let k = Math.floor(Math.sqrt(n)); k >= 2; k--) {
-        if (n % (k * k) === 0) {
-          outside = k;
-          inside = n / (k * k);
-          break;
-        }
-      }
-      return `√ **Karekök Sadeleştirme:**\n\n${
-        outside > 1
-          ? `\`${n} = ${outside * outside} × ${inside}\` → **√${n} = ${outside}√${inside}** (yaklaşık \`${val.toFixed(2)}\`)`
-          : `\`√${n}\` tam kare çarpan içermez, yaklaşık değeri **${val.toFixed(2)}** olur.`
-      }`;
-    }
-  }
-
-  // Pure arithmetic expression (safe whitelist: digits, + - * / ( ) . ^ spaces)
-  const mathExprMatch = cleaned.match(/([0-9]+(?:\.[0-9]+)?(?:\s*[\+\-\*\/\^]\s*[0-9\(\)\.]+)+)/);
-  if (mathExprMatch) {
-    const expr = mathExprMatch[1].replace(/\^/g, '**').trim();
-    if (/^[0-9\+\-\*\/\.\(\)\s\*]+$/.test(expr) && expr.length <= 60) {
-      try {
-        const fn = new Function(`"use strict"; return (${expr});`);
-        const res = fn();
-        if (typeof res === 'number' && Number.isFinite(res)) {
-          const out = Number.isInteger(res) ? String(res) : res.toFixed(3);
-          return `🧮 **Hesaplama & İşlem Önceliği:**\n\nİşlem: \`${mathExprMatch[1]}\`\n1. Önce varsa üslü ifadeler ve parantez içi, ardından çarpma/bölme, en son toplama/çıkarma yapılır.\n\n✅ **Sonuç:** **${out}**`;
-        }
-      } catch {
-        // ignore invalid math
-      }
-    }
-  }
-
-  return null;
 }
 
 // ── 2. Knowledge Topics Bank ─────────────────────────────────────────────────
@@ -394,9 +317,9 @@ export async function generateSmartCoachReply(
   const lastModelMsg = [...history].reverse().find((m) => m.role === 'model')?.parts?.[0]?.text || '';
   const allBank = Object.values(INTERACTIVE_QUESTION_BANK).flat();
 
-  // 0. Check if user answered an active A/B/C/D mini-question from last turn!
+  // 0. Check if user answered an active A/B/C/D mini-question or guided-lesson question from last turn!
   const answerMatch = lower.replace(/[şıkkı\s.!)]/g, '').match(/^([abcd])$/);
-  if (answerMatch && lastModelMsg.includes('Cevabını **A, B, C veya D**')) {
+  if (answerMatch && (lastModelMsg.includes('Cevabını **A, B, C veya D**') || lastModelMsg.includes('Şimdi Sen Dene'))) {
     const picked = answerMatch[1].toUpperCase();
     const matchedQ = allBank.find((q) => lastModelMsg.includes(q.question));
     if (matchedQ) {
@@ -405,9 +328,31 @@ export async function generateSmartCoachReply(
         ? `🎉 **Harikasın, doğru cevap ${picked}!**\n\n✅ ${matchedQ.explanation}\n\n🔥 İstersen **"yeni soru sor"** yazarak bir sonrakine geçebilirsin!`
         : `💡 **Yaklaştın ama ${picked} değil!**\n\n✅ Doğru cevap **${matchedQ.correctLetter}** olacaktı:\n${matchedQ.explanation}\n\n🐻 Hemen telafi için **"yeni soru sor"** yaz!`;
     }
+    const matchedLesson = GUIDED_LESSONS.find((l) => lastModelMsg.includes(l.step3Question));
+    if (matchedLesson) {
+      const isRight = picked === matchedLesson.correctLetter;
+      return isRight
+        ? `🎉 **Harikasın, doğru cevap ${picked}!**\n\n✅ ${matchedLesson.explanation}\n\n🔥 Başka bir konu için **"özel ders"** veya sıradaki test için **"yeni soru sor"** diyebilirsin!`
+        : `💡 **Yaklaştın ama ${picked} değil!**\n\n✅ Doğru cevap **${matchedLesson.correctLetter}** olacaktı:\n${matchedLesson.explanation}\n\n🐻 İstersen **"yeni soru sor"** diyerek pekiştirelim!`;
+    }
   }
 
-  // 1. Interactive quiz request ("soru sor", "quiz", "yeni soru", "test")
+  // 1. Symbolic Math & Equation Solver FIRST (even when combined with lesson text!)
+  const mathSolved = solveMathStepByStep(userText);
+  if (mathSolved && !recentReplies.has(mathSolved)) {
+    return mathSolved;
+  }
+
+  // 1a. Guided Private Lesson Mode ("özel ders", "sıfırdan anlat", "sözlüye çek", "konuşmalı")
+  const matchedLesson = matchGuidedLesson(userText, track);
+  if (matchedLesson) {
+    const formatted = formatGuidedLessonReply(matchedLesson, true);
+    if (!recentReplies.has(formatted)) {
+      return formatted;
+    }
+  }
+
+  // 1b. Interactive quiz request ("soru sor", "quiz", "yeni soru", "test")
   const wantsQuiz = /\b(soru\s*sor|ikiz\s*soru|benzer\s*soru|pekiştir|yeni\s*soru|örnek\s*soru|quiz|test\s*çöz|deneme\s*soru|sor bakalım)\b/i.test(lower);
   if (wantsQuiz) {
     const pool = INTERACTIVE_QUESTION_BANK[track] || INTERACTIVE_QUESTION_BANK.yks;
@@ -449,12 +394,6 @@ export async function generateSmartCoachReply(
       'Rica ederim şampiyon! 🐻💛 Takıldığın başka bir konu veya soru olursa hemen sor!',
       'Her zaman buradayım! 🍯 İstersen sıradaki soruya veya konu özetine geçelim.',
     ]);
-  }
-
-  // 2. Built-in Math & Equation Solver
-  const mathSolved = trySolveMath(userText);
-  if (mathSolved && !recentReplies.has(mathSolved)) {
-    return mathSolved;
   }
 
   // 3. Topic Keyword Matching

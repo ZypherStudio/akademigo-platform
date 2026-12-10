@@ -22,6 +22,9 @@ import {
   ChevronRight,
   KeyRound,
   Award,
+  PhoneCall,
+  PhoneOff,
+  Radio,
 } from 'lucide-react';
 import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
@@ -31,8 +34,10 @@ import {
   askGeminiCoach,
   generateFlashcardsAndQuizFromNotes,
   generateSmartStudyPlan,
+  getAiEngineStatusLabel,
   loadAiTrainingSettings,
   normalizeAiTrack,
+  resetTrackInteractionId,
   saveAiTrainingSettings,
   TRACK_AI_PROFILES,
   AiTeachingStyle,
@@ -42,6 +47,18 @@ import {
   GeneratedQuizQuestion,
   StudyPlanTask,
 } from '../utils/geminiService';
+import {
+  hasGeminiLiveCredentials,
+  startGeminiLiveTutorSession,
+  type LiveTutorController,
+  type LiveTutorState,
+} from '../utils/geminiLiveTutor';
+import {
+  speakCoachText,
+  startVoiceListening,
+  stopAllCoachSpeech,
+  stopVoiceListening,
+} from '../utils/voiceEngine';
 
 function renderRichCoachText(text: string): React.ReactNode {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g);
@@ -63,7 +80,7 @@ function renderRichCoachText(text: string): React.ReactNode {
   });
 }
 
-type StudioSubTab = 'chat' | 'notes_quiz' | 'study_plan' | 'train_ai';
+type StudioSubTab = 'live_tutor' | 'chat' | 'notes_quiz' | 'study_plan' | 'train_ai';
 
 const TRACK_ORDER: AiTrackId[] = ['yks', 'lgs', 'kpss', 'ehliyet', 'dil', 'kodlama'];
 
@@ -106,11 +123,25 @@ export const AiCoach: React.FC = () => {
 
   const chatBottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const recognitionRef = useRef<any>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
-  const voiceTranscriptRef = useRef<string>('');
-  const voiceSentRef = useRef<boolean>(false);
+  const stopListenRef = useRef<(() => void) | null>(null);
+  const liveControllerRef = useRef<LiveTutorController | null>(null);
+  const liveLogBottomRef = useRef<HTMLDivElement>(null);
+
+  // ── 1b. Live Conversational Özel Ders State ──
+  const [liveLessonActive, setLiveLessonActive] = useState(false);
+  const [liveState, setLiveState] = useState<LiveTutorState>('idle');
+  const [liveStatusText, setLiveStatusText] = useState('Konuşmalı özel ders hazır! Konu seçip başlatabilirsin.');
+  const [liveTopic, setLiveTopic] = useState<string>(profile.subjects[0]);
+  const [handsFreeLoop, setHandsFreeLoop] = useState(true);
+  const [livePartialSpeech, setLivePartialSpeech] = useState('');
+  const [liveTranscripts, setLiveTranscripts] = useState<
+    Array<{ id: string; speaker: 'user' | 'coach'; text: string }>
+  >([]);
+  const liveActiveRef = useRef(false);
+  const handsFreeRef = useRef(true);
+  const liveHistoryRef = useRef<{ role: 'user' | 'model'; parts: { text: string }[] }[]>([]);
+  const [engineBadge, setEngineBadge] = useState(() => getAiEngineStatusLabel());
+  const [showKeyInput, setShowKeyInput] = useState(false);
 
   // ── 2. Note -> Flashcards & Mini Quiz State ──
   const [noteInput, setNoteInput] = useState('');
@@ -137,18 +168,38 @@ export const AiCoach: React.FC = () => {
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
 
   useEffect(() => {
+    handsFreeRef.current = handsFreeLoop;
+  }, [handsFreeLoop]);
+
+  useEffect(() => {
     if (studioTab === 'chat') {
       chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    } else if (studioTab === 'live_tutor') {
+      liveLogBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isTyping, studioTab]);
+  }, [messages, isTyping, studioTab, liveTranscripts, livePartialSpeech]);
+
+  useEffect(() => {
+    return () => {
+      liveActiveRef.current = false;
+      stopListenRef.current?.();
+      stopAllCoachSpeech();
+      void liveControllerRef.current?.stop();
+    };
+  }, []);
 
   // Switch Exam Track smoothly & update AI specialization
   const handleSelectTrack = (nextTrack: AiTrackId) => {
     if (nextTrack === activeTrack) return;
     sound.playClick();
+    if (liveActiveRef.current) {
+      void stopLiveLesson();
+    }
+    resetTrackInteractionId(activeTrack);
     setActiveTrack(nextTrack);
     const nextProfile = TRACK_AI_PROFILES[nextTrack];
     setFocusSubject(nextProfile.subjects[0]);
+    setLiveTopic(nextProfile.subjects[0]);
     setPlanTasks(generateSmartStudyPlan(nextTrack, dailyHours, nextProfile.subjects[0]));
     setFlashcards([]);
     setGeneratedQuiz([]);
@@ -167,8 +218,8 @@ export const AiCoach: React.FC = () => {
   };
 
   const VOICE_PACKS = {
-    female: { label: '👩 Kadın Sesi', name: 'Sarah' },
-    male: { label: '👨 Erkek Sesi', name: 'Liam' },
+    female: { label: '👩 Kadın Sesi', name: 'Kore' },
+    male: { label: '👨 Erkek Sesi', name: 'Puck' },
   } as const;
 
   const toggleVoiceGender = () => {
@@ -179,187 +230,253 @@ export const AiCoach: React.FC = () => {
   };
 
   const stopSpeaking = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-      audioRef.current = null;
-    }
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllCoachSpeech();
     setIsSpeaking(false);
     setMascotMood('idle');
   };
 
-  const fallbackSpeechSynthesis = (cleanText: string) => {
-    if (!('speechSynthesis' in window)) {
-      setIsSpeaking(false);
-      setMascotMood('idle');
+  const speakText = async (text: string, onComplete?: () => void) => {
+    if (!voiceEnabled) {
+      onComplete?.();
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    const targetLang = activeTrack === 'dil' ? 'en' : 'tr';
-    utterance.lang = targetLang === 'en' ? 'en-US' : 'tr-TR';
-    utterance.pitch = voiceGender === 'female' ? 1.1 : 0.9;
-    utterance.rate = 1.0;
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-      setMascotMood('speaking');
-    };
-    utterance.onend = () => {
-      setIsSpeaking(false);
-      setMascotMood('idle');
-    };
-    utterance.onerror = () => {
-      setIsSpeaking(false);
-      setMascotMood('idle');
-    };
-    window.speechSynthesis.speak(utterance);
-  };
-
-  // Read message aloud using ElevenLabs natural Female/Male voices via /api/tts
-  const speakText = async (text: string) => {
-    if (!voiceEnabled) return;
-    stopSpeaking();
-    const cleanText = text.replace(/[*_#`📸🎯📘🏛️🌍💻✨💡❓•👩👨🎙️🐻🎓]/g, '').trim();
-    if (!cleanText) return;
-
-    setIsSpeaking(true);
-    setMascotMood('speaking');
-
-    const isStaticMobile =
-      typeof window !== 'undefined' &&
-      (window.location.protocol === 'capacitor:' ||
-        window.location.protocol === 'file:' ||
-        window.location.hostname.endsWith('github.io') ||
-        (window.location.hostname === 'localhost' && window.location.port === ''));
-    const customOrigin = (
-      ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_ORIGIN) || ''
-    ).trim();
-    const ttsEndpoints = customOrigin ? [`${customOrigin}/api/tts`] : isStaticMobile ? [] : ['/api/tts'];
-    for (const url of ttsEndpoints) {
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: cleanText, voiceGender }),
-        });
-        if (!res.ok) continue;
-
-        const blob = await res.blob();
-        if (!blob || blob.size < 100) continue;
-
-        const objUrl = URL.createObjectURL(blob);
-        audioUrlRef.current = objUrl;
-        const audio = new Audio(objUrl);
-        audioRef.current = audio;
-
-        audio.onended = () => stopSpeaking();
-        audio.onerror = () => stopSpeaking();
-        await audio.play();
-        return;
-      } catch {
-        // try next endpoint
-      }
-    }
-
-    fallbackSpeechSynthesis(cleanText);
+    await speakCoachText({
+      text,
+      lang: activeTrack === 'dil' ? 'en' : 'tr',
+      voiceGender,
+      onStart: () => {
+        setIsSpeaking(true);
+        setMascotMood('speaking');
+      },
+      onEnd: () => {
+        setIsSpeaking(false);
+        setMascotMood('idle');
+        onComplete?.();
+      },
+    });
   };
 
   const showVoiceHint = (msg: string) => {
     setVoiceStatusMsg(msg);
     setTimeout(() => {
       setVoiceStatusMsg((curr) => (curr === msg ? null : curr));
-    }, 4000);
+    }, 4500);
   };
 
-  // Reliable Voice Input with live transcript & guaranteed auto-send
+  // Unified Native Android + Web Speech Voice Input
   const toggleSpeechRecognition = () => {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-      showVoiceHint('Bu tarayıcı sesli girişi desteklemiyor (Chrome/Safari kullan).');
-      return;
-    }
-
     if (isListening) {
-      recognitionRef.current?.stop();
+      stopListenRef.current?.();
+      stopListenRef.current = null;
+      stopVoiceListening();
+      setIsListening(false);
+      setMascotMood('idle');
       return;
     }
 
     sound.playClick();
     stopSpeaking();
-    voiceTranscriptRef.current = '';
-    voiceSentRef.current = false;
     setVoiceStatusMsg(null);
+    setIsListening(true);
+    setMascotMood('thinking');
 
-    const recognition = new SpeechRecognition();
-    recognition.lang = activeTrack === 'dil' ? 'en-US' : 'tr-TR';
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => {
-      setIsListening(true);
-      setMascotMood('thinking');
-    };
-
-    recognition.onresult = (event: any) => {
-      let combined = '';
-      let hasFinal = false;
-      for (let i = 0; i < event.results.length; i++) {
-        combined += event.results[i][0].transcript;
-        if (event.results[i].isFinal) hasFinal = true;
-      }
-      const cleaned = combined.trim();
-      voiceTranscriptRef.current = cleaned;
-      setInputText(cleaned);
-
-      if (hasFinal && cleaned && !voiceSentRef.current) {
-        voiceSentRef.current = true;
+    stopListenRef.current = startVoiceListening({
+      lang: activeTrack === 'dil' ? 'en' : 'tr',
+      onPartial: (partial) => setInputText(partial),
+      onResult: (ok, text, errCode) => {
+        stopListenRef.current = null;
         setIsListening(false);
-        recognition.stop();
-        handleSendMessage(cleaned);
-      }
-    };
-
-    recognition.onerror = (event: any) => {
-      setIsListening(false);
-      setMascotMood('idle');
-      const errCode = event?.error;
-      if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
-        showVoiceHint('Mikrofon izni kapalı — tarayıcı ayarlarından izin ver.');
-      } else if (errCode === 'no-speech') {
-        showVoiceHint('Ses algılanamadı, mikrofona yaklaşıp tekrar dene.');
-      } else if (errCode !== 'aborted') {
-        showVoiceHint('Sesli giriş başlatılamadı, tekrar dene.');
-      }
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-      const pending = voiceTranscriptRef.current.trim();
-      if (pending && !voiceSentRef.current) {
-        voiceSentRef.current = true;
-        handleSendMessage(pending);
-      } else if (!voiceSentRef.current) {
+        if (ok && text) {
+          setInputText(text);
+          void handleSendMessage(text);
+          return;
+        }
         setMascotMood('idle');
-      }
-    };
+        if (errCode === 'permission_denied' || errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+          showVoiceHint('Mikrofon izni kapalı — Android ayarlarından mikrofon izni ver.');
+        } else if (errCode === 'no_speech' || errCode === 'no-speech') {
+          showVoiceHint('Ses algılanamadı, mikrofona yaklaşıp tekrar dene.');
+        } else if (errCode === 'unsupported') {
+          showVoiceHint('Bu tarayıcı sesli girişi desteklemiyor — Android uygulamasını veya Chrome kullan.');
+        } else if (errCode !== 'aborted') {
+          showVoiceHint('Sesli giriş tamamlanamadı, tekrar dokun.');
+        }
+      },
+    });
+  };
 
-    recognitionRef.current = recognition;
-    try {
-      recognition.start();
-    } catch {
-      setIsListening(false);
-      showVoiceHint('Mikrofon açılamadı, lütfen tekrar dokun.');
+  // ── Live Two-Way Voice Private Lesson ("Konuşmalı Özel Ders") Controller ──
+  const stopLiveLesson = async () => {
+    liveActiveRef.current = false;
+    setLiveLessonActive(false);
+    setLiveState('idle');
+    setLivePartialSpeech('');
+    setLiveStatusText('Özel ders duraklatıldı. Tekrar başlatmak için dokun!');
+    stopListenRef.current?.();
+    stopListenRef.current = null;
+    stopVoiceListening();
+    stopSpeaking();
+    if (liveControllerRef.current) {
+      const ctrl = liveControllerRef.current;
+      liveControllerRef.current = null;
+      await ctrl.stop();
     }
+  };
+
+  const listenNextLiveTurn = () => {
+    if (!liveActiveRef.current) return;
+    setLiveState('listening');
+    setMascotMood('thinking');
+    setLivePartialSpeech('');
+    setLiveStatusText('🎙️ Seni dinliyorum... Cevabını veya sorunu söyle');
+
+    stopListenRef.current = startVoiceListening({
+      lang: activeTrack === 'dil' ? 'en' : 'tr',
+      onPartial: (partial) => {
+        if (liveActiveRef.current) setLivePartialSpeech(partial);
+      },
+      onResult: (ok, spokenText, errCode) => {
+        stopListenRef.current = null;
+        setLivePartialSpeech('');
+        if (!liveActiveRef.current) return;
+
+        if (!ok || !spokenText) {
+          setLiveState('idle');
+          setMascotMood('idle');
+          if (errCode === 'permission_denied' || errCode === 'not-allowed') {
+            setLiveStatusText('⚠️ Mikrofon izni verilmedi — Ayarlardan mikrofon iznini aç.');
+          } else if (errCode === 'unsupported') {
+            setLiveStatusText('⚠️ Bu cihazda ses tanıma yok; aşağıdaki hızlı butonları veya sohbeti kullanabilirsin.');
+          } else {
+            setLiveStatusText('🎧 Ses algılanmadı — konuşmak için "Mikrofona Dokun" butonuna bas.');
+          }
+          return;
+        }
+
+        void runTurnBasedLiveTutor(spokenText);
+      },
+    });
+  };
+
+  const runTurnBasedLiveTutor = async (studentSpokenText: string) => {
+    if (!liveActiveRef.current) return;
+    setLiveTranscripts((prev) => [
+      ...prev.slice(-16),
+      { id: `u-${Date.now()}`, speaker: 'user', text: studentSpokenText },
+    ]);
+    liveHistoryRef.current = [
+      ...liveHistoryRef.current.slice(-6),
+      { role: 'user', parts: [{ text: studentSpokenText }] },
+    ];
+
+    setLiveState('connecting');
+    setMascotMood('thinking');
+    setLiveStatusText('🧠 Knowza Koç cevabını değerlendiriyor...');
+
+    const res = await askGeminiCoach(studentSpokenText, liveHistoryRef.current, {
+      track: activeTrack,
+      spokenMode: true,
+    });
+    setEngineBadge(getAiEngineStatusLabel());
+    if (!liveActiveRef.current) return;
+
+    liveHistoryRef.current = [
+      ...liveHistoryRef.current.slice(-6),
+      { role: 'model', parts: [{ text: res.text }] },
+    ];
+    setLiveTranscripts((prev) => [
+      ...prev.slice(-16),
+      { id: `c-${Date.now()}`, speaker: 'coach', text: res.text },
+    ]);
+
+    if (/harikasın,\s*doğru\s*cevap|tebrikler.*doğru/i.test(res.text)) {
+      addXpAndGems(25, 4);
+      sound.playVictory();
+      confetti({ particleCount: 50, spread: 60 });
+    }
+
+    setLiveState('speaking');
+    setLiveStatusText('🔊 Koç konuşuyor...');
+    await speakCoachText({
+      text: res.text,
+      lang: activeTrack === 'dil' ? 'en' : 'tr',
+      voiceGender,
+      onStart: () => {
+        setIsSpeaking(true);
+        setMascotMood('speaking');
+      },
+      onEnd: () => {
+        setIsSpeaking(false);
+        setMascotMood('idle');
+        if (liveActiveRef.current && handsFreeRef.current) {
+          listenNextLiveTurn();
+        } else if (liveActiveRef.current) {
+          setLiveState('idle');
+          setLiveStatusText('Sıra sende! Cevaplamak için mikrofona dokun.');
+        }
+      },
+    });
+  };
+
+  const startLiveLesson = async (customTopic?: string) => {
+    sound.playClick();
+    stopSpeaking();
+    const chosenTopic = (customTopic || liveTopic || profile.subjects[0]).trim();
+    liveActiveRef.current = true;
+    liveHistoryRef.current = [];
+    setLiveLessonActive(true);
+    setLiveTranscripts([]);
+    setLivePartialSpeech('');
+
+    // Prefer true real-time Gemini 3.8 Live WebSocket when Gemini key / Live session is ready
+    if (hasGeminiLiveCredentials()) {
+      try {
+        const ctrl = await startGeminiLiveTutorSession({
+          track: activeTrack,
+          lessonFocus: chosenTopic,
+          voiceGender,
+          callbacks: {
+            onStateChange: (nextState, label) => {
+              if (!liveActiveRef.current) return;
+              setLiveState(nextState);
+              if (label) setLiveStatusText(label);
+              setMascotMood(
+                nextState === 'speaking'
+                  ? 'speaking'
+                  : nextState === 'listening'
+                    ? 'thinking'
+                    : 'idle'
+              );
+            },
+            onUserTranscript: (txt) => {
+              setLiveTranscripts((prev) => [
+                ...prev.slice(-16),
+                { id: `u-${Date.now()}`, speaker: 'user', text: txt },
+              ]);
+            },
+            onModelTranscript: (txt) => {
+              setLiveTranscripts((prev) => [
+                ...prev.slice(-16),
+                { id: `c-${Date.now()}`, speaker: 'coach', text: txt },
+              ]);
+            },
+            onError: (errMsg) => {
+              setLiveStatusText(`⚠️ ${errMsg}`);
+            },
+          },
+        });
+        liveControllerRef.current = ctrl;
+        return;
+      } catch {
+        // Fall through cleanly to hands-free Android Native + TTS private tutor loop!
+      }
+    }
+
+    const starterPrompt =
+      activeTrack === 'dil'
+        ? `Start a friendly spoken mini private lesson on "${chosenTopic}". Greet briefly in 1 sentence and ask me 1 simple question.`
+        : `"${chosenTopic}" konusunda bana sıfırdan kısa bir konuşmalı özel ders başlat. Önce kısa ve net ana mantığı anlatıp sonunda sözlü cevaplayabileceğim 1 kontrol sorusu sor.`;
+    await runTurnBasedLiveTutor(starterPrompt);
   };
 
   // Homework Photo Upload Handler
@@ -417,13 +534,23 @@ export const AiCoach: React.FC = () => {
       imageBase64: imageSnapshot?.base64,
       imageMimeType: imageSnapshot?.mimeType,
     });
+    setEngineBadge(getAiEngineStatusLabel());
+
+    const providerLabel =
+      result.provider === 'gemini_4'
+        ? 'Gemini 4 Hydrogen'
+        : result.provider === 'firebase_ai'
+          ? 'Firebase AI Logic'
+          : result.provider === 'backend_proxy'
+            ? 'Bulut Koç'
+            : 'Özel Ders Motoru';
 
     const aiMsg: AiChatMessage = {
       id: 'ai-' + Date.now(),
       sender: 'knowza',
       text: result.text,
       timestamp: 'Şimdi',
-      cardTip: `${profile.shortName} • Adım Adım Koçluk`,
+      cardTip: `${profile.shortName} • ${providerLabel}`,
     };
 
     setIsTyping(false);
@@ -507,6 +634,8 @@ export const AiCoach: React.FC = () => {
     } else {
       localStorage.removeItem('knowza_gemini_api_key');
     }
+    resetTrackInteractionId(activeTrack);
+    setEngineBadge(getAiEngineStatusLabel());
     setSaveFeedback('✅ AI Koç eğitimi ve ayarların kaydedildi!');
     setTimeout(() => setSaveFeedback(null), 2600);
   };
@@ -549,18 +678,20 @@ export const AiCoach: React.FC = () => {
             </div>
 
             <div className="min-w-0">
-              <div className="inline-flex items-center gap-1 bg-black/25 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide mb-0.5">
-                <Sparkles className="w-2.5 h-2.5 text-yellow-300" />
-                <span>{profile.badge}</span>
+              <div className="inline-flex items-center gap-1 bg-black/25 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide mb-0.5 max-w-full truncate">
+                <Sparkles className="w-2.5 h-2.5 text-yellow-300 shrink-0" />
+                <span className="truncate">
+                  {engineBadge.provider === 'local_tutor' ? 'Özel Ders Motoru' : engineBadge.label}
+                </span>
               </div>
               <h2 className="text-sm font-black leading-tight truncate">
-                Knowza Ayıcık Koçun
+                Knowza AI Koç
               </h2>
               <p className="text-[10px] font-bold text-white/90 truncate">
                 {mascotMood === 'thinking'
-                  ? '🤔 Sorunu inceliyor...'
+                  ? '🤔 Sorunu & konuyu inceliyor...'
                   : mascotMood === 'speaking'
-                  ? '🔊 Sesli anlatıyor...'
+                  ? '🔊 Sesli özel ders anlatıyor...'
                   : profile.expertTitle}
               </p>
             </div>
@@ -610,10 +741,11 @@ export const AiCoach: React.FC = () => {
         </div>
       </div>
 
-      {/* ================= 2. 4-TAB MOBILE STUDIO NAVIGATION ================= */}
-      <div className="grid grid-cols-4 gap-1 bg-white p-1 rounded-2xl border border-[#F2E8D5] shadow-xs">
+      {/* ================= 2. 5-TAB MOBILE STUDIO NAVIGATION ================= */}
+      <div className="grid grid-cols-5 gap-1 bg-white p-1 rounded-2xl border border-[#F2E8D5] shadow-xs">
         {(
           [
+            { id: 'live_tutor', label: 'Canlı Ders', icon: Mic },
             { id: 'chat', label: 'Soru & Foto', icon: Camera },
             { id: 'notes_quiz', label: 'Not → Quiz', icon: Layers },
             { id: 'study_plan', label: 'Planım', icon: CalendarCheck },
@@ -631,16 +763,248 @@ export const AiCoach: React.FC = () => {
               }}
               className={`py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all ${
                 isActive
-                  ? 'bg-[#FFB800] text-[#2A1E00] shadow-xs font-black'
+                  ? tab.id === 'live_tutor'
+                    ? 'bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-xs font-black'
+                    : 'bg-[#FFB800] text-[#2A1E00] shadow-xs font-black'
                   : 'text-slate-500 hover:bg-amber-50 font-bold'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
-              <span className="text-[10px] leading-tight truncate max-w-full">{tab.label}</span>
+              <span className="text-[9.5px] leading-tight truncate max-w-full">{tab.label}</span>
             </button>
           );
         })}
       </div>
+
+      {/* ================= TAB 0: KONUŞMALI CANLI ÖZEL DERS STÜDYOSU ================= */}
+      {studioTab === 'live_tutor' && (
+        <div className="space-y-3 animate-fade">
+          <div className="bg-gradient-to-b from-slate-950 via-[#1E1B4B] to-slate-900 rounded-3xl p-4 text-white border border-indigo-400/25 shadow-xl relative overflow-hidden">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-black">
+                <Radio className={`w-3 h-3 ${liveLessonActive ? 'text-rose-400 animate-pulse' : 'text-amber-300'}`} />
+                <span>
+                  {hasGeminiLiveCredentials()
+                    ? 'Gemini 3.8 Live Sesli Özel Ders'
+                    : 'Konuşmalı Özel Ders Stüdyosu'}
+                </span>
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-[10px] font-bold text-indigo-100 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={handsFreeLoop}
+                  onChange={(e) => setHandsFreeLoop(e.target.checked)}
+                  className="w-3.5 h-3.5 accent-amber-400"
+                />
+                <span>Otomatik Dinle</span>
+              </label>
+            </div>
+
+            {/* Central Animated Speaker / Listener Bear Stage */}
+            <div className="flex flex-col items-center text-center py-2">
+              <div
+                className={`p-2 rounded-full transition-all duration-300 ${
+                  liveState === 'listening'
+                    ? 'ring-4 ring-rose-400/80 bg-rose-500/20 scale-105'
+                    : liveState === 'speaking'
+                      ? 'ring-4 ring-emerald-400/80 bg-emerald-500/20 scale-105'
+                      : liveState === 'connecting'
+                        ? 'ring-4 ring-amber-300/70 bg-amber-400/15'
+                        : 'ring-2 ring-white/15 bg-white/5'
+                }`}
+              >
+                <KnowzaAvatar
+                  size="lg"
+                  animate={
+                    liveState === 'speaking'
+                      ? 'dance'
+                      : liveState === 'listening'
+                        ? 'wiggle'
+                        : 'bounce'
+                  }
+                  speaking={liveState === 'speaking' || isSpeaking}
+                  costume={stats.selectedCostume}
+                  frameId={stats.equippedAvatarFrame ?? 'none'}
+                  customBear={stats.customBear}
+                />
+              </div>
+
+              <p className="mt-2.5 text-xs font-black text-amber-200 leading-snug max-w-xs">
+                {liveStatusText}
+              </p>
+
+              {livePartialSpeech && (
+                <div className="mt-2 px-3 py-1.5 rounded-2xl bg-rose-500/20 border border-rose-300/40 text-[11px] font-bold text-rose-100 max-w-full">
+                  🎙️ &ldquo;{livePartialSpeech}&rdquo;
+                </div>
+              )}
+
+              {/* Topic Picker before / during lesson */}
+              <div className="mt-3 w-full space-y-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {profile.subjects.map((subj) => (
+                    <button
+                      key={subj}
+                      type="button"
+                      onClick={() => {
+                        sound.playClick();
+                        setLiveTopic(subj);
+                      }}
+                      className={`px-2.5 py-1 rounded-xl text-[10px] font-black whitespace-nowrap border transition ${
+                        liveTopic === subj
+                          ? 'bg-amber-400 text-slate-950 border-amber-300'
+                          : 'bg-white/10 text-white/85 border-white/15 hover:bg-white/20'
+                      }`}
+                    >
+                      {subj}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Primary Controls */}
+                <div className="flex items-center gap-2 pt-1">
+                  {!liveLessonActive ? (
+                    <button
+                      type="button"
+                      onClick={() => void startLiveLesson()}
+                      className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-[#FFC700] to-[#FF9800] text-slate-950 font-black text-xs shadow-lg flex items-center justify-center gap-2 active:scale-95 transition"
+                    >
+                      <PhoneCall className="w-4 h-4" />
+                      <span>Konuşmalı Özel Dersi Başlat</span>
+                    </button>
+                  ) : (
+                    <>
+                      {!liveControllerRef.current && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (liveState === 'listening') {
+                              stopListenRef.current?.();
+                              stopVoiceListening();
+                            } else {
+                              stopSpeaking();
+                              listenNextLiveTurn();
+                            }
+                          }}
+                          className={`flex-1 py-3 rounded-2xl font-black text-xs shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition ${
+                            liveState === 'listening'
+                              ? 'bg-rose-500 text-white animate-pulse'
+                              : 'bg-emerald-400 text-slate-950'
+                          }`}
+                        >
+                          {liveState === 'listening' ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                          <span>{liveState === 'listening' ? 'Dinlemeyi Bitir' : 'Konuş / Cevapla'}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void stopLiveLesson()}
+                        className={`${liveControllerRef.current ? 'flex-1' : 'px-4'} py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition`}
+                      >
+                        <PhoneOff className="w-4 h-4" />
+                        <span>Bitir</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Voice Prompts during Private Lesson */}
+            <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {[
+                { label: '🎯 Sözlüye Çek', prompt: 'Beni sözlüye çek ve kısa bir soru sor.' },
+                { label: '🪜 Basit Anlat', prompt: 'Anlamadım, çok daha basit örnekle anlatır mısın?' },
+                { label: '⚡ İkiz Soru', prompt: 'Bu konuyla ilgili 1 ikiz soru sor!' },
+                { label: '⏭️ Sıradaki Adım', prompt: 'Tamam anladım, sıradaki adıma geçelim!' },
+              ].map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  onClick={() => {
+                    sound.playClick();
+                    if (liveControllerRef.current) {
+                      liveControllerRef.current.sendTextTurn(q.prompt);
+                      return;
+                    }
+                    if (!liveActiveRef.current) {
+                      liveActiveRef.current = true;
+                      setLiveLessonActive(true);
+                    }
+                    stopListenRef.current?.();
+                    stopSpeaking();
+                    void runTurnBasedLiveTutor(q.prompt);
+                  }}
+                  className="flex-shrink-0 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[10px] font-black text-amber-100 border border-white/10"
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Live Subtitles / Dialogue History */}
+          <div className="bg-white rounded-3xl border border-[#F2E8D5] p-3.5 shadow-xs space-y-2 max-h-60 overflow-y-auto no-scrollbar">
+            <div className="flex items-center justify-between text-[10px] font-black text-slate-500 uppercase">
+              <span>Canlı Ders Konuşma Kaydı</span>
+              <span>{profile.shortName} • {liveTopic}</span>
+            </div>
+            {liveTranscripts.length === 0 ? (
+              <p className="text-xs font-bold text-slate-400 text-center py-4">
+                &ldquo;Konuşmalı Özel Dersi Başlat&rdquo; dediğinde Koç sesli anlatmaya başlar ve mikrofonunu otomatik dinler.
+              </p>
+            ) : (
+              liveTranscripts.map((item, idx) => {
+                const isLastCoachQuiz =
+                  idx === liveTranscripts.length - 1 &&
+                  item.speaker === 'coach' &&
+                  item.text.includes('A)') &&
+                  item.text.includes('B)') &&
+                  item.text.includes('C)');
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex flex-col ${item.speaker === 'user' ? 'items-end' : 'items-start'} gap-1.5`}
+                  >
+                    <div
+                      className={`max-w-[88%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${
+                        item.speaker === 'user'
+                          ? 'bg-amber-100 text-amber-950 font-bold'
+                          : 'bg-slate-100 text-slate-800 font-medium'
+                      }`}
+                    >
+                      <span className="text-[9px] font-black uppercase block opacity-60 mb-0.5">
+                        {item.speaker === 'user' ? 'Sen' : '🐻 Knowza Koç'}
+                      </span>
+                      {renderRichCoachText(item.text)}
+                    </div>
+                    {isLastCoachQuiz && !liveControllerRef.current && (
+                      <div className="grid grid-cols-4 gap-1.5 w-full max-w-[88%]">
+                        {(['A', 'B', 'C', 'D'] as const).map((letter) => (
+                          <button
+                            key={letter}
+                            type="button"
+                            onClick={() => {
+                              sound.playClick();
+                              stopListenRef.current?.();
+                              stopSpeaking();
+                              void runTurnBasedLiveTutor(letter);
+                            }}
+                            className="py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs shadow-2xs active:scale-95 transition"
+                          >
+                            {letter} Şıkkı
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+            <div ref={liveLogBottomRef} />
+          </div>
+        </div>
+      )}
 
       {/* ================= TAB 1: ÖDEV ÇÖZÜM & SOHBET ================= */}
       {studioTab === 'chat' && (
@@ -667,6 +1031,7 @@ export const AiCoach: React.FC = () => {
                 onClick={() => {
                   sound.playClick();
                   stopSpeaking();
+                  resetTrackInteractionId(activeTrack);
                   setMessages([
                     {
                       id: 'msg-reset-' + Date.now(),
@@ -795,10 +1160,13 @@ export const AiCoach: React.FC = () => {
                 </span>
                 {isListening && (
                   <button
-                    onClick={() => recognitionRef.current?.stop()}
+                    onClick={() => {
+                      stopListenRef.current?.();
+                      stopVoiceListening();
+                    }}
                     className="px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[10px] font-black"
                   >
-                    Gönder
+                    Durdur
                   </button>
                 )}
               </div>
@@ -1138,6 +1506,11 @@ export const AiCoach: React.FC = () => {
                 {(
                   [
                     {
+                      id: 'socratic_tutor' as AiTeachingStyle,
+                      title: '🧠 Sokratik Özel Ders Öğretmeni (Önerilen)',
+                      desc: 'Konuyu parça parça kavratıp seni konuşturarak ve soru sorarak öğretir.',
+                    },
+                    {
                       id: 'step_by_step' as AiTeachingStyle,
                       title: '🎓 Sabırlı Öğretmen (Adım Adım)',
                       desc: 'Konuyu hiç bilmeyen birine sıfırdan tane tane anlatır.',
@@ -1216,6 +1589,40 @@ export const AiCoach: React.FC = () => {
                 placeholder="Örn: Sayısal problemlerde bana önce ipucu ver, hemen cevabı söyleme."
                 className="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 outline-none focus:border-[#FFB800]"
               />
+            </div>
+
+            {/* Engine Status & Optional Gemini 4 / 3.8 Live Key */}
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-[10px] font-black uppercase text-slate-500 block">
+                    Aktif Yapay Zeka Motoru
+                  </span>
+                  <span className="text-xs font-black text-slate-900">{engineBadge.label}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowKeyInput((v) => !v)}
+                  className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-[10px] font-black text-amber-800 inline-flex items-center gap-1"
+                >
+                  <KeyRound className="w-3 h-3" />
+                  <span>{geminiApiKeyDraft ? 'Anahtar Kayıtlı' : 'Gemini Bağla'}</span>
+                </button>
+              </div>
+              {showKeyInput && (
+                <div className="space-y-1.5 pt-1">
+                  <input
+                    type="password"
+                    value={geminiApiKeyDraft}
+                    onChange={(e) => setGeminiApiKeyDraft(e.target.value)}
+                    placeholder="AIza... (Opsiyonel Gemini 4 & 3.8 Live anahtarı)"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800 outline-none focus:border-[#FFB800]"
+                  />
+                  <p className="text-[10px] font-medium text-slate-500 leading-snug">
+                    Yalnızca bu cihazda yerel olarak saklanır; Gemini 4 Hydrogen, 3.8 Live Sesli Özel Ders ve 3.8 TTS aktif olur.
+                  </p>
+                </div>
+              )}
             </div>
 
             <button

@@ -683,28 +683,31 @@ async function handleApi(req, res, pathname, urlObj) {
 
     if (serverGeminiKey) {
       try {
-        const userParts = [];
-        if (imageBase64 && imageMimeType) {
-          userParts.push({ inlineData: { mimeType: imageMimeType, data: imageBase64 } });
-        }
-        userParts.push({ text: userText || 'Bu soruyu adım adım açıkla.' });
-
-        const candidateModels = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+        const candidateModels = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
         for (const modelName of candidateModels) {
           const gRes = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${serverGeminiKey}`,
+            `https://generativelanguage.googleapis.com/v1/interactions`,
             {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': serverGeminiKey,
+              },
               body: JSON.stringify({
-                systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
-                contents: [...history, { role: 'user', parts: userParts }],
+                model: modelName,
+                system_instruction: systemInstruction || undefined,
+                input: imageBase64 && imageMimeType
+                  ? [
+                      { type: 'text', text: userText || 'Bu soruyu adım adım açıkla.' },
+                      { type: 'image', data: imageBase64, mime_type: imageMimeType },
+                    ]
+                  : userText || 'Bu soruyu adım adım açıkla.',
               }),
             }
           );
           if (gRes.ok) {
             const gData = await gRes.json();
-            const reply = gData?.candidates?.[0]?.content?.parts?.[0]?.text;
+            const reply = gData?.output_text || gData?.steps?.slice(-1)?.[0]?.content?.[0]?.text;
             if (reply) {
               return sendJson(res, 200, { ok: true, text: reply, provider: 'gemini', model: modelName });
             }

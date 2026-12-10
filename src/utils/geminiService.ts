@@ -1,9 +1,43 @@
-// Knowza Google Gemini AI Assistant & Specialized Exam Tutor Service
+// Knowza Google Gemini 4 + Live AI & Specialized Private Exam Tutor Service
+import { GoogleGenAI } from '@google/genai';
+import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { CourseCategory } from '../types';
 import { generateSmartCoachReply } from './aiFallbackEngine';
+import { getFirebaseAppInstance } from './firebaseClient';
 
-export type AiTeachingStyle = 'step_by_step' | 'fast_tactic' | 'strict_coach';
+export type AiTeachingStyle = 'socratic_tutor' | 'step_by_step' | 'fast_tactic' | 'strict_coach';
 export type AiTrackId = 'yks' | 'lgs' | 'kpss' | 'ehliyet' | 'dil' | 'kodlama';
+export type AiProviderKind = 'gemini_4' | 'firebase_ai' | 'backend_proxy' | 'local_tutor';
+
+const GEMINI_TUTOR_MODEL = 'gemini-4-hydrogen';
+const GEMINI_LITE_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+const trackInteractionIds: Partial<Record<AiTrackId, string>> = {};
+let firebaseAiBlockedCache: boolean | null = null;
+
+export function resetTrackInteractionId(track: AiTrackId): void {
+  delete trackInteractionIds[track];
+}
+
+export function resolveGeminiApiKey(): string {
+  const envKey = (((import.meta as unknown as { env?: Record<string, string | undefined> }).env || {}).VITE_GEMINI_API_KEY || '').trim();
+  if (typeof localStorage === 'undefined') return envKey;
+  return (localStorage.getItem('knowza_gemini_api_key') || '').trim() || envKey;
+}
+
+export function getAiEngineStatusLabel(): { provider: AiProviderKind; label: string; isCloudReady: boolean } {
+  if (resolveGeminiApiKey()) {
+    return { provider: 'gemini_4', label: '⚡ Gemini 4 + 3.8 Live Aktif', isCloudReady: true };
+  }
+  const customOrigin = (((import.meta as unknown as { env?: Record<string, string | undefined> }).env || {}).VITE_API_ORIGIN || '').trim();
+  if (customOrigin) {
+    return { provider: 'backend_proxy', label: '☁️ Bulut AI Sunucusu Aktif', isCloudReady: true };
+  }
+  if (firebaseAiBlockedCache === false) {
+    return { provider: 'firebase_ai', label: '🔥 Firebase AI Logic Aktif', isCloudReady: true };
+  }
+  return { provider: 'local_tutor', label: '🧠 Akıllı Özel Ders + Matematik Motoru', isCloudReady: false };
+}
 
 export function normalizeAiTrack(courseId?: CourseCategory): AiTrackId {
   if (!courseId) return 'yks';
@@ -51,7 +85,7 @@ export function loadAiTrainingSettings(): AiTrainingSettings {
     const raw = localStorage.getItem(AI_TRAINING_STORAGE_KEY);
     if (raw) {
       return {
-        teachingStyle: 'step_by_step',
+        teachingStyle: 'socratic_tutor',
         customInstructions: '',
         includeFormulas: true,
         askFollowUpQuestion: true,
@@ -62,7 +96,7 @@ export function loadAiTrainingSettings(): AiTrainingSettings {
     // Ignore malformed storage
   }
   return {
-    teachingStyle: 'step_by_step',
+    teachingStyle: 'socratic_tutor',
     customInstructions: '',
     includeFormulas: true,
     askFollowUpQuestion: true,
@@ -220,10 +254,16 @@ export const TRACK_AI_PROFILES: Record<AiTrackId, TrackAiProfile> = {
   },
 };
 
-function buildSystemInstruction(track: AiTrackId, settings: AiTrainingSettings): string {
+function buildSystemInstruction(
+  track: AiTrackId,
+  settings: AiTrainingSettings,
+  spokenMode = false
+): string {
   const profile = TRACK_AI_PROFILES[track] || TRACK_AI_PROFILES.yks;
 
   const styleMap: Record<AiTeachingStyle, string> = {
+    socratic_tutor:
+      'Anlatım Tarzı: Birebir özel ders öğretmeni gibi sıcak, samimi ve düşündürücü (Sokratik) yaklaş. Öğrenciye konuyu kısa parçalarla öğret, önce mantığı kavratıp tek bir küçük soru ile anlayıp anlamadığını kontrol et.',
     step_by_step:
       'Anlatım Tarzı: Sabırlı ve adım adım öğretmen gibi anlat. Her adımı numaralandırarak öğret.',
     fast_tactic:
@@ -232,6 +272,13 @@ function buildSystemInstruction(track: AiTrackId, settings: AiTrainingSettings):
       'Anlatım Tarzı: Disiplinli ve motive edici bir sınav koçu gibi konuş. Öğrenciyi düşünmeye zorla ve net hedef koy.',
   };
 
+  const spokenRule = spokenMode
+    ? `\nCANLI SESLİ ÖZEL DERS KURALI (ÇOK ÖNEMLİ):
+- Şu an öğrenciyle mikrofon üzerinden sesli özel ders yapıyorsun!
+- Markdown yıldızları (**), tablo veya URL kullanma; doğal konuşma diliyle yanıtla.
+- Yanıtını 2 ila 4 kısa, akıcı cümlede tut ve sonunda öğrenciye sesle cevaplayabileceği 1 kısa soru veya mini görev sor.`
+    : '';
+
   return `${profile.systemPrompt}
 
 KESİN DOĞRULUK VE ÖĞRETMENLİK KURALI:
@@ -239,10 +286,64 @@ KESİN DOĞRULUK VE ÖĞRETMENLİK KURALI:
 - Şıklı sorularda doğru şıkkı bulduktan sonra çeldirici şıkların neden yanlış olduğunu 1 cümleyle açıkla.
 - Eğer kullanıcı "ikiz soru sor" derse, az önce konuşulan konuyla birebir aynı kazanımı ölçen yeni bir A) B) C) D) şıklı soru üret ve sonunda "Cevabını **A, B, C veya D** olarak yaz, anında kontrol edeyim!" de (cevabı önceden söyleme).
 
-${styleMap[settings.teachingStyle]}
-${settings.includeFormulas ? 'Gerekli yerlerde formül, kural veya hafıza kodlamasını kutucuk/madde olarak mutlaka vurgula.' : ''}
-${settings.askFollowUpQuestion ? 'Cevabının sonunda öğrencinin konuyu anlayıp anlamadığını ölçen kısa 1 kontrol sorusu veya sonraki adım önerisi ekle.' : ''}
+${styleMap[settings.teachingStyle] || styleMap.socratic_tutor}
+${settings.includeFormulas ? 'Gerekli yerlerde formül, kural veya hafıza kodlamasını mutlaka vurgula.' : ''}
+${settings.askFollowUpQuestion ? 'Cevabının sonunda öğrencinin konuyu anlayıp anlamadığını ölçen kısa 1 kontrol sorusu veya sonraki adım önerisi ekle.' : ''}${spokenRule}
 ${settings.customInstructions.trim() ? `\nKullanıcının Özel Eğitme Talimatı:\n${settings.customInstructions.trim()}` : ''}`;
+}
+
+export function buildSpokenTutorInstruction(track: AiTrackId, lessonFocus: string): string {
+  const settings = loadAiTrainingSettings();
+  const base = buildSystemInstruction(track, settings, true);
+  return `${base}\nOdak Konu: ${lessonFocus || TRACK_AI_PROFILES[track]?.name || 'Genel Tekrar'}.`;
+}
+
+export async function generateGeminiTtsAudio(
+  text: string,
+  voiceGender: 'female' | 'male'
+): Promise<Blob | null> {
+  const apiKey = resolveGeminiApiKey();
+  const cleanText = text.trim().slice(0, 700);
+  if (!apiKey || !cleanText) return null;
+
+  try {
+    const client = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
+    const interaction = await client.interactions.create({
+      model: GEMINI_TTS_MODEL as any,
+      input: [
+        {
+          type: 'user_input',
+          content: [
+            {
+              type: 'text',
+              text: cleanText,
+              annotations: [
+                {
+                  type: 'speech_metadata',
+                  style: 'warm, clear, natural private tutor speaking calmly',
+                } as any,
+              ],
+            },
+          ],
+        },
+      ] as any,
+      response_format: { type: 'audio' } as any,
+      generation_config: {
+        speech_config: [{ voice: voiceGender === 'male' ? 'Puck' : 'Kore' }],
+      },
+    } as any);
+
+    const b64 = (interaction as any)?.output_audio?.data;
+    if (!b64 || typeof b64 !== 'string') return null;
+
+    const mime = String((interaction as any)?.output_audio?.mime_type || 'audio/wav');
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
 }
 
 export async function askGeminiCoach(
@@ -252,58 +353,118 @@ export async function askGeminiCoach(
     track?: AiTrackId;
     imageBase64?: string;
     imageMimeType?: string;
+    spokenMode?: boolean;
   }
-): Promise<{ text: string; success: boolean }> {
+): Promise<{ text: string; success: boolean; provider: AiProviderKind }> {
   const track: AiTrackId = options?.track || 'yks';
   const settings = loadAiTrainingSettings();
-  const envKey = (((import.meta as any).env || {}) as Record<string, string | undefined>).VITE_GEMINI_API_KEY?.trim();
-  const customKey = localStorage.getItem('knowza_gemini_api_key')?.trim() || envKey;
-  const sysPrompt = buildSystemInstruction(track, settings);
+  const customKey = resolveGeminiApiKey();
+  const sysPrompt = buildSystemInstruction(track, settings, Boolean(options?.spokenMode));
+  const promptText = userText || 'Bu görseldeki ödev sorusunu veya notu inceleyip adım adım açıkla.';
 
+  // 1. Official @google/genai SDK (Interactions API with Gemini 4 Hydrogen / 3.5 Flash-Lite)
   if (customKey) {
     try {
-      const userParts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [];
-      if (options?.imageBase64 && options?.imageMimeType) {
-        userParts.push({
-          inlineData: {
-            mimeType: options.imageMimeType,
-            data: options.imageBase64,
-          },
-        });
-      }
-      userParts.push({
-        text: userText || 'Bu görseldeki ödev sorusunu veya notu inceleyip adım adım açıkla.',
-      });
+      const client = new GoogleGenAI({ apiKey: customKey });
+      const prevId = trackInteractionIds[track];
+      const inputPayload: any =
+        options?.imageBase64 && options?.imageMimeType
+          ? [
+              { type: 'text', text: promptText },
+              {
+                type: 'image',
+                data: options.imageBase64,
+                mime_type: options.imageMimeType,
+              },
+            ]
+          : prevId
+            ? promptText
+            : history.length > 0
+              ? `${history
+                  .slice(-4)
+                  .map((m) => `${m.role === 'user' ? 'Öğrenci' : 'Koç'}: ${m.parts.map((p) => p.text).join(' ')}`)
+                  .join('\n')}\nÖğrenci: ${promptText}`
+              : promptText;
 
-      for (const modelName of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${customKey}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: sysPrompt }] },
-              contents: [...history, { role: 'user', parts: userParts }],
-            }),
-          }
-        );
+      for (const modelName of [GEMINI_TUTOR_MODEL, GEMINI_LITE_MODEL]) {
+        try {
+          const interaction = await client.interactions.create({
+            model: modelName as any,
+            input: inputPayload,
+            system_instruction: sysPrompt,
+            previous_interaction_id: prevId,
+            generation_config: {
+              thinking_level: options?.spokenMode ? 'low' : 'medium',
+              max_output_tokens: 32768,
+            },
+          } as any);
 
-        if (response.ok) {
-          const data = await response.json();
-          const reply = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          const reply = (interaction as any)?.output_text?.trim();
           if (reply) {
-            return { text: reply, success: true };
+            if ((interaction as any)?.id) {
+              trackInteractionIds[track] = String((interaction as any).id);
+            }
+            return { text: reply, success: true, provider: 'gemini_4' };
           }
+        } catch {
+          // If stale previous_interaction_id caused an error, clear it before next attempt
+          delete trackInteractionIds[track];
         }
       }
     } catch {
-      // Fall through to backend / smart coach
+      // Fall through cleanly to Firebase AI Logic / Backend / Local Tutor
     }
   }
 
-  // Try optional local/custom AI backend (/api/ai/chat) when running with Node backend (no dead Render URL)
+  // 2. Firebase AI Logic (`firebase/ai` GoogleAIBackend — zero client secret needed once enabled in Firebase Console)
+  if (firebaseAiBlockedCache !== true) {
+    try {
+      const app = getFirebaseAppInstance();
+      if (app) {
+        const fbAi = getAI(app, { backend: new GoogleAIBackend() });
+        const model = getGenerativeModel(fbAi, {
+          model: GEMINI_LITE_MODEL,
+          systemInstruction: sysPrompt,
+        });
+        const parts: any[] = [];
+        if (options?.imageBase64 && options?.imageMimeType) {
+          parts.push({
+            inlineData: {
+              mimeType: options.imageMimeType,
+              data: options.imageBase64,
+            },
+          });
+        }
+        const contextPrefix =
+          history.length > 0
+            ? `${history
+                .slice(-4)
+                .map((m) => `${m.role === 'user' ? 'Öğrenci' : 'Koç'}: ${m.parts.map((p) => p.text).join(' ')}`)
+                .join('\n')}\nÖğrenci: `
+            : '';
+        parts.push({ text: `${contextPrefix}${promptText}` });
+
+        const result = await model.generateContent(parts);
+        const fbText = result?.response?.text()?.trim();
+        if (fbText) {
+          firebaseAiBlockedCache = false;
+          return { text: fbText, success: true, provider: 'firebase_ai' };
+        }
+      }
+    } catch (err: any) {
+      const msg = String(err?.code || err?.message || '').toLowerCase();
+      if (msg.includes('api-not-enabled') || msg.includes('permission') || msg.includes('403')) {
+        firebaseAiBlockedCache = true;
+      }
+    }
+  }
+
+  // 3. Optional local/custom AI backend (/api/ai/chat)
   try {
-    const cap = (typeof window !== 'undefined' ? (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor : undefined);
+    const cap =
+      typeof window !== 'undefined'
+        ? (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+        : undefined;
     const customApiOrigin = (
       ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_ORIGIN) || ''
     ).trim();
@@ -325,7 +486,7 @@ export async function askGeminiCoach(
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
-        userText,
+        userText: promptText,
         history: history.slice(-6),
         systemInstruction: sysPrompt,
         imageBase64: options?.imageBase64,
@@ -336,13 +497,14 @@ export async function askGeminiCoach(
     if (apiRes.ok) {
       const apiData = await apiRes.json();
       if (apiData?.ok && apiData?.text) {
-        return { text: apiData.text, success: true };
+        return { text: apiData.text, success: true, provider: 'backend_proxy' };
       }
     }
   } catch {
-    // Fall through cleanly to local smart tutor + Wikipedia engine
+    // Fall through cleanly to local smart tutor + symbolic math + Wikipedia engine
   }
 
+  // 4. Unbreakable Offline Symbolic Math + Guided Private Lesson + Wikipedia Tutor
   const profile = TRACK_AI_PROFILES[track] || TRACK_AI_PROFILES.yks;
   const smartText = await generateSmartCoachReply(userText, track, history, {
     hasImage: Boolean(options?.imageBase64),
@@ -354,6 +516,7 @@ export async function askGeminiCoach(
   return {
     text: smartText,
     success: true,
+    provider: 'local_tutor',
   };
 }
 
@@ -361,7 +524,7 @@ export async function generateFlashcardsAndQuizFromNotes(
   noteText: string,
   track: AiTrackId
 ): Promise<{ flashcards: FlashcardItem[]; quiz: GeneratedQuizQuestion[] }> {
-  const customKey = localStorage.getItem('knowza_gemini_api_key')?.trim();
+  const customKey = resolveGeminiApiKey();
   const profile = TRACK_AI_PROFILES[track] || TRACK_AI_PROFILES.yks;
 
   if (customKey && noteText.trim().length > 20) {
@@ -376,40 +539,35 @@ Sadece geçerli JSON döndür, başka hiçbir açıklama yazma. Şema:
 Ders Notu:
 ${noteText.slice(0, 3500)}`;
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${customKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            generationConfig: { responseMimeType: 'application/json' },
-            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          }),
-        }
-      );
+      const client = new GoogleGenAI({ apiKey: customKey });
+      const interaction = await client.interactions.create({
+        model: GEMINI_LITE_MODEL as any,
+        input: prompt,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+        } as any,
+      } as any);
 
-      if (response.ok) {
-        const data = await response.json();
-        const rawJson = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawJson) {
-          const parsed = JSON.parse(rawJson);
-          if (Array.isArray(parsed.flashcards) && Array.isArray(parsed.quiz)) {
-            return {
-              flashcards: parsed.flashcards.map((f: any, idx: number) => ({
-                id: `fc-${Date.now()}-${idx}`,
-                front: String(f.front || ''),
-                back: String(f.back || ''),
-                tip: String(f.tip || profile.badge),
-              })),
-              quiz: parsed.quiz.map((q: any, idx: number) => ({
-                id: `qz-${Date.now()}-${idx}`,
-                question: String(q.question || ''),
-                options: Array.isArray(q.options) ? q.options.slice(0, 4).map(String) : ['A', 'B', 'C', 'D'],
-                correctIndex: Number(q.correctIndex ?? 0),
-                explanation: String(q.explanation || ''),
-              })),
-            };
-          }
+      const rawJson = (interaction as any)?.output_text;
+      if (rawJson) {
+        const parsed = JSON.parse(rawJson);
+        if (Array.isArray(parsed.flashcards) && Array.isArray(parsed.quiz)) {
+          return {
+            flashcards: parsed.flashcards.map((f: any, idx: number) => ({
+              id: `fc-${Date.now()}-${idx}`,
+              front: String(f.front || ''),
+              back: String(f.back || ''),
+              tip: String(f.tip || profile.badge),
+            })),
+            quiz: parsed.quiz.map((q: any, idx: number) => ({
+              id: `qz-${Date.now()}-${idx}`,
+              question: String(q.question || ''),
+              options: Array.isArray(q.options) ? q.options.slice(0, 4).map(String) : ['A', 'B', 'C', 'D'],
+              correctIndex: Number(q.correctIndex ?? 0),
+              explanation: String(q.explanation || ''),
+            })),
+          };
         }
       }
     } catch {
@@ -720,6 +878,29 @@ export function generateSmartStudyPlan(
         xpReward: 35,
         completed: false,
         tag: 'Mantık',
+      },
+    ];
+  }
+
+  if (track === 'ehliyet') {
+    return [
+      {
+        id: 'plan-ehl-1',
+        subject: subj,
+        title: '50 Soruluk MEB e-Sınav Denemesi (70+ Geçer)',
+        durationMin: 35,
+        xpReward: 55,
+        completed: false,
+        tag: 'e-Sınav',
+      },
+      {
+        id: 'plan-ehl-2',
+        subject: 'İlk Yardım & Trafik',
+        title: 'Kalp Masajı (30/2), Geçiş Üstünlüğü ve Levha Tekrarı',
+        durationMin: 20,
+        xpReward: 35,
+        completed: false,
+        tag: 'Altın Kurallar',
       },
     ];
   }

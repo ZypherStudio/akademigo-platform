@@ -555,10 +555,10 @@ export const ExamSimulator: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
           {/* Main Question Display (8 Cols) */}
-          <div className="lg:col-span-8 bg-white dark:bg-[#1a2c35] rounded-3xl p-6 border-2 border-gray-200 dark:border-[#2b3d45] shadow-sm space-y-6 transition-colors duration-300">
+          <div className="lg:col-span-8 bg-white dark:bg-[#1a2c35] rounded-3xl p-4 sm:p-6 border-2 border-gray-200 dark:border-[#2b3d45] shadow-sm space-y-3.5 sm:space-y-5 transition-colors duration-300">
             
             {/* Top Question Meta & Timer */}
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-[#2b3d45]">
+            <div className="flex items-center justify-between pb-2.5 border-b border-gray-100 dark:border-[#2b3d45]">
               <div>
                 <span className="text-xs font-black uppercase text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg">
                   {q.subject} • {q.topic}
@@ -575,20 +575,22 @@ export const ExamSimulator: React.FC = () => {
               </div>
             </div>
 
-            {/* Question Text */}
-            <h4 className="text-lg sm:text-xl font-bold text-gray-800 dark:text-gray-100 leading-relaxed">
-              {q.question}
-            </h4>
+            {/* Question Text (capped height on mobile so all options stay visible) */}
+            <div className="max-h-[26dvh] sm:max-h-none overflow-y-auto overscroll-contain bg-slate-50/70 dark:bg-[#202f36]/60 rounded-2xl p-3 border border-slate-100 dark:border-[#2b3d45]">
+              <h4 className={`${q.question.length > 100 ? 'text-[14px] sm:text-lg' : 'text-base sm:text-xl'} font-bold text-gray-800 dark:text-gray-100 leading-snug`}>
+                {q.question}
+              </h4>
+            </div>
 
             {/* Options */}
-            <div className="space-y-3 pt-2">
+            <div className="space-y-2 pt-1">
               {q.options.map((opt) => {
                 const isSelected = userAnswers[q.id] === opt.id;
                 return (
                   <button
                     key={opt.id}
                     onClick={() => handleSelectOption(q.id, opt.id)}
-                    className={`w-full p-4 rounded-2xl font-bold text-sm border-2 text-left transition-all flex items-start gap-3.5 ${
+                    className={`w-full p-2.5 sm:p-3.5 rounded-2xl font-bold text-[13px] sm:text-sm border-2 text-left transition-all flex items-start gap-2.5 ${
                       isSelected
                         ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 shadow-sm'
                         : 'border-gray-200 dark:border-[#2b3d45] hover:border-gray-300 dark:hover:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#20343f] bg-white dark:bg-[#202f36]'

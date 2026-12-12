@@ -1274,8 +1274,8 @@ export const QuizDuel: React.FC = () => {
           </div>
 
           {/* Question Card with Timer */}
-          <div className="bg-white dark:bg-[#1a2c35] rounded-3xl p-6 border-2 border-gray-200 dark:border-[#2b3d45] shadow-sm space-y-6 transition-colors duration-300">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-[#2b3d45]">
+          <div className="bg-white dark:bg-[#1a2c35] rounded-3xl p-4 sm:p-6 border-2 border-gray-200 dark:border-[#2b3d45] shadow-sm space-y-3.5 sm:space-y-5 transition-colors duration-300">
+            <div className="flex items-center justify-between pb-2.5 border-b border-gray-100 dark:border-[#2b3d45]">
               <span className="text-xs font-black uppercase text-amber-600 bg-amber-50 dark:bg-amber-950/40 px-3 py-1 rounded-lg">
                 Raunt {currentRound + 1} / {activeQuestions.length} • {q.category}
               </span>
@@ -1289,12 +1289,14 @@ export const QuizDuel: React.FC = () => {
               </div>
             </div>
 
-            <h3 className="text-xl sm:text-2xl font-black text-gray-800 dark:text-gray-100 leading-snug">
-              {q.prompt}
-            </h3>
+            <div className="max-h-[25dvh] sm:max-h-none overflow-y-auto overscroll-contain">
+              <h3 className={`${q.prompt.length > 90 ? 'text-[15px] sm:text-xl' : 'text-lg sm:text-2xl'} font-black text-gray-800 dark:text-gray-100 leading-snug`}>
+                {q.prompt}
+              </h3>
+            </div>
 
             {/* Options */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 pt-1">
               {q.options.map((opt) => {
                 const isSelected = selectedOption === opt;
                 const isCorrect = opt === q.correctAnswer;
@@ -1305,7 +1307,7 @@ export const QuizDuel: React.FC = () => {
                     key={opt}
                     disabled={roundStatus !== 'answering'}
                     onClick={() => handleSelectOption(opt)}
-                    className={`p-4 rounded-2xl font-extrabold text-sm border-2 text-left transition-all ${
+                    className={`p-3 sm:p-4 rounded-2xl font-extrabold text-[13px] sm:text-sm border-2 text-left transition-all ${
                       showFeedback
                         ? isCorrect
                           ? 'border-green-500 bg-green-50 dark:bg-green-950/50 text-green-800 dark:text-green-300'

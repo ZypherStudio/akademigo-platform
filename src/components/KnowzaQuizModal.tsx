@@ -177,38 +177,40 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
         </span>
       </div>
 
-      <div key={activeQuestion.id} className="flex-1 min-h-0 overflow-y-auto overscroll-contain max-w-md md:max-w-2xl w-full mx-auto flex flex-col items-center py-2 pb-4 animate-duo-slide-in">
-        <div className="w-full flex items-center justify-between gap-2 mb-3">
-          <Mascot
-            compact
-            mood={
-              isAnswered
-                ? selectedOption === activeQuestion.correctIndex
-                  ? correctCount >= 3
-                    ? 'fire_streak'
-                    : 'cheering'
-                  : 'shocked'
-                : 'idle'
-            }
-            speech={
-              isAnswered
-                ? selectedOption === activeQuestion.correctIndex
-                  ? correctCount >= 3
-                    ? '🔥 Süper Seri! Tam isabet!'
-                    : 'Süpersin! Tam isabet! 🎯'
-                  : 'Eyvah! Doğru cevaba dikkat et! 😱'
-                : 'Hadi bu soruyu çözelim! ✨'
-            }
-          />
-          <KnowzaTestLogo variant={subject} size="md" />
-        </div>
+      <div key={activeQuestion.id} className="flex-1 min-h-0 overflow-y-auto overscroll-contain max-w-md md:max-w-2xl w-full mx-auto flex flex-col items-center py-1.5 pb-4 animate-duo-slide-in">
+        {activeQuestion.prompt.length <= 95 && (
+          <div className="w-full flex items-center justify-between gap-2 mb-2.5">
+            <Mascot
+              compact
+              mood={
+                isAnswered
+                  ? selectedOption === activeQuestion.correctIndex
+                    ? correctCount >= 3
+                      ? 'fire_streak'
+                      : 'cheering'
+                    : 'shocked'
+                  : 'idle'
+              }
+              speech={
+                isAnswered
+                  ? selectedOption === activeQuestion.correctIndex
+                    ? correctCount >= 3
+                      ? '🔥 Süper Seri! Tam isabet!'
+                      : 'Süpersin! Tam isabet! 🎯'
+                    : 'Eyvah! Doğru cevaba dikkat et! 😱'
+                  : 'Hadi bu soruyu çözelim! ✨'
+              }
+            />
+            <KnowzaTestLogo variant={subject} size="md" />
+          </div>
+        )}
 
-        <div className="bg-white rounded-3xl p-4 sm:p-6 border-2 border-[#FFE2A3] shadow-[0_10px_30px_rgba(255,184,0,0.12)] w-full text-center space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF8E7] border border-[#FFE2A3] text-[11px] font-black text-[#8C7A5E]">
+        <div className="bg-white rounded-3xl p-3.5 sm:p-5 border-2 border-[#FFE2A3] shadow-[0_10px_30px_rgba(255,184,0,0.12)] w-full text-center space-y-2 max-h-[26dvh] sm:max-h-none overflow-y-auto overscroll-contain">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF8E7] border border-[#FFE2A3] text-[10px] font-black text-[#8C7A5E]">
             <span>{activeQuestion.visualIcon}</span>
             <span>{activeQuestion.subLabel}</span>
           </div>
-          <h2 className="text-base sm:text-xl font-black text-[#2A1E00] leading-snug">
+          <h2 className={`${activeQuestion.prompt.length > 95 ? 'text-[14px] sm:text-lg' : 'text-base sm:text-xl'} font-black text-[#2A1E00] leading-snug`}>
             {activeQuestion.prompt}
           </h2>
         </div>
@@ -224,7 +226,7 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
                 key={idx}
                 disabled={isAnswered}
                 onClick={() => handleSelect(idx)}
-                className={`w-full py-3 px-4 rounded-2xl font-black text-sm sm:text-base flex items-center justify-between text-left duo-press border-2 border-b-4 ${
+                className={`w-full py-2.5 px-4 rounded-2xl font-black text-[13px] sm:text-base flex items-center justify-between text-left duo-press border-2 border-b-4 ${
                   isCorrect
                     ? 'bg-[#EBFBE5] border-[#58CC02] text-[#227200] shadow-md ring-2 ring-[#58CC02]/30 animate-duo-correct-pop'
                     : isWrong

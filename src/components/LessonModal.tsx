@@ -412,35 +412,46 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
         </div>
       </div>
 
-      {/* Scrollable Main Question Body (ensures A, B, C, D never clip behind footer) */}
-      <div className="max-w-2xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-5 pb-6 flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-start">
-        {currentQ && (
-          <div key={currentQ.id || currentIndex} className="space-y-3 sm:space-y-4 animate-duo-slide-in">
-            {/* Signature Knowza Test Emblem Banner */}
-            <div className="flex items-center justify-between gap-2.5 bg-gradient-to-r from-[#FFFDF7] via-[#FFF8E7] to-[#FFEABF] dark:from-[#1a2c35] dark:to-[#131f24] p-2.5 sm:p-3 rounded-2xl border-2 border-[#FFE2A3] dark:border-amber-500/30 shadow-xs">
-              <div className="flex items-center gap-3 min-w-0">
-                <KnowzaTestLogo variant={lesson.unitId || lesson.id} size="md" />
+      {/* Scrollable Main Question Body (ensures A, B, C, D stay visible even on extra-long questions) */}
+      <div className="max-w-2xl w-full mx-auto px-3 sm:px-4 py-2 sm:py-4 pb-4 flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-start">
+        {currentQ && (() => {
+          const isLongQ =
+            currentQ.prompt.length > 90 ||
+            (currentQ.type === 'multiple_choice' && currentQ.options.some((o) => o.text.length > 40));
+          const useTwoColMobile =
+            currentQ.type === 'multiple_choice' &&
+            currentQ.options.length <= 4 &&
+            currentQ.options.every((o) => o.text.length <= 22);
+          const showMascotBanner =
+            !isLongQ || status !== 'idle' || showHint || showTopicSummary || comboStreak >= 3;
+
+          return (
+          <div key={currentQ.id || currentIndex} className="space-y-2.5 sm:space-y-3.5 animate-duo-slide-in">
+            {/* Compact Signature Knowza Test Emblem Banner */}
+            <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#FFFDF7] via-[#FFF8E7] to-[#FFEABF] dark:from-[#1a2c35] dark:to-[#131f24] px-2.5 py-2 rounded-xl border border-[#FFE2A3] dark:border-amber-500/30 shadow-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <KnowzaTestLogo variant={lesson.unitId || lesson.id} size="sm" />
                 <div className="min-w-0">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
-                    Knowza Resmi Konu Testi
-                  </span>
-                  <h4 className="text-sm font-black text-[#2A1E00] dark:text-white truncate">
+                  <h4 className="text-xs sm:text-sm font-black text-[#2A1E00] dark:text-white truncate">
                     {lesson.title}
                   </h4>
+                  <span className="text-[9px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
+                    Knowza Resmi Konu Testi
+                  </span>
                 </div>
               </div>
-              <div className="flex flex-col items-end flex-shrink-0">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFB800] text-[#2A1E00] text-[10px] font-black shadow-2xs">
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                {(stats.isPro || stats.isFounder || (stats.inventory?.doubleXpMinutes || 0) > 0) && (
+                  <span className="text-[9px] font-black text-emerald-700 dark:text-emerald-400">
+                    ⚡2X
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFB800] text-[#2A1E00] text-[10px] font-black shadow-2xs">
                   <Sparkles className="w-3 h-3" />
                   <span>
                     +{lesson.xpReward * (stats.isPro || stats.isFounder || (stats.inventory?.doubleXpMinutes || 0) > 0 ? 2 : 1)} XP
                   </span>
                 </span>
-                {(stats.isPro || stats.isFounder || (stats.inventory?.doubleXpMinutes || 0) > 0) && (
-                  <span className="text-[9px] font-black text-emerald-700 dark:text-emerald-400 mt-0.5">
-                    ⚡ 2X XP Aktif
-                  </span>
-                )}
               </div>
             </div>
             
@@ -506,7 +517,8 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
               </div>
             )}
 
-            {/* Duolingo-Style Reactive Corner Mascot */}
+            {/* Duolingo-Style Reactive Corner Mascot (hidden while reading extra-long stems to keep A-D visible) */}
+            {showMascotBanner && (
             <div className="flex items-center justify-between gap-2 bg-amber-50/70 dark:bg-[#1a2c35]/70 px-2.5 py-1.5 rounded-2xl border border-amber-200/70 dark:border-[#2b3d45]">
               <Mascot
                 compact
@@ -544,18 +556,21 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                 }
               />
             </div>
+            )}
 
             {showHint && currentQ.hint && (
-              <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 rounded-2xl text-xs font-bold animate-pop">
+              <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 rounded-2xl text-xs font-bold animate-pop">
                 💡 İpucu: {currentQ.hint}
               </div>
             )}
 
-            {/* Question Prompt with Audio Speak Button */}
-            <div className="flex items-start justify-between gap-2.5">
-              <h3 className="text-base sm:text-xl font-black text-gray-800 dark:text-gray-100 leading-snug flex-1">
-                {currentQ.prompt}
-              </h3>
+            {/* Question Prompt Card (capped scrollable height on long texts so options A-D stay right on screen!) */}
+            <div className="flex items-start justify-between gap-2 bg-slate-50/85 dark:bg-[#1a2c35]/70 rounded-2xl p-2.5 sm:p-3.5 border border-slate-200/80 dark:border-[#2b3d45]">
+              <div className="flex-1 min-w-0 max-h-[25dvh] sm:max-h-none overflow-y-auto overscroll-contain pr-1">
+                <h3 className={`${isLongQ ? 'text-[14px] sm:text-lg' : 'text-[15px] sm:text-xl'} font-black text-gray-800 dark:text-gray-100 leading-snug`}>
+                  {currentQ.prompt}
+                </h3>
+              </div>
               <button
                 onClick={() => {
                   sound.playClick();
@@ -566,16 +581,16 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                   const textToRead = currentQ.type === 'speaking' ? currentQ.targetSentence : currentQ.prompt;
                   speakText(textToRead, lang);
                 }}
-                className="p-2 sm:p-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800 transition-all active:scale-90 flex-shrink-0"
+                className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800 transition-all active:scale-90 flex-shrink-0"
                 title="Soruyu Sesli Oku"
               >
-                <Volume2 className="w-5 h-5 stroke-[2.5]" />
+                <Volume2 className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
               </button>
             </div>
 
-            {/* 1. Multiple Choice Options with Tactile Duolingo 3D Lip & Answer Reveal */}
+            {/* 1. Multiple Choice Options with Smart Adaptive Grid & Compact Mobile Fit */}
             {currentQ.type === 'multiple_choice' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-1">
+              <div className={`grid ${useTwoColMobile ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'} gap-2 sm:gap-3 pt-0.5`}>
                 {currentQ.options.map((opt, i) => {
                   const letters = ['A', 'B', 'C', 'D'];
                   const isSelected = selectedAnswer === opt.id;
@@ -589,7 +604,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                         sound.playClick();
                         setSelectedAnswer(opt.id);
                       }}
-                      className={`p-3 sm:p-4 rounded-2xl font-extrabold text-sm sm:text-base border-2 border-b-4 text-left duo-press flex items-start gap-2.5 ${
+                      className={`${isLongQ ? 'py-2.5 px-3 text-[13px]' : 'p-3 text-sm'} sm:p-4 sm:text-base rounded-2xl font-extrabold border-2 border-b-4 text-left duo-press flex items-start gap-2 ${
                         revealCorrect
                           ? 'border-[#58cc02] bg-[#d7ffb8]/70 dark:bg-emerald-950/60 text-[#3c8c00] dark:text-emerald-300 animate-duo-correct-pop'
                           : revealWrong
@@ -599,7 +614,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                           : 'border-gray-200 dark:border-[#2b3d45] hover:border-gray-300 dark:hover:border-gray-600 hover:bg-gray-50 dark:hover:bg-[#20343f] text-gray-700 dark:text-gray-200 bg-white dark:bg-[#1a2c35]'
                       }`}
                     >
-                      <span className={`w-6 h-6 rounded-lg text-xs flex items-center justify-center font-black transition-colors ${
+                      <span className={`w-5 h-5 sm:w-6 sm:h-6 rounded-lg text-[11px] sm:text-xs flex items-center justify-center font-black shrink-0 mt-0.5 transition-colors ${
                         revealCorrect
                           ? 'bg-[#58cc02] text-white'
                           : revealWrong
@@ -942,13 +957,14 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
             })()}
 
           </div>
-        )}
+          );
+        })()}
       </div>
 
-      {/* Bottom Feedback Drawer with Silky Duolingo Slide-Up & Live Mobile 3D Bear */}
+      {/* Bottom Feedback Drawer with Compact Capped Height & Live Mobile 3D Bear */}
       <div
         key={status}
-        className={`shrink-0 z-30 p-3 sm:p-5 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t-2 transition-colors duration-200 shadow-lg ${
+        className={`shrink-0 z-30 p-2.5 sm:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t-2 transition-colors duration-200 shadow-lg ${
           status === 'correct'
             ? 'bg-[#d7ffb8] dark:bg-green-950/90 border-[#a2f263] dark:border-green-700 animate-duo-drawer-up'
             : status === 'wrong'
@@ -959,7 +975,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
         <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3.5">
           
           {/* Status Message */}
-          <div className="w-full sm:w-auto">
+          <div className="w-full sm:w-auto max-h-[16dvh] sm:max-h-none overflow-y-auto">
             {status === 'correct' && (
               <div className="flex items-center gap-3 text-[#58a700] dark:text-emerald-300">
                 <KnowzaAvatar
@@ -1027,7 +1043,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                   : !selectedAnswer
               }
               onClick={currentQ?.type === 'matching' ? handleContinue : handleCheck}
-              className={`w-full sm:w-44 py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider transition-all border-b-4 ${
+              className={`w-full sm:w-44 py-3 sm:py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider transition-all border-b-4 ${
                 (
                   currentQ?.type === 'matching'
                     ? matchedPairs.length === currentQ.pairs.length
@@ -1046,7 +1062,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
           ) : (
             <button
               onClick={handleContinue}
-              className={`w-full sm:w-44 py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider transition-all border-b-4 active:border-b-0 active:translate-y-1 ${
+              className={`w-full sm:w-44 py-3 sm:py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider transition-all border-b-4 active:border-b-0 active:translate-y-1 ${
                 status === 'correct'
                   ? 'bg-[#58cc02] hover:bg-[#46a302] text-white border-[#46a302]'
                   : 'bg-red-500 hover:bg-red-600 text-white border-red-700'

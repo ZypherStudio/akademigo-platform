@@ -135,21 +135,27 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
       <div className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-5 pt-4 space-y-6">
         {/* Interactive VIP Stage & Living Animated Character Card */}
         <div
-          className={`flex flex-col items-center text-center pt-5 pb-5 px-4 rounded-[32px] border-2 shadow-lg relative overflow-hidden bg-gradient-to-b ${activeVipThemeMeta.cardGradient} ${activeVipThemeMeta.cardBorder} transition-all duration-500`}
+          className={`flex flex-col items-center text-center pt-5 pb-5 px-4 rounded-[32px] border-2 shadow-lg relative overflow-hidden bg-gradient-to-b ${activeVipThemeMeta.cardGradient} ${activeVipThemeMeta.cardBorder} ${
+            activeVipThemeMeta.id === 'classic' ? 'text-slate-950 dark:text-slate-100' : 'text-white'
+          } transition-all duration-500`}
         >
           {/* Active VIP Theme & Multiplier Pill Row */}
           <div className="w-full flex items-center justify-between gap-2 mb-3 z-10">
-            <span className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider ${activeVipThemeMeta.accentPillBg}`}>
+            <span className={`text-[10px] font-black px-2.5 py-1 rounded-full uppercase tracking-wider whitespace-nowrap ${activeVipThemeMeta.accentPillBg}`}>
               ✨ {activeVipThemeMeta.badgeLabel}
             </span>
             {(stats.xpMultiplierBonus || 1) > 1 || stats.isPro || stats.isFounder ? (
-              <span className="text-[10px] font-black bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 px-2.5 py-1 rounded-full">
+              <span className="text-[10px] font-black bg-emerald-500/25 border border-emerald-400/50 text-emerald-700 dark:text-emerald-200 px-2.5 py-1 rounded-full whitespace-nowrap">
                 ⚡ {Math.max(stats.xpMultiplierBonus || 1, stats.isPro || stats.isFounder ? 2 : 1)}x XP AKTİF
               </span>
             ) : (
               <button
                 onClick={() => setActiveModal('settings')}
-                className="text-[10px] font-black bg-black/15 hover:bg-black/25 px-2.5 py-1 rounded-full transition"
+                className={`text-[10px] font-black px-2.5 py-1 rounded-full transition whitespace-nowrap ${
+                  activeVipThemeMeta.id === 'classic'
+                    ? 'bg-black/10 hover:bg-black/20 text-slate-950 dark:bg-white/15 dark:hover:bg-white/25 dark:text-amber-100'
+                    : 'bg-white/15 hover:bg-white/25 text-white'
+                }`}
               >
                 🎨 Temalar
               </button>
@@ -183,7 +189,13 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
             </div>
 
             {/* Interactive Pose & Play Controls for Profile Character */}
-            <div className="mt-2.5 inline-flex items-center gap-1.5 bg-black/20 backdrop-blur-xs p-1 rounded-full border border-white/15">
+            <div
+              className={`mt-2.5 inline-flex items-center gap-1 p-1 rounded-full border ${
+                activeVipThemeMeta.id === 'classic'
+                  ? 'bg-black/10 border-amber-900/10 dark:bg-white/10 dark:border-white/15'
+                  : 'bg-black/25 border-white/15'
+              }`}
+            >
               {([
                 { id: 'dance', label: '🕺 Dans' },
                 { id: 'wave', label: '👋 El Salla' },
@@ -199,10 +211,12 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                       confetti({ particleCount: 25, spread: 45, origin: { y: 0.35 } });
                     }
                   }}
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-black transition active:scale-95 ${
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-black transition active:scale-95 whitespace-nowrap ${
                     activePose === p.id
                       ? activeVipThemeMeta.accentPillBg
-                      : 'text-current opacity-80 hover:opacity-100'
+                      : activeVipThemeMeta.id === 'classic'
+                      ? 'text-slate-950/85 hover:text-slate-950 dark:text-slate-100/85 dark:hover:text-white'
+                      : 'text-white/85 hover:text-white'
                   }`}
                 >
                   {p.label}
@@ -353,7 +367,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/40 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
                   Değiştir
                 </span>
                 <ChevronRight className="w-5 h-5 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
@@ -703,9 +717,9 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                   <span className="font-bold text-slate-500">Günlük Hedef:</span>
                   <span className="font-black text-amber-800">{stats.dailyGoalQuestions || 25} Soru / gün</span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-amber-200/40">
+                <div className="flex justify-between gap-2 py-1 border-b border-amber-200/40">
                   <span className="font-bold text-slate-500">Toplam XP & Seviye:</span>
-                  <span className="font-black text-slate-900">{stats.xp} XP • Seviye {currentLevel}</span>
+                  <span className="font-black text-slate-900 whitespace-nowrap text-right">{stats.xp} XP • Seviye {currentLevel}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-amber-200/40">
                   <span className="font-bold text-slate-500">Soru Kaydır İstatistiği:</span>

@@ -430,10 +430,10 @@ export const KnowzaWrappedModal: React.FC<KnowzaWrappedModalProps> = ({ onClose 
 
             <button
               onClick={() => handleShareOrDownload(false)}
-              className="flex-1 py-3 rounded-2xl bg-[#FFB800] hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg border-b-4 border-[#B45309] active:border-b-0 active:translate-y-0.5 transition flex items-center justify-center gap-1.5"
+              className="flex-1 min-w-0 py-3 px-3 rounded-2xl bg-[#FFB800] hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg border-b-4 border-[#B45309] active:border-b-0 active:translate-y-0.5 transition flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <Share2 className="w-4 h-4" />
-              <span>STORY PAYLAŞ (WHATSAPP / IG)</span>
+              <Share2 className="w-4 h-4 shrink-0" />
+              <span>STORY PAYLAŞ</span>
             </button>
 
             <button

@@ -99,7 +99,7 @@ export const Shop: React.FC = () => {
   }, []);
 
   const isPlayConnected = isNativePlayBillingAvailable();
-  const canUseTestPreview = Boolean(stats.isFounder || !isPlayConnected);
+  const canUseTestPreview = Boolean(stats.isFounder);
 
   const resolvePackagePrice = (pkg: StorePackageItem) => {
     const fallback = pricing.isTurkey ? pkg.priceTR : pkg.priceUSD;
@@ -316,8 +316,8 @@ export const Shop: React.FC = () => {
       <KnowzaBearNotice notice={bearNotice} onClose={() => setBearNotice(null)} />
       {/* Toast Notification */}
       {feedback && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-[#2A1E00] text-amber-300 font-black text-xs px-4 py-2.5 rounded-full shadow-2xl border border-amber-400/50 animate-bounceSubtle flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-amber-400" />
+        <div className="fixed top-4 inset-x-4 max-w-sm mx-auto z-50 bg-[#2A1E00] text-amber-300 font-black text-xs px-4 py-2.5 rounded-full shadow-2xl border border-amber-400/50 animate-bounceSubtle flex items-center justify-center gap-2 text-center">
+          <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{feedback}</span>
         </div>
       )}
@@ -503,17 +503,17 @@ export const Shop: React.FC = () => {
                 />
                 {/* Plan Switcher */}
                 <div className="flex items-center justify-between gap-2 mb-3 relative z-10">
-                  <div className="inline-flex items-center gap-1.5 bg-[#FFB800] text-slate-950 px-3 py-1 rounded-full text-[11px] font-black tracking-wider uppercase shadow-sm">
-                    <Crown className="w-3.5 h-3.5" />
+                  <div className="inline-flex items-center gap-1.5 bg-[#FFB800] text-slate-950 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black tracking-wide uppercase shadow-sm whitespace-nowrap shrink-0">
+                    <Crown className="w-3.5 h-3.5 shrink-0" />
                     <span>{vipPlanPeriod === 'yearly' ? 'İmparatorluk VIP' : 'Knowza PRO'}</span>
                   </div>
-                  <div className="inline-flex bg-black/45 p-1 rounded-full border border-white/15">
+                  <div className="inline-flex bg-black/45 p-1 rounded-full border border-white/15 shrink-0">
                     <button
                       onClick={() => {
                         sound.playClick();
                         setVipPlanPeriod('monthly');
                       }}
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-black transition ${
+                      className={`px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-black transition whitespace-nowrap ${
                         vipPlanPeriod === 'monthly' ? 'bg-amber-400 text-slate-950' : 'text-white/75'
                       }`}
                     >
@@ -524,7 +524,7 @@ export const Shop: React.FC = () => {
                         sound.playClick();
                         setVipPlanPeriod('yearly');
                       }}
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-black transition ${
+                      className={`px-2 sm:px-2.5 py-1 rounded-full text-[10px] font-black transition whitespace-nowrap ${
                         vipPlanPeriod === 'yearly' ? 'bg-yellow-300 text-slate-950' : 'text-white/75'
                       }`}
                     >
@@ -696,8 +696,8 @@ export const Shop: React.FC = () => {
                     <div className="bg-black/30 border border-white/10 rounded-xl py-1.5 px-2 text-center">
                       <div className="text-[10px] font-black text-sky-200">💎 +{pkg.gemsBonus}</div>
                     </div>
-                    <div className="bg-black/30 border border-white/10 rounded-xl py-1.5 px-2 text-center truncate">
-                      <div className="text-[10px] font-black text-emerald-200 truncate">🎨 {themeMeta.badgeLabel}</div>
+                    <div className="bg-black/30 border border-white/10 rounded-xl py-1.5 px-1.5 text-center flex items-center justify-center min-w-0">
+                      <div className="text-[9.5px] font-black text-emerald-200 whitespace-nowrap leading-tight">🎨 {themeMeta.badgeLabel}</div>
                     </div>
                   </div>
 
@@ -892,7 +892,7 @@ export const Shop: React.FC = () => {
             {bearStudioTab === 'fur' && (
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { id: 'bal_sarisi', name: 'Bal Sarısı (Klasik)', color: 'bg-amber-400', reqCostume: null },
+                  { id: 'bal_sarisi', name: 'Bal Sarısı', color: 'bg-amber-400', reqCostume: null },
                   { id: 'kar_beyazi', name: 'Kutup Beyazı', color: 'bg-slate-100 border', reqCostume: null },
                   { id: 'cikolata', name: 'Çikolata Kahve', color: 'bg-amber-900', reqCostume: null },
                   { id: 'gece_siyahi', name: 'Gece Siyahı', color: 'bg-zinc-900', reqCostume: null },
@@ -1414,42 +1414,42 @@ export const Shop: React.FC = () => {
             </p>
           </div>
 
-          <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 rounded-3xl p-4 border border-emerald-200 flex items-center justify-between shadow-xs">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center text-2xl">
+          <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 dark:from-emerald-950/60 dark:via-teal-950/50 dark:to-emerald-950/60 rounded-3xl p-4 border border-emerald-200 dark:border-emerald-500/35 flex items-center justify-between gap-2 shadow-xs">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center text-2xl shrink-0">
                 💎
               </div>
-              <div>
+              <div className="min-w-0">
                 <h4 className="font-black text-sm text-slate-900">+50 Elmas Paketi</h4>
-                <p className="text-[11px] text-emerald-800 font-bold">5 saniyelik video izle</p>
+                <p className="text-[11px] text-emerald-800 dark:text-emerald-300 font-bold">5 saniyelik video izle</p>
               </div>
             </div>
 
             <button
               onClick={() => handleWatchAd('gems')}
               disabled={watchingAd?.active}
-              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm active:scale-95 transition flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm active:scale-95 transition flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Tv className="w-3.5 h-3.5" />
               <span>İzle & Kazan</span>
             </button>
           </div>
 
-          <div className="bg-gradient-to-r from-rose-50 via-pink-50 to-rose-50 rounded-3xl p-4 border border-rose-200 flex items-center justify-between shadow-xs">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-rose-100 flex items-center justify-center text-2xl">
+          <div className="bg-gradient-to-r from-rose-50 via-pink-50 to-rose-50 dark:from-rose-950/60 dark:via-pink-950/50 dark:to-rose-950/60 rounded-3xl p-4 border border-rose-200 dark:border-rose-500/35 flex items-center justify-between gap-2 shadow-xs">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/50 flex items-center justify-center text-2xl shrink-0">
                 ❤️
               </div>
-              <div>
+              <div className="min-w-0">
                 <h4 className="font-black text-sm text-slate-900">Tüm Canları Doldur</h4>
-                <p className="text-[11px] text-rose-800 font-bold">Beklemeden test çözmeye dön</p>
+                <p className="text-[11px] text-rose-800 dark:text-rose-300 font-bold">Beklemeden test çözmeye dön</p>
               </div>
             </div>
 
             <button
               onClick={() => handleWatchAd('heart')}
               disabled={watchingAd?.active}
-              className="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs shadow-sm active:scale-95 transition flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs shadow-sm active:scale-95 transition flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Heart className="w-3.5 h-3.5 fill-white" />
               <span>Canı Doldur</span>
@@ -1620,7 +1620,7 @@ export const Shop: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <div className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full text-[10px] font-black">
+              <div className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 px-2.5 py-1 rounded-full text-[10px] font-black">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Google Play Store Ürünü</span>
               </div>
@@ -1650,7 +1650,9 @@ export const Shop: React.FC = () => {
 
             <p className="text-[11px] font-medium text-slate-500 leading-snug">
               {canUseTestPreview
-                ? 'Play Console -> Para Kazanma panelinde bu SKU tanımlandığında gerçek Google Play ödeme penceresi açılır. Kurucu / Test modunda önizleme olarak deneyebilirsin.'
+                ? 'Play Console -> Para Kazanma panelinde bu SKU tanımlandığında gerçek Google Play ödeme penceresi açılır. Kurucu hesabıyla test önizlemesi aktiftir.'
+                : !isPlayConnected
+                ? 'Bu üyelik/paket Android Google Play uygulaması üzerinden gerçek ödeme ile satın alınabilir. Tarayıcı önizlemesinde güvenlik nedeniyle ücretsiz açma kapalıdır.'
                 : 'Bu ürün şu anda Google Play Mağazasında etkinleşiyor veya Play Store bağlantısı kurulamadı. İnternet bağlantını kontrol edip tekrar deneyebilirsin.'}
             </p>
 

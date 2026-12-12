@@ -333,7 +333,8 @@ public class MainActivity extends BridgeActivity {
                         @Override
                         public void onUnityAdsShowComplete(String p, UnityAds.UnityAdsShowCompletionState state) {
                             boolean completed = state == UnityAds.UnityAdsShowCompletionState.COMPLETED;
-                            notifyJs(callbackId, true, completed || state == UnityAds.UnityAdsShowCompletionState.SKIPPED);
+                            boolean isInterstitial = INTERSTITIAL_PLACEMENT.equals(placementId) || INTERSTITIAL_FALLBACK.equals(placementId);
+                            notifyJs(callbackId, true, isInterstitial ? (completed || state == UnityAds.UnityAdsShowCompletionState.SKIPPED) : completed);
                         }
                     });
                 }

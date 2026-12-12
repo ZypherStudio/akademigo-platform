@@ -459,7 +459,8 @@ export const ExamSimulator: React.FC = () => {
   return (
     <div className="flex-1 max-w-5xl mx-auto py-4 sm:py-6 px-2.5 sm:px-4 space-y-4 sm:space-y-6 pb-28 w-full overflow-x-hidden">
       
-      {/* Exam Header */}
+      {/* Exam Header (hidden during active exam so Q1 & options A-D appear right at top on mobile) */}
+      {!examActive && (
       <div className="bg-gradient-to-r from-emerald-600 via-teal-700 to-cyan-800 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
           <div>
@@ -519,6 +520,7 @@ export const ExamSimulator: React.FC = () => {
           </div>
         )}
       </div>
+      )}
 
       {/* 1. Exam Landing Start Screen */}
       {!examActive && !isFinished && (
@@ -558,18 +560,18 @@ export const ExamSimulator: React.FC = () => {
           <div className="lg:col-span-8 bg-white dark:bg-[#1a2c35] rounded-3xl p-4 sm:p-6 border-2 border-gray-200 dark:border-[#2b3d45] shadow-sm space-y-3.5 sm:space-y-5 transition-colors duration-300">
             
             {/* Top Question Meta & Timer */}
-            <div className="flex items-center justify-between pb-2.5 border-b border-gray-100 dark:border-[#2b3d45]">
-              <div>
-                <span className="text-xs font-black uppercase text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-gray-100 dark:border-[#2b3d45]">
+              <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+                <span className="inline-flex items-center max-w-full text-[11px] sm:text-xs font-black uppercase text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-2.5 py-1 rounded-lg leading-tight">
                   {q.subject} • {q.topic}
                 </span>
-                <span className="text-xs font-black text-gray-400 dark:text-gray-500 ml-3">
+                <span className="text-xs font-black text-gray-400 dark:text-gray-500 whitespace-nowrap">
                   Soru {currentQIndex + 1} / {selectedExam.questions.length}
                 </span>
               </div>
 
               {/* Countdown Clock */}
-              <div className="flex items-center gap-1.5 font-mono font-black text-sm text-red-500 bg-red-50 dark:bg-red-950/40 px-3 py-1.5 rounded-xl border border-red-200 dark:border-red-800">
+              <div className="shrink-0 flex items-center gap-1.5 font-mono font-black text-sm text-red-500 bg-red-50 dark:bg-red-950/40 px-3 py-1.5 rounded-xl border border-red-200 dark:border-red-800 whitespace-nowrap">
                 <Clock className="w-4 h-4" />
                 <span>{formatTimer(timeLeft)}</span>
               </div>

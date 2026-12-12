@@ -49,7 +49,7 @@ const FEATURES: FeatureItem[] = [
     icon: Bot,
     iconBg: 'bg-indigo-100',
     iconColor: 'text-indigo-700',
-    title: 'Gemini AI Akıllı Koç',
+    title: 'Knowza AI Akıllı Koç',
     badge: '7/24 Özel Ders',
     description: 'Takıldığın her soruyu 3D maskotuna sor, adım adım ipucuyla kolayca öğren.'
   },
@@ -154,7 +154,7 @@ export const KnowzaSplash: React.FC<KnowzaSplashProps> = ({
                 </div>
                 <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 border border-indigo-200/80 shadow-xs text-[10px] md:text-xs font-black text-slate-800">
                   <Sparkles className="w-3 h-3 text-indigo-500 fill-indigo-400" />
-                  <span>Gemini AI Koç</span>
+                  <span>Knowza AI Koç</span>
                 </div>
               </div>
             </div>

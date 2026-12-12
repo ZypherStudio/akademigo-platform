@@ -115,18 +115,18 @@ export const AdInterstitialModal: React.FC<AdInterstitialModalProps> = ({
     <div className="fixed inset-0 z-[120] bg-black/85 flex items-center justify-center p-4 animate-fade-in">
       <div className="w-full max-w-md rounded-3xl bg-[#131f24] border-2 border-[#2a3f4a] shadow-2xl overflow-hidden text-white">
         {/* Top Ad Bar */}
-        <div className="flex items-center justify-between px-4 py-3 bg-[#0e171b] border-b border-white/10">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 text-[10px] font-black tracking-wider uppercase border border-amber-400/30">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 bg-[#0e171b] border-b border-white/10">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 text-[10px] font-black tracking-wider uppercase border border-amber-400/30 whitespace-nowrap">
               {t(appLang, 'ad_badge')}
             </span>
-            <Volume2 className="w-4 h-4 text-gray-400" />
+            <Volume2 className="w-4 h-4 text-gray-400 shrink-0" />
           </div>
 
           <button
             onClick={handleFinish}
             disabled={secondsLeft > 0}
-            className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1 rounded-full text-xs font-black flex items-center gap-1.5 transition-all whitespace-nowrap shrink-0 ${
               secondsLeft > 0
                 ? 'bg-white/10 text-gray-300 cursor-not-allowed'
                 : 'bg-[#58cc02] hover:bg-[#46a302] text-white cursor-pointer shadow-md'
@@ -136,8 +136,8 @@ export const AdInterstitialModal: React.FC<AdInterstitialModalProps> = ({
               <span>{secondsLeft} {t(appLang, 'ad_wait_sec')}</span>
             ) : (
               <>
-                <X className="w-3.5 h-3.5" />
-                <span>{mode === 'rewarded_heart' ? '+1 ❤️' : t(appLang, 'ad_skip')}</span>
+                <X className="w-3.5 h-3.5 shrink-0" />
+                <span>{mode === 'rewarded_heart' ? '+1 ❤️' : appLang === 'tr' ? 'Kapat' : 'Close'}</span>
               </>
             )}
           </button>
@@ -181,8 +181,8 @@ export const AdInterstitialModal: React.FC<AdInterstitialModalProps> = ({
                     ? 'Sayaç bittiğinde hesabına anında +1 ❤️ can eklenecek.'
                     : 'Once the timer finishes, +1 ❤️ heart will be added to your account.'
                   : appLang === 'tr'
-                  ? 'Reklamsız deneyim, sınırsız can (bekleme yok) ve sınırsız Gemini AI Koç için PRO üyeliğe geç.'
-                  : 'Upgrade to Knowza PRO for zero post-test ads, unlimited hearts with no wait, and unlimited Gemini AI Coach.'}
+                  ? 'Reklamsız deneyim, sınırsız can (bekleme yok) ve sınırsız Knowza AI Koç için PRO üyeliğe geç.'
+                  : 'Upgrade to Knowza PRO for zero post-test ads, unlimited hearts with no wait, and unlimited Knowza AI Coach.'}
               </p>
 
               {hasAdsterraConfigured() && ADSTERRA_DIRECT_URL && (

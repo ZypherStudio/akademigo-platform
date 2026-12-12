@@ -148,7 +148,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-[#FFFDF7] px-4 py-3 flex items-center justify-between border-b border-amber-100/50">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-amber-100/60 hover:bg-amber-200/60 text-slate-800 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-amber-100/60 hover:bg-amber-200/60 text-slate-800 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -183,7 +183,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-purple-900 px-4 py-3 flex items-center justify-between text-white border-b border-purple-800">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -202,7 +202,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-rose-900 px-4 py-3 flex items-center justify-between text-white border-b border-rose-800">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -221,7 +221,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-orange-950 px-4 py-3 flex items-center justify-between text-white border-b border-orange-900">
                 <button
                   onClick={() => setReelsExitSignal((s) => s + 1)}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -244,7 +244,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-amber-900 px-4 py-3 flex items-center justify-between text-white border-b border-amber-800">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -264,13 +264,13 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-emerald-900 px-4 py-3 flex items-center justify-between text-white border-b border-emerald-800">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
                 </button>
-                <span className="text-sm font-black tracking-wide">ÖSYM Deneme Simülatörü 📝</span>
-                <div className="w-12" />
+                <span className="text-sm font-black tracking-wide truncate px-2 text-center">ÖSYM Deneme Simülatörü 📝</span>
+                <div className="w-6 shrink-0" />
               </div>
               <div className="flex-1 pb-24">
                 <ExamSimulator />
@@ -284,7 +284,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-indigo-900 px-4 py-3 flex items-center justify-between text-white border-b border-indigo-800">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -304,7 +304,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-rose-950 px-4 py-3 flex items-center justify-between text-white border-b border-rose-900">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -324,7 +324,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-slate-900 px-4 py-3 flex items-center justify-between text-white border-b border-slate-800">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -344,7 +344,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-[#FFFDF7] px-4 py-3 flex items-center justify-between border-b border-amber-100">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -375,7 +375,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-indigo-950 px-4 py-3 flex items-center justify-between text-white border-b border-indigo-900">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>
@@ -395,7 +395,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="sticky top-0 z-30 bg-teal-900 px-4 py-3 flex items-center justify-between text-white border-b border-teal-800">
                 <button
                   onClick={() => setCurrentTab('home')}
-                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition"
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Ana Sayfa</span>

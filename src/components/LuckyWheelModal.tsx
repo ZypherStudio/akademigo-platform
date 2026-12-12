@@ -125,25 +125,38 @@ export const LuckyWheelModal: React.FC<LuckyWheelModalProps> = ({ onClose }) => 
 
                 const d = `M 50 50 L ${x1} ${y1} A 50 50 0 0 1 ${x2} ${y2} Z`;
 
-                // Mid angle for text label placement
+                // Mid angle for text label placement inside the 60deg slice (safe margin from divider strokes & rim)
                 const midAngle = (i * angle + angle / 2 - 90) * (Math.PI / 180);
-                const textX = 50 + 32 * Math.cos(midAngle);
-                const textY = 50 + 32 * Math.sin(midAngle);
+                const iconX = 50 + 38.5 * Math.cos(midAngle);
+                const iconY = 50 + 38.5 * Math.sin(midAngle);
+                const labelX = 50 + 27.5 * Math.cos(midAngle);
+                const labelY = 50 + 27.5 * Math.sin(midAngle);
 
                 return (
                   <g key={seg.id}>
                     <path d={d} fill={seg.color} stroke="#ffffff" strokeWidth="1.5" />
                     <text
-                      x={textX}
-                      y={textY}
+                      x={iconX}
+                      y={iconY}
                       fill="#ffffff"
-                      fontSize="6.5"
+                      fontSize="7.5"
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      transform={`rotate(${i * angle + angle / 2}, ${iconX}, ${iconY})`}
+                    >
+                      {seg.icon}
+                    </text>
+                    <text
+                      x={labelX}
+                      y={labelY}
+                      fill="#ffffff"
+                      fontSize="4.6"
                       fontWeight="900"
                       textAnchor="middle"
                       dominantBaseline="central"
-                      transform={`rotate(${i * angle + angle / 2}, ${textX}, ${textY})`}
+                      transform={`rotate(${i * angle + angle / 2}, ${labelX}, ${labelY})`}
                     >
-                      {seg.icon} {seg.label}
+                      {seg.label}
                     </text>
                   </g>
                 );

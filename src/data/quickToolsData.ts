@@ -40,7 +40,7 @@ export const QUICK_TOOLS: QuickToolMeta[] = [
   },
   {
     id: 'aicoach',
-    title: 'Gemini AI Koç',
+    title: 'Knowza AI Koç',
     shortTitle: 'AI Koç',
     subtitle: 'Takıldığın soruyu anında sor',
     emoji: '🤖',

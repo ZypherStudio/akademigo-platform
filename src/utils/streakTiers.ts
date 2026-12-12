@@ -132,7 +132,7 @@ export const ELO_LEAGUES: EloLeagueTier[] = [
     titleTr: 'Bronz Arena',
     titleEn: 'Bronze Arena',
     emoji: '🥉',
-    badgeClass: 'bg-orange-100 text-orange-900 border-orange-300',
+    badgeClass: 'bg-orange-100 text-orange-950 border-orange-300 dark:bg-orange-950/75 dark:text-orange-200 dark:border-orange-500/50',
   },
   {
     id: 'silver',
@@ -141,7 +141,7 @@ export const ELO_LEAGUES: EloLeagueTier[] = [
     titleTr: 'Gümüş Arena',
     titleEn: 'Silver Arena',
     emoji: '🥈',
-    badgeClass: 'bg-slate-200 text-slate-900 border-slate-400',
+    badgeClass: 'bg-slate-200 text-slate-950 border-slate-400 dark:bg-slate-800/90 dark:text-slate-100 dark:border-slate-500/60',
   },
   {
     id: 'gold',
@@ -150,7 +150,7 @@ export const ELO_LEAGUES: EloLeagueTier[] = [
     titleTr: 'Altın Arena',
     titleEn: 'Gold Arena',
     emoji: '🥇',
-    badgeClass: 'bg-amber-100 text-amber-900 border-amber-400',
+    badgeClass: 'bg-amber-100 text-amber-950 border-amber-400 dark:bg-amber-950/75 dark:text-amber-200 dark:border-amber-500/50',
   },
   {
     id: 'platinum',
@@ -159,7 +159,7 @@ export const ELO_LEAGUES: EloLeagueTier[] = [
     titleTr: 'Platin Arena',
     titleEn: 'Platinum Arena',
     emoji: '💠',
-    badgeClass: 'bg-cyan-100 text-cyan-900 border-cyan-400',
+    badgeClass: 'bg-cyan-100 text-cyan-950 border-cyan-400 dark:bg-cyan-950/75 dark:text-cyan-200 dark:border-cyan-500/50',
   },
   {
     id: 'diamond',
@@ -168,7 +168,7 @@ export const ELO_LEAGUES: EloLeagueTier[] = [
     titleTr: 'Elmas Şampiyon Ligi',
     titleEn: 'Diamond Champion League',
     emoji: '👑',
-    badgeClass: 'bg-purple-100 text-purple-900 border-purple-400',
+    badgeClass: 'bg-purple-100 text-purple-950 border-purple-400 dark:bg-purple-950/75 dark:text-purple-200 dark:border-purple-500/50',
   },
 ];
 

@@ -225,7 +225,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
           onClick={() => onNavigateTab('profile')}
           className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer group active:scale-95 transition-all"
         >
-          <div className="flex-shrink-0 p-0.5">
+          <div className="flex-shrink-0 p-1.5 mr-0.5 relative z-0">
             <KnowzaAvatar
               size="md"
               costume={stats.selectedCostume}
@@ -233,7 +233,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
               frameId={stats.equippedAvatarFrame ?? 'none'}
             />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 relative z-10">
             <div className="flex items-center gap-1 min-w-0">
               <span className="text-[10px] font-bold text-[#8C7A5E] block leading-none truncate">
                 {displayIdentity.secondary || (stats.authProvider === 'google' ? 'Google Hesabı' : 'Kayıtlı Hesap')}

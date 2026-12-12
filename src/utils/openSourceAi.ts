@@ -616,3 +616,47 @@ export function detectAndExplainMistake(raw: string, _track: AiTrackId): string 
 
   return null;
 }
+
+/**
+ * Lazy on-device OCR (`tesseract.js`) for uploaded homework photos when cloud vision is offline/unavailable.
+ */
+export async function recognizeHomeworkTextFromImage(
+  base64: string,
+  mimeType = 'image/jpeg'
+): Promise<string | null> {
+  if (!base64 || typeof window === 'undefined') return null;
+  type OcrWorker = { recognize: (img: string) => Promise<{ data?: { text?: string } }>; terminate: () => Promise<void> };
+  let worker: OcrWorker | null = null;
+  try {
+    const tesseract = await import('tesseract.js');
+    const dataUrl = base64.startsWith('data:') ? base64 : `data:${mimeType};base64,${base64}`;
+    const timeoutPromise = new Promise<null>((resolve) => {
+      window.setTimeout(() => resolve(null), 16000);
+    });
+    const ocrWork = (async () => {
+      const created = (await tesseract.createWorker('tur+eng')) as unknown as OcrWorker;
+      worker = created;
+      if (!created) return null;
+      const result = await created.recognize(dataUrl);
+      const rawText = (result?.data?.text || '')
+        .replace(/\r/g, '\n')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .trim();
+      return rawText.length >= 4 ? rawText.slice(0, 700) : null;
+    })();
+    return await Promise.race([ocrWork, timeoutPromise]);
+  } catch {
+    return null;
+  } finally {
+    if (worker) {
+      try {
+        await (worker as { terminate: () => Promise<void> }).terminate();
+      } catch {
+        // ignore termination errors
+      }
+    }
+  }
+}

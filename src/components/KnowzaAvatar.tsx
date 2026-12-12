@@ -435,7 +435,6 @@ export const AvatarFrameOverlay: React.FC<{
               fill="url(#mrGoldMoon)"
               stroke="#B45309"
               strokeWidth="1.2"
-              filter="drop-shadow(0 0 6px rgba(251,191,36,0.85))"
             />
             {/* Crater & Filigree Details */}
             <circle cx="26" cy="30" r="1.6" fill="#D97706" opacity="0.6" />
@@ -455,7 +454,6 @@ export const AvatarFrameOverlay: React.FC<{
               d="M30 96 C30 88, 42 86, 50 91 C56 84, 70 85, 76 91 C84 87, 94 90, 94 98 C98 100, 98 106, 92 108 C86 110, 28 110, 26 102 C24 97, 28 95, 30 96 Z"
               fill="url(#mrCloudGrad)"
               opacity="0.95"
-              filter="drop-shadow(0 2px 6px rgba(139,92,246,0.45))"
             />
           </g>
         </svg>
@@ -474,12 +472,6 @@ export const AvatarFrameOverlay: React.FC<{
               <stop offset="50%" stopColor="#DC2626" />
               <stop offset="100%" stopColor="#991B1B" />
             </linearGradient>
-            <filter id="dhNeonPinkGlow" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#F43F5E" />
-            </filter>
-            <filter id="dhEyeGlow" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#FFFFFF" />
-            </filter>
           </defs>
 
           {/* Heavy Distressed Combat Frame */}
@@ -492,7 +484,6 @@ export const AvatarFrameOverlay: React.FC<{
             fill="none"
             stroke="url(#dhArmorGrad)"
             strokeWidth="4.5"
-            filter="drop-shadow(0 0 8px rgba(220,38,38,0.75))"
           />
           {/* Inner Carbon Trim */}
           <rect
@@ -516,9 +507,9 @@ export const AvatarFrameOverlay: React.FC<{
           {/* Tactical Ninja Visor Eyes at Top with Eye-Blink Animation */}
           <g className="animate-eye-blink origin-[60px_19px]">
             {/* Left Eye */}
-            <polygon points="46,16 56,20 54,23 44,20" fill="#FFFFFF" filter="url(#dhEyeGlow)" />
+            <polygon points="46,16 56,20 54,23 44,20" fill="#FFFFFF" />
             {/* Right Eye */}
-            <polygon points="74,16 64,20 66,23 76,20" fill="#FFFFFF" filter="url(#dhEyeGlow)" />
+            <polygon points="74,16 64,20 66,23 76,20" fill="#FFFFFF" />
           </g>
 
           {/* Bottom Tactical Crest */}
@@ -554,7 +545,7 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           {/* Outer Space Helmet Dome */}
-          <circle cx="60" cy="60" r="42" fill="none" stroke="#F1F5F9" strokeWidth="5.5" filter="drop-shadow(0 0 6px rgba(56,189,248,0.5))" />
+          <circle cx="60" cy="60" r="42" fill="none" stroke="#F1F5F9" strokeWidth="5.5" />
           <circle cx="60" cy="60" r="38.5" fill="none" stroke="#334155" strokeWidth="1.8" />
 
           {/* Dual Rounded Communication Ears on Top */}
@@ -572,7 +563,7 @@ export const AvatarFrameOverlay: React.FC<{
           <path d="M38 38 A36 36 0 0 1 66 26" fill="none" stroke="#FFFFFF" strokeWidth="2.2" opacity="0.9" strokeLinecap="round" />
 
           {/* Safety Orange "01. EOUS" Bottom Collar Band */}
-          <rect x="32" y="98" width="56" height="15" rx="5" fill="#EA580C" stroke="#FFFFFF" strokeWidth="1.5" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.3))" />
+          <rect x="32" y="98" width="56" height="15" rx="5" fill="#EA580C" stroke="#FFFFFF" strokeWidth="1.5" />
           <text x="60" y="109" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="900" letterSpacing="0.8">
             01. EOUS
           </text>
@@ -604,7 +595,6 @@ export const AvatarFrameOverlay: React.FC<{
             stroke="url(#rcCrownGold)"
             strokeWidth="3.5"
             className="animate-pulse-aura"
-            filter="drop-shadow(0 0 8px rgba(245,158,11,0.65))"
           />
 
           {/* 3D Gold Imperial Crown with Animated Gleam */}
@@ -614,7 +604,6 @@ export const AvatarFrameOverlay: React.FC<{
               fill="url(#rcCrownGold)"
               stroke="#B45309"
               strokeWidth="1.4"
-              filter="drop-shadow(0 0 6px rgba(251,191,36,0.8))"
             />
             {/* Central Faceted Ruby */}
             <polygon points="60,13 64,18 60,23 56,18" fill="#EF4444" stroke="#7F1D1D" strokeWidth="0.6" />
@@ -697,7 +686,7 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           {/* Crimson Dotted Web Ring */}
-          <circle cx="60" cy="60" r="42" fill="none" stroke="#DC2626" strokeWidth="3" strokeDasharray="5 3" filter="drop-shadow(0 0 6px rgba(220,38,38,0.7))" />
+          <circle cx="60" cy="60" r="42" fill="none" stroke="#DC2626" strokeWidth="3" strokeDasharray="5 3" />
 
           {/* Web Strands across Top-Right */}
           <line x1="60" y1="18" x2="102" y2="60" stroke="#EF4444" strokeWidth="1.2" opacity="0.8" />
@@ -729,7 +718,7 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           {/* Dark Void Ring */}
-          <circle cx="60" cy="60" r="42" fill="none" stroke="#7C3AED" strokeWidth="3.5" filter="drop-shadow(0 0 8px rgba(124,58,237,0.75))" />
+          <circle cx="60" cy="60" r="42" fill="none" stroke="#7C3AED" strokeWidth="3.5" />
 
           {/* Left Obsidian Wing */}
           <g className="animate-wing-flap origin-[24px_50px]">
@@ -746,7 +735,7 @@ export const AvatarFrameOverlay: React.FC<{
           </g>
 
           {/* Amethyst Runic Crest at Top */}
-          <polygon points="60,8 65,15 60,22 55,15" fill="#C084FC" stroke="#7C3AED" strokeWidth="1" filter="drop-shadow(0 0 6px #C084FC)" />
+          <polygon points="60,8 65,15 60,22 55,15" fill="#C084FC" stroke="#7C3AED" strokeWidth="1" />
         </svg>
       </div>
     );
@@ -775,12 +764,11 @@ export const AvatarFrameOverlay: React.FC<{
             fill="none"
             stroke="url(#csGalaxyGrad)"
             strokeWidth="4"
-            filter="drop-shadow(0 0 8px rgba(129,140,248,0.75))"
           />
 
           {/* Orbiting Satellite / Miniature Planet */}
           <g className="animate-orbit-satellite origin-[60px_60px]">
-            <circle cx="60" cy="60" r="4.5" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="1.2" filter="drop-shadow(0 0 5px #38BDF8)" />
+            <circle cx="60" cy="60" r="4.5" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="1.2" />
             <circle cx="58.5" cy="58.5" r="1.5" fill="#FFFFFF" />
           </g>
 
@@ -802,7 +790,6 @@ export const AvatarFrameOverlay: React.FC<{
             fill="none"
             stroke="#60A5FA"
             strokeWidth="3"
-            filter="drop-shadow(0 0 8px #3B82F6)"
             className="animate-lightning-flash"
           />
           <path
@@ -826,7 +813,7 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           {/* Cyber Neon Ring */}
-          <circle cx="60" cy="60" r="42" fill="none" stroke="#06B6D4" strokeWidth="3" filter="drop-shadow(0 0 8px rgba(6,182,212,0.8))" />
+          <circle cx="60" cy="60" r="42" fill="none" stroke="#06B6D4" strokeWidth="3" />
 
           {/* Tactical Corner HUD Brackets */}
           <path d="M22 36 L22 22 L36 22" fill="none" stroke="#22D3EE" strokeWidth="2.5" />
@@ -858,7 +845,7 @@ export const AvatarFrameOverlay: React.FC<{
     return (
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
-          <circle cx="60" cy="60" r="42" fill="none" stroke="#F59E0B" strokeWidth="4" className="animate-pulse-aura origin-[60px_60px]" filter="drop-shadow(0 0 8px rgba(245,158,11,0.7))" />
+          <circle cx="60" cy="60" r="42" fill="none" stroke="#F59E0B" strokeWidth="4" className="animate-pulse-aura origin-[60px_60px]" />
           <path d="M48 16 Q60 6 72 16 Q66 24 60 18 Q54 24 48 16 Z" fill="#FDE047" stroke="#D97706" strokeWidth="1" />
         </svg>
       </div>
@@ -870,7 +857,7 @@ export const AvatarFrameOverlay: React.FC<{
     return (
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
-          <circle cx="60" cy="60" r="42" fill="none" stroke="#22C55E" strokeWidth="3.5" filter="drop-shadow(0 0 6px rgba(34,197,94,0.6))" />
+          <circle cx="60" cy="60" r="42" fill="none" stroke="#22C55E" strokeWidth="3.5" />
           {/* Ivy Leaves along Rim */}
           <ellipse cx="40" cy="22" rx="5" ry="3" transform="rotate(-30 40 22)" fill="#16A34A" />
           <ellipse cx="80" cy="22" rx="5" ry="3" transform="rotate(30 80 22)" fill="#16A34A" />
@@ -886,7 +873,7 @@ export const AvatarFrameOverlay: React.FC<{
     return (
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
-          <circle cx="60" cy="60" r="42" fill="none" stroke="#F472B6" strokeWidth="3" filter="drop-shadow(0 0 8px rgba(244,114,182,0.7))" />
+          <circle cx="60" cy="60" r="42" fill="none" stroke="#F472B6" strokeWidth="3" />
 
           {/* 5-Petal Sakura Flower at Top-Left */}
           <g transform="translate(32, 22)">
@@ -947,7 +934,6 @@ export const AvatarFrameOverlay: React.FC<{
             stroke="url(#wolvYellow)"
             strokeWidth="4.5"
             className="animate-pulse-aura origin-[60px_60px]"
-            filter="drop-shadow(0 0 8px rgba(250,204,21,0.8))"
           />
 
           {/* Signature Winged Mask Fins */}
@@ -967,8 +953,8 @@ export const AvatarFrameOverlay: React.FC<{
           />
 
           {/* Glowing White Mask Eyes */}
-          <polygon points="34,26 44,31 38,34" fill="#FFFFFF" filter="drop-shadow(0 0 4px #FEF08A)" />
-          <polygon points="86,26 76,31 82,34" fill="#FFFFFF" filter="drop-shadow(0 0 4px #FEF08A)" />
+          <polygon points="34,26 44,31 38,34" fill="#FFFFFF" />
+          <polygon points="86,26 76,31 82,34" fill="#FFFFFF" />
 
           {/* Triple Adamantium Claw Slash at Bottom-Right */}
           <g className="animate-bounceSubtle origin-[90px_90px]">
@@ -1004,11 +990,10 @@ export const AvatarFrameOverlay: React.FC<{
             strokeWidth="4"
             strokeDasharray="12 4"
             className="animate-spin-slow origin-[60px_60px]"
-            filter="drop-shadow(0 0 9px rgba(99,102,241,0.85))"
           />
 
           {/* Glowing Silver-Blue Full Moon at Top-Left */}
-          <circle cx="26" cy="24" r="10" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1" filter="drop-shadow(0 0 8px #818CF8)" />
+          <circle cx="26" cy="24" r="10" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1" />
           <circle cx="23" cy="22" r="2.2" fill="#CBD5E1" />
           <circle cx="29" cy="27" r="1.5" fill="#CBD5E1" />
 
@@ -1108,11 +1093,11 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
     ? auraColorMap[bearConfig.auraColor]
     : undefined;
 
-  const glowStyle =
+  const glowStyle: React.CSSProperties | undefined =
     hasFrame && showFrameGlow
-      ? { filter: `drop-shadow(0 0 8px ${customAuraGlow || frame.glowColor})` }
+      ? { boxShadow: `0 0 12px ${customAuraGlow || frame.glowColor}` }
       : customAuraGlow
-      ? { filter: `drop-shadow(0 0 10px ${customAuraGlow})` }
+      ? { boxShadow: `0 0 14px ${customAuraGlow}` }
       : undefined;
 
   const showAmbientFx = px >= 44;

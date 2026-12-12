@@ -333,6 +333,7 @@ export async function generateSmartCoachReply(
   history: HistoryMessage[],
   options?: {
     hasImage?: boolean;
+    ocrExtractedText?: string | null;
     trackTitle?: string;
     expertTitle?: string;
     trackBadge?: string;
@@ -369,7 +370,21 @@ export async function generateSmartCoachReply(
   };
 
   if (options?.hasImage) {
-    return `📸 **${options.trackTitle || track.toUpperCase()} Görseli Alındı!**\n\n1️⃣ **Soru Kökü & Verilenler:** Görseldeki sorunun metnini veya sayısal ifadeyi (ör. \`3x + 5 = 20\`, \`%20 kar\`, \`kavşak sorusu\`) aşağıya kısaca yazarsan **anında adım adım çözebilirim**.\n2️⃣ **Konu İpucu:** ${options.expertTitle || 'Knowza Koçu'} modunda takıldığın kavramın adını yazman da yeterli — hemen özetleyip örnek soruyla pekiştirelim!`;
+    const extracted = (options.ocrExtractedText || '').trim();
+    if (extracted.length >= 4) {
+      const userCaption = userText
+        .replace(/Görseldeki ödev sorusunu (?:çöz|veya notu inceleyip adım adım açıkla)\.?/i, '')
+        .trim();
+      const combinedPrompt = userCaption ? `${extracted}\n${userCaption}` : extracted;
+      const solvedReply = await generateSmartCoachReply(combinedPrompt, track, history, {
+        ...options,
+        hasImage: false,
+        ocrExtractedText: undefined,
+      });
+      const preview = extracted.length > 160 ? `${extracted.slice(0, 157)}...` : extracted;
+      return `📸 **Fotoğraftaki Metin Okundu:**\n\`${preview.replace(/\n+/g, ' ')}\`\n\n${solvedReply}`;
+    }
+    return `📸 **${options.trackTitle || track.toUpperCase()} Görseli Alındı!**\n\nGörseldeki yazı net okunamadı (el yazısı, şekil veya düşük ışık olabilir). Sorudaki denklemi veya kısa metni (ör. \`3x + 5 = 20\`, \`%20 kar\`, \`kavşak sorusu\`) yazarsan **anında adım adım çözebilirim**!`;
   }
 
   const lower = userText.toLowerCase().trim();

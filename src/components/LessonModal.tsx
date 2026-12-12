@@ -372,10 +372,10 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-white dark:bg-[#131f24] text-gray-800 dark:text-gray-100 flex flex-col justify-between select-none overflow-y-auto w-full transition-colors duration-300">
+    <div className="fixed inset-0 z-50 bg-white dark:bg-[#131f24] text-gray-800 dark:text-gray-100 flex flex-col select-none overflow-hidden w-full transition-colors duration-300">
       
       {/* Top Header with Progress and Hearts */}
-      <div className="sticky top-0 bg-white dark:bg-[#1a2c35] z-30 border-b border-gray-100 dark:border-[#2b3d45] max-w-4xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-4 flex items-center justify-between gap-3 shadow-xs">
+      <div className="shrink-0 bg-white dark:bg-[#1a2c35] z-30 border-b border-gray-100 dark:border-[#2b3d45] max-w-4xl w-full mx-auto px-3 sm:px-4 py-2.5 sm:py-4 flex items-center justify-between gap-3 shadow-xs">
         <button
           onClick={onClose}
           className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 sm:p-2 rounded-xl transition-colors"
@@ -412,12 +412,12 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
         </div>
       </div>
 
-      {/* Main Question Body */}
-      <div className="max-w-2xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex-1 flex flex-col justify-start pt-4 sm:pt-6 min-h-[50vh]">
+      {/* Scrollable Main Question Body (ensures A, B, C, D never clip behind footer) */}
+      <div className="max-w-2xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-5 pb-6 flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col justify-start">
         {currentQ && (
-          <div key={currentQ.id || currentIndex} className="space-y-5 animate-duo-slide-in">
+          <div key={currentQ.id || currentIndex} className="space-y-3 sm:space-y-4 animate-duo-slide-in">
             {/* Signature Knowza Test Emblem Banner */}
-            <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[#FFFDF7] via-[#FFF8E7] to-[#FFEABF] dark:from-[#1a2c35] dark:to-[#131f24] p-3 rounded-2xl border-2 border-[#FFE2A3] dark:border-amber-500/30 shadow-xs">
+            <div className="flex items-center justify-between gap-2.5 bg-gradient-to-r from-[#FFFDF7] via-[#FFF8E7] to-[#FFEABF] dark:from-[#1a2c35] dark:to-[#131f24] p-2.5 sm:p-3 rounded-2xl border-2 border-[#FFE2A3] dark:border-amber-500/30 shadow-xs">
               <div className="flex items-center gap-3 min-w-0">
                 <KnowzaTestLogo variant={lesson.unitId || lesson.id} size="md" />
                 <div className="min-w-0">
@@ -507,7 +507,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
             )}
 
             {/* Duolingo-Style Reactive Corner Mascot */}
-            <div className="flex items-center justify-between gap-2 bg-amber-50/70 dark:bg-[#1a2c35]/70 px-3 py-2 rounded-2xl border border-amber-200/70 dark:border-[#2b3d45]">
+            <div className="flex items-center justify-between gap-2 bg-amber-50/70 dark:bg-[#1a2c35]/70 px-2.5 py-1.5 rounded-2xl border border-amber-200/70 dark:border-[#2b3d45]">
               <Mascot
                 compact
                 mood={
@@ -552,8 +552,8 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
             )}
 
             {/* Question Prompt with Audio Speak Button */}
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="text-xl sm:text-2xl font-black text-gray-800 dark:text-gray-100 leading-snug flex-1">
+            <div className="flex items-start justify-between gap-2.5">
+              <h3 className="text-base sm:text-xl font-black text-gray-800 dark:text-gray-100 leading-snug flex-1">
                 {currentQ.prompt}
               </h3>
               <button
@@ -575,7 +575,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
 
             {/* 1. Multiple Choice Options with Tactile Duolingo 3D Lip & Answer Reveal */}
             {currentQ.type === 'multiple_choice' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 pt-1">
                 {currentQ.options.map((opt, i) => {
                   const letters = ['A', 'B', 'C', 'D'];
                   const isSelected = selectedAnswer === opt.id;
@@ -589,7 +589,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                         sound.playClick();
                         setSelectedAnswer(opt.id);
                       }}
-                      className={`p-4 rounded-2xl font-extrabold text-sm sm:text-base border-2 border-b-4 text-left duo-press flex items-start gap-3 ${
+                      className={`p-3 sm:p-4 rounded-2xl font-extrabold text-sm sm:text-base border-2 border-b-4 text-left duo-press flex items-start gap-2.5 ${
                         revealCorrect
                           ? 'border-[#58cc02] bg-[#d7ffb8]/70 dark:bg-emerald-950/60 text-[#3c8c00] dark:text-emerald-300 animate-duo-correct-pop'
                           : revealWrong
@@ -948,7 +948,7 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
       {/* Bottom Feedback Drawer with Silky Duolingo Slide-Up & Live Mobile 3D Bear */}
       <div
         key={status}
-        className={`sticky bottom-0 z-30 p-3.5 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] border-t-2 transition-colors duration-200 shadow-lg ${
+        className={`shrink-0 z-30 p-3 sm:p-5 pb-[max(0.85rem,env(safe-area-inset-bottom))] border-t-2 transition-colors duration-200 shadow-lg ${
           status === 'correct'
             ? 'bg-[#d7ffb8] dark:bg-green-950/90 border-[#a2f263] dark:border-green-700 animate-duo-drawer-up'
             : status === 'wrong'

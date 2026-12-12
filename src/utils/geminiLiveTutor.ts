@@ -58,9 +58,9 @@ function decodeBase64ToFloat32Pcm24k(base64: string): Float32Array {
   return float32;
 }
 
-/** Check if real-time Gemini 3.8 Live API WebSocket is available on this client */
+/** Check if real-time Live API WebSocket should be attempted (either custom Gemini key or Firebase AI Logic) */
 export function hasGeminiLiveCredentials(): boolean {
-  return Boolean(resolveGeminiApiKey());
+  return Boolean(resolveGeminiApiKey() || getFirebaseAppInstance());
 }
 
 /**
@@ -304,7 +304,7 @@ export async function startGeminiLiveTutorSession(options: {
     if (app) {
       const fbAi = getAI(app, { backend: new GoogleAIBackend() });
       const liveModel = getLiveGenerativeModel(fbAi, {
-        model: 'gemini-3.8-live',
+        model: 'gemini-live-2.5-flash-preview',
         generationConfig: {
           responseModalities: [ResponseModality.AUDIO],
         },

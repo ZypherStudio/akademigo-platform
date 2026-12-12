@@ -153,8 +153,8 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#FFFDF7] flex flex-col justify-between p-4 sm:p-6 select-none animate-fade overflow-y-auto">
-      <div className="max-w-md md:max-w-2xl w-full mx-auto flex items-center gap-4 pt-2">
+    <div className="fixed inset-0 z-50 bg-[#FFFDF7] flex flex-col p-3.5 sm:p-6 select-none animate-fade overflow-hidden">
+      <div className="shrink-0 max-w-md md:max-w-2xl w-full mx-auto flex items-center gap-4 pt-1 pb-2">
         <button
           onClick={() => {
             sound.playClick();
@@ -177,7 +177,7 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
         </span>
       </div>
 
-      <div key={activeQuestion.id} className="max-w-md md:max-w-2xl w-full mx-auto my-auto flex flex-col items-center py-4 animate-duo-slide-in">
+      <div key={activeQuestion.id} className="flex-1 min-h-0 overflow-y-auto overscroll-contain max-w-md md:max-w-2xl w-full mx-auto flex flex-col items-center py-2 pb-4 animate-duo-slide-in">
         <div className="w-full flex items-center justify-between gap-2 mb-3">
           <Mascot
             compact
@@ -203,17 +203,17 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
           <KnowzaTestLogo variant={subject} size="md" />
         </div>
 
-        <div className="bg-white rounded-3xl p-5 sm:p-6 border-2 border-[#FFE2A3] shadow-[0_10px_30px_rgba(255,184,0,0.12)] w-full text-center space-y-3">
+        <div className="bg-white rounded-3xl p-4 sm:p-6 border-2 border-[#FFE2A3] shadow-[0_10px_30px_rgba(255,184,0,0.12)] w-full text-center space-y-2.5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF8E7] border border-[#FFE2A3] text-[11px] font-black text-[#8C7A5E]">
             <span>{activeQuestion.visualIcon}</span>
             <span>{activeQuestion.subLabel}</span>
           </div>
-          <h2 className="text-lg sm:text-xl font-black text-[#2A1E00] leading-snug">
+          <h2 className="text-base sm:text-xl font-black text-[#2A1E00] leading-snug">
             {activeQuestion.prompt}
           </h2>
         </div>
 
-        <div className="w-full space-y-2.5 mt-4">
+        <div className="w-full space-y-2 mt-3">
           {activeQuestion.options.map((opt, idx) => {
             const isSelected = selectedOption === idx;
             const isCorrect = isAnswered && idx === activeQuestion.correctIndex;
@@ -224,7 +224,7 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
                 key={idx}
                 disabled={isAnswered}
                 onClick={() => handleSelect(idx)}
-                className={`w-full py-3.5 px-5 rounded-2xl font-black text-sm sm:text-base flex items-center justify-between text-left duo-press border-2 border-b-4 ${
+                className={`w-full py-3 px-4 rounded-2xl font-black text-sm sm:text-base flex items-center justify-between text-left duo-press border-2 border-b-4 ${
                   isCorrect
                     ? 'bg-[#EBFBE5] border-[#58CC02] text-[#227200] shadow-md ring-2 ring-[#58CC02]/30 animate-duo-correct-pop'
                     : isWrong
@@ -250,7 +250,7 @@ export const KnowzaQuizModal: React.FC<KnowzaQuizModalProps> = ({ subject, onClo
         </div>
       </div>
 
-      <div className="max-w-md md:max-w-2xl w-full mx-auto pb-4">
+      <div className="shrink-0 max-w-md md:max-w-2xl w-full mx-auto pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <button
           onClick={handleConfirm}
           disabled={selectedOption === null || isAnswered}

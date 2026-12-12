@@ -289,15 +289,12 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
           <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.32" />
         </linearGradient>
 
-        <filter id={`${uid}-softShadow`} x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" floodColor="#000000" floodOpacity="0.32" />
-        </filter>
       </defs>
 
       {/* === 1. TORSO & OUTFIT === */}
       <g className="animate-knowza-breathe" style={{ transformOrigin: '60px 96px' }}>
         {config.outfit === 'royal_cape' ? (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             {/* Royal Velvet Cape */}
             <path d="M16 130 C21 86, 39 76, 60 76 C81 76, 99 86, 104 130 Z" fill={`url(#${uid}-royalGrad)`} />
             {/* Plush Ermine White Fur Collar */}
@@ -313,7 +310,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
             </text>
           </g>
         ) : config.outfit === 'space_suit' ? (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             <path d="M18 130 C23 86, 40 76, 60 76 C80 76, 97 86, 102 130 Z" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
             <path d="M35 81 Q60 90 85 81" fill="none" stroke="#F97316" strokeWidth="4.5" strokeLinecap="round" />
             <rect x="49" y="91" width="22" height="12" rx="3.5" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.2" />
@@ -322,14 +319,14 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
             </text>
           </g>
         ) : config.outfit === 'graduate_robe' ? (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             <path d="M18 130 C23 86, 40 76, 60 76 C80 76, 97 86, 102 130 Z" fill="#1E1B4B" />
             {/* Golden Academic Stole */}
             <path d="M44 78 L52 126 L60 126 L51 77 Z" fill={`url(#${uid}-goldGrad)`} />
             <path d="M76 78 L68 126 L60 126 L69 77 Z" fill={`url(#${uid}-goldGrad)`} />
           </g>
         ) : (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             {/* Signature Knowza Dark Hoodie / Cyber Jacket */}
             <path d="M19 130 C24 86, 41 76, 60 76 C79 76, 96 86, 101 130 Z" fill={`url(#${uid}-hoodieGrad)`} />
             <path d="M36 80 Q60 91 84 80" fill="none" stroke={isCyber ? '#22D3EE' : '#4A3B42'} strokeWidth="2.8" strokeLinecap="round" />
@@ -357,20 +354,20 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         {/* Left Thumbs-Up / Waving / Cheering / Thinking 3D Paw */}
         {isCelebrating || isFireStreak ? (
           <g className="animate-bear-paw" style={{ transformOrigin: '24px 82px' }}>
-            <ellipse cx="20" cy="70" rx="9" ry="11" fill={`url(#${uid}-furGrad)`} transform="rotate(-24 20 70)" filter={`url(#${uid}-softShadow)`} />
+            <ellipse cx="20" cy="70" rx="9" ry="11" fill={`url(#${uid}-furGrad)`} transform="rotate(-24 20 70)" />
             <ellipse cx="19.5" cy="69" rx="4.2" ry="4.8" fill={pal.muzzleDark} opacity="0.85" transform="rotate(-24 19.5 69)" />
           </g>
         ) : isThinking ? (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             <ellipse cx="47" cy="76" rx="8.5" ry="7" fill={`url(#${uid}-furGrad)`} transform="rotate(-18 47 76)" />
           </g>
         ) : isShocked ? (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             <ellipse cx="33" cy="73" rx="8" ry="9.5" fill={`url(#${uid}-furGrad)`} transform="rotate(14 33 73)" />
           </g>
         ) : (
           <g className="animate-bear-paw" style={{ transformOrigin: '24px 90px' }}>
-            <ellipse cx="23" cy="91" rx="9.5" ry="8.5" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
+            <ellipse cx="23" cy="91" rx="9.5" ry="8.5" fill={`url(#${uid}-furGrad)`} />
             <ellipse cx="21" cy="83" rx="3.8" ry="5.5" fill={`url(#${uid}-furGrad)`} transform="rotate(-14 21 83)" />
             <ellipse cx="23.5" cy="91.5" rx="4" ry="3.4" fill={pal.muzzleDark} opacity="0.72" />
           </g>
@@ -379,7 +376,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         {/* Right Paw + Held Item */}
         <g>
           {config.heldItem === 'book' && !(isCelebrating || isFireStreak) && (
-            <g transform="translate(76, 82) rotate(8)" filter={`url(#${uid}-softShadow)`}>
+            <g transform="translate(76, 82) rotate(8)">
               <rect x="0" y="0" width="19" height="23" rx="3.5" fill="#6D28D9" stroke="#C4B5FD" strokeWidth="1.2" />
               <rect x="2" y="2" width="3.5" height="19" rx="1" fill="#4C1D95" />
               <text x="11.5" y="15" textAnchor="middle" fontSize="10.5" fontWeight="900" fill="#FDE047">
@@ -388,36 +385,36 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
             </g>
           )}
           {(config.heldItem === 'trophy' || config.heldItem === 'wand') && (
-            <g transform="translate(86, 66)" filter={`url(#${uid}-softShadow)`}>
+            <g transform="translate(86, 66)">
               <rect x="4" y="8" width="4" height="36" rx="2" fill={`url(#${uid}-goldGrad)`} />
               <circle cx="6" cy="6" r="6.5" fill={config.heldItem === 'wand' ? '#38BDF8' : `url(#${uid}-goldGrad)`} />
               <circle cx="6" cy="6" r="3.2" fill={config.heldItem === 'wand' ? '#E0F2FE' : '#EF4444'} />
             </g>
           )}
           {config.heldItem === 'diploma' && (
-            <g transform="translate(77, 86) rotate(-18)" filter={`url(#${uid}-softShadow)`}>
+            <g transform="translate(77, 86) rotate(-18)">
               <rect x="0" y="0" width="20" height="7.5" rx="3.5" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.2" />
               <rect x="8" y="-1" width="4.5" height="9.5" rx="1" fill="#EF4444" />
             </g>
           )}
           {config.heldItem === 'torch' && (
-            <g transform="translate(85, 70)" filter={`url(#${uid}-softShadow)`}>
+            <g transform="translate(85, 70)">
               <rect x="4" y="14" width="4.2" height="23" rx="2" fill="#475569" />
               <path d="M6 1 Q13 9 6 16 Q-1 9 6 1 Z" fill="#F97316" />
               <path d="M6 5 Q9.5 10 6 14.5 Q2.5 10 6 5 Z" fill="#FEF08A" />
             </g>
           )}
           {isCelebrating || isFireStreak ? (
-            <g filter={`url(#${uid}-softShadow)`}>
+            <g>
               <ellipse cx="99" cy="70" rx="9" ry="11" fill={`url(#${uid}-furGrad)`} transform="rotate(24 99 70)" />
               <ellipse cx="99.5" cy="69" rx="4.2" ry="4.8" fill={pal.muzzleDark} opacity="0.85" transform="rotate(24 99.5 69)" />
             </g>
           ) : isShocked ? (
-            <g filter={`url(#${uid}-softShadow)`}>
+            <g>
               <ellipse cx="87" cy="73" rx="8" ry="9.5" fill={`url(#${uid}-furGrad)`} transform="rotate(-14 87 73)" />
             </g>
           ) : (
-            <ellipse cx="91" cy="94" rx="8.5" ry="7.5" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
+            <ellipse cx="91" cy="94" rx="8.5" ry="7.5" fill={`url(#${uid}-furGrad)`} />
           )}
         </g>
       </g>
@@ -426,12 +423,12 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
       <g className="animate-bear-head" style={{ transformOrigin: '60px 56px' }}>
         {/* Left & Right Round 3D Ears with Desynchronized Organic Twitch */}
         <g className="animate-bear-ear-left" style={{ transformOrigin: '28px 33px' }}>
-          <circle cx="27" cy="31" r="14.8" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
+          <circle cx="27" cy="31" r="14.8" fill={`url(#${uid}-furGrad)`} />
           <circle cx="27" cy="31.5" r="8.4" fill={`url(#${uid}-earInnerGrad)`} opacity="0.92" />
           <ellipse cx="24.5" cy="26.5" rx="3.2" ry="1.8" fill="#FFFFFF" opacity="0.22" transform="rotate(-25 24.5 26.5)" />
         </g>
         <g className="animate-bear-ear-right" style={{ transformOrigin: '92px 33px' }}>
-          <circle cx="93" cy="31" r="14.8" fill={`url(#${uid}-furGrad)`} filter={`url(#${uid}-softShadow)`} />
+          <circle cx="93" cy="31" r="14.8" fill={`url(#${uid}-furGrad)`} />
           <circle cx="93" cy="31.5" r="8.4" fill={`url(#${uid}-earInnerGrad)`} opacity="0.92" />
           <ellipse cx="90.5" cy="26.5" rx="3.2" ry="1.8" fill="#FFFFFF" opacity="0.22" transform="rotate(-25 90.5 26.5)" />
         </g>
@@ -440,7 +437,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         <path
           d="M60 21 C82 21, 96 35, 97.5 53 C99.5 57, 98.5 63, 96 67 C91 78, 78 84.5, 60 84.5 C42 84.5, 29 78, 24 67 C21.5 63, 20.5 57, 22.5 53 C24 35, 38 21, 60 21 Z"
           fill={`url(#${uid}-furGrad)`}
-          filter={`url(#${uid}-softShadow)`}
+         
         />
 
         {/* Cute Sculpted Crown Fur Tuft (Visible when not covered by full helmet) */}
@@ -667,7 +664,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
 
         {/* === 3. EYEWEAR LAYER === */}
         {config.eyewear === 'neon_visor' && (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             <path
               d="M28 43 L54 43 L60 47.5 L66 43 L92 43 L89.5 57.5 L64.5 57.5 L60 54 L55.5 57.5 L30.5 57.5 Z"
               fill={`url(#${uid}-visorGrad)`}
@@ -682,7 +679,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         )}
 
         {config.eyewear === 'professor' && (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             <circle cx="44" cy="50.5" r="10.8" fill="#FFFFFF" fillOpacity="0.15" stroke={`url(#${uid}-goldGrad)`} strokeWidth="2.5" />
             <circle cx="76" cy="50.5" r="10.8" fill="#FFFFFF" fillOpacity="0.15" stroke={`url(#${uid}-goldGrad)`} strokeWidth="2.5" />
             <path d="M54.8 50 Q60 46.5 65.2 50" fill="none" stroke={`url(#${uid}-goldGrad)`} strokeWidth="2.4" />
@@ -690,7 +687,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         )}
 
         {config.eyewear === 'star_glasses' && (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             <polygon
               points="44,38 47.5,45 55,46 49.5,51.5 51,59 44,55.5 37,59 38.5,51.5 33,46 40.5,45"
               fill="#EC4899"
@@ -711,7 +708,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
 
         {/* === 4. HEADWEAR LAYER === */}
         {config.headwear === 'graduate_cap' && (
-          <g transform="translate(0, -3) rotate(-6 60 24)" filter={`url(#${uid}-softShadow)`}>
+          <g transform="translate(0, -3) rotate(-6 60 24)">
             {/* 3D Mortarboard Skull Cap */}
             <path d="M40 24 L40 32 Q60 38 80 32 L80 24 Z" fill="#1E1821" stroke="#3B2F40" strokeWidth="1" />
             {/* 3D Mortarboard Diamond Top */}
@@ -727,7 +724,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         )}
 
         {config.headwear === 'royal_crown' && (
-          <g transform="translate(0, -5)" filter={`url(#${uid}-softShadow)`}>
+          <g transform="translate(0, -5)">
             {/* 3D Imperial Golden Crown Base */}
             <path
               d="M37 30 L34 12 L48 21 L60 7 L72 21 L86 12 L83 30 Z"
@@ -748,7 +745,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         )}
 
         {config.headwear === 'party_hat' && (
-          <g transform="translate(0, -4) rotate(7 60 24)" filter={`url(#${uid}-softShadow)`}>
+          <g transform="translate(0, -4) rotate(7 60 24)">
             <polygon points="60,4 43,29 77,29" fill="#EC4899" stroke="#F472B6" strokeWidth="1.4" />
             <line x1="51" y1="16" x2="71" y2="21" stroke="#FDE047" strokeWidth="3" strokeLinecap="round" />
             <line x1="47" y1="23" x2="74" y2="27" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
@@ -757,7 +754,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         )}
 
         {config.headwear === 'wizard_hat' && (
-          <g transform="translate(0, -4) rotate(-6 60 25)" filter={`url(#${uid}-softShadow)`}>
+          <g transform="translate(0, -4) rotate(-6 60 25)">
             <ellipse cx="60" cy="29" rx="29" ry="6" fill="#312E81" stroke="#818CF8" strokeWidth="1.4" />
             <path d="M40 28 L58 3 L80 28 Z" fill="#4338CA" stroke="#A5B4FC" strokeWidth="1.2" />
             <path d="M42 25 Q60 29 78 25" fill="none" stroke="#FDE047" strokeWidth="2.8" />
@@ -766,7 +763,7 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         )}
 
         {config.headwear === 'cyber_visor' && (
-          <g filter={`url(#${uid}-softShadow)`}>
+          <g>
             <path d="M23 46 C23 15, 97 15, 97 46" fill="none" stroke="#1E293B" strokeWidth="6.5" strokeLinecap="round" />
             <path d="M26 43 C26 18, 94 18, 94 43" fill="none" stroke="#22D3EE" strokeWidth="2.2" strokeLinecap="round" />
             <rect x="16" y="39" width="10" height="21" rx="5" fill="#0F172A" stroke="#22D3EE" strokeWidth="2" />

@@ -599,53 +599,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     tick();
     const timer = window.setInterval(tick, 1000);
-    // Evaluate Weekly League rollover rewards automatically whenever week key changes
-  useEffect(() => {
-    const currentWeek = getIsoWeekKey();
-    if (!stats.isLoggedIn) return;
-    if (stats.weeklyLeagueKey && stats.weeklyLeagueKey !== currentWeek && !stats.pendingLeagueReward) {
-      const outcome = evaluateWeeklyLeagueOutcome(stats.leagueDivisionIndex || 0, stats.weeklyLeagueXp || 0);
-      setStats((prev) => ({
-        ...prev,
-        weeklyLeagueKey: currentWeek,
-        weeklyLeagueXp: 0,
-        pendingLeagueReward: {
-          weekKey: prev.weeklyLeagueKey || currentWeek,
-          rank: outcome.estimatedRank,
-          rewardGems: outcome.rewardGems,
-          rewardXp: outcome.rewardXp,
-          outcome: outcome.outcome,
-          newDivision: outcome.newDivisionName,
-          nextDivisionIndex: outcome.nextDivisionIndex,
-        },
-      }));
-    } else if (!stats.weeklyLeagueKey) {
-      setStats((prev) => ({ ...prev, weeklyLeagueKey: currentWeek }));
-    }
-  }, [stats.isLoggedIn, stats.weeklyLeagueKey]);
-
-  const claimWeeklyLeagueReward = () => {
-    if (!stats.pendingLeagueReward) return null;
-    const reward = stats.pendingLeagueReward;
-    sound.playVictory();
-    confetti({ particleCount: 90, spread: 80 });
-    setStats((prev) => {
-      if (!prev.pendingLeagueReward) return prev;
-      const nextXp = (prev.xp || 0) + reward.rewardXp;
-      return {
-        ...prev,
-        gems: (prev.gems || 0) + reward.rewardGems,
-        xp: nextXp,
-        currentLevel: Math.floor(nextXp / 100) + 1,
-        levelProgress: nextXp % 100,
-        leagueDivisionIndex: reward.nextDivisionIndex,
-        pendingLeagueReward: null,
-      };
-    });
-    return { gems: reward.rewardGems, xp: reward.rewardXp, outcome: reward.outcome };
-  };
-
-  return () => window.clearInterval(timer);
+    return () => window.clearInterval(timer);
   }, [stats.isPro, stats.isFounder, stats.hearts, stats.maxHearts, stats.lastHeartRegenAt]);
 
   const dismissAchievement = () => {

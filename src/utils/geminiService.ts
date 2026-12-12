@@ -4,14 +4,15 @@ import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { CourseCategory } from '../types';
 import { generateSmartCoachReply } from './aiFallbackEngine';
 import { getFirebaseAppInstance } from './firebaseClient';
-import { askOpenSourceEndpoint, getOpenSourceLlmConfig } from './openSourceAi';
+import { askOpenSourceEndpoint, getOpenSourceLlmConfig, recognizeHomeworkTextFromImage } from './openSourceAi';
 
 export type AiTeachingStyle = 'socratic_tutor' | 'step_by_step' | 'fast_tactic' | 'strict_coach';
 export type AiTrackId = 'yks' | 'lgs' | 'kpss' | 'ehliyet' | 'dil' | 'kodlama';
 export type AiProviderKind = 'gemini_4' | 'oss_llm' | 'firebase_ai' | 'backend_proxy' | 'local_tutor';
 
-const GEMINI_TUTOR_MODEL = 'gemini-4-hydrogen';
-const GEMINI_LITE_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_TUTOR_MODEL = 'gemini-2.5-flash';
+const GEMINI_LITE_MODEL = 'gemini-2.5-flash-lite';
+const FIREBASE_AI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'] as const;
 const GEMMA_OPEN_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it'] as const;
 const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 const trackInteractionIds: Partial<Record<AiTrackId, string>> = {};
@@ -447,10 +448,6 @@ export async function askGeminiCoach(
       const app = getFirebaseAppInstance();
       if (app) {
         const fbAi = getAI(app, { backend: new GoogleAIBackend() });
-        const model = getGenerativeModel(fbAi, {
-          model: GEMINI_LITE_MODEL,
-          systemInstruction: sysPrompt,
-        });
         const parts: any[] = [];
         if (options?.imageBase64 && options?.imageMimeType) {
           parts.push({
@@ -469,11 +466,25 @@ export async function askGeminiCoach(
             : '';
         parts.push({ text: `${contextPrefix}${promptText}` });
 
-        const result = await model.generateContent(parts);
-        const fbText = result?.response?.text()?.trim();
-        if (fbText) {
-          firebaseAiBlockedCache = false;
-          return { text: fbText, success: true, provider: 'firebase_ai' };
+        for (const fbModelName of FIREBASE_AI_MODELS) {
+          try {
+            const model = getGenerativeModel(fbAi, {
+              model: fbModelName,
+              systemInstruction: sysPrompt,
+            });
+            const result = await model.generateContent(parts);
+            const fbText = result?.response?.text()?.trim();
+            if (fbText) {
+              firebaseAiBlockedCache = false;
+              return { text: fbText, success: true, provider: 'firebase_ai' };
+            }
+          } catch (innerErr: any) {
+            const msg = String(innerErr?.code || innerErr?.message || '').toLowerCase();
+            if (msg.includes('api-not-enabled') || msg.includes('permission') || msg.includes('403') || msg.includes('app check')) {
+              firebaseAiBlockedCache = true;
+              break;
+            }
+          }
         }
       }
     } catch (err: any) {
@@ -531,10 +542,16 @@ export async function askGeminiCoach(
     // Fall through cleanly to local smart tutor + symbolic math + Wikipedia engine
   }
 
-  // 4. Unbreakable Built-in Hybrid Tutor (Symbolic Math + Code/Language Mistake Detector + Wikipedia)
+  // 4. Unbreakable Built-in Hybrid Tutor (On-Device OCR + Symbolic Math + Code/Language Mistake Detector + Wikipedia)
   const profile = TRACK_AI_PROFILES[track] || TRACK_AI_PROFILES.yks;
+  const ocrExtractedText =
+    options?.imageBase64
+      ? await recognizeHomeworkTextFromImage(options.imageBase64, options.imageMimeType)
+      : null;
+
   const smartText = await generateSmartCoachReply(userText, track, history, {
     hasImage: Boolean(options?.imageBase64),
+    ocrExtractedText,
     trackTitle: profile.name,
     expertTitle: profile.expertTitle,
     trackBadge: profile.badge,
@@ -596,6 +613,46 @@ ${noteText.slice(0, 3500)}`;
               explanation: String(q.explanation || ''),
             })),
           };
+        }
+      }
+    } catch {
+      // Fall back to intelligent local note parser below
+    }
+  }
+
+  // Also try Firebase AI Logic (`GoogleAIBackend`) for zero-key AI note generation when enabled
+  if (firebaseAiBlockedCache !== true && noteText.trim().length > 20) {
+    try {
+      const app = getFirebaseAppInstance();
+      if (app) {
+        const fbAi = getAI(app, { backend: new GoogleAIBackend() });
+        const fbModel = getGenerativeModel(fbAi, {
+          model: 'gemini-2.5-flash-lite',
+          generationConfig: { responseMimeType: 'application/json' },
+        });
+        const prompt = `Aşağıdaki ${profile.name} ders notundan tam olarak 3 adet Flashcard (bilgi kartı) ve 3 adet 4 şıklı çoktan seçmeli Quiz sorusu üret. Sadece JSON döndür: {"flashcards":[{"front":"","back":"","tip":""}],"quiz":[{"question":"","options":["","","",""],"correctIndex":0,"explanation":""}]}\n\nDers Notu:\n${noteText.slice(0, 3500)}`;
+        const fbRes = await fbModel.generateContent(prompt);
+        const rawJson = fbRes?.response?.text()?.trim();
+        if (rawJson) {
+          const parsed = JSON.parse(rawJson);
+          if (Array.isArray(parsed.flashcards) && Array.isArray(parsed.quiz)) {
+            firebaseAiBlockedCache = false;
+            return {
+              flashcards: parsed.flashcards.map((f: any, idx: number) => ({
+                id: `fc-${Date.now()}-${idx}`,
+                front: String(f.front || ''),
+                back: String(f.back || ''),
+                tip: String(f.tip || profile.badge),
+              })),
+              quiz: parsed.quiz.map((q: any, idx: number) => ({
+                id: `qz-${Date.now()}-${idx}`,
+                question: String(q.question || ''),
+                options: Array.isArray(q.options) ? q.options.slice(0, 4).map(String) : ['A', 'B', 'C', 'D'],
+                correctIndex: Number(q.correctIndex ?? 0),
+                explanation: String(q.explanation || ''),
+              })),
+            };
+          }
         }
       }
     } catch {

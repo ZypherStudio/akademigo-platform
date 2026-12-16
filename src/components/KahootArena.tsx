@@ -82,8 +82,9 @@ export const KahootArena: React.FC = () => {
   const [isAnswerLocked, setIsAnswerLocked] = useState(false);
   const [comboStreak, setComboStreak] = useState(0);
   const [myScore, setMyScore] = useState(0);
+  const [arenaQuestionCount, setArenaQuestionCount] = useState<5 | 10 | 15>(10);
   const [soloQuestionIndices, setSoloQuestionIndices] = useState<number[]>(() =>
-    difficultyMeta.tier >= 2 ? pickTieredDuelQuestionIndices(difficultyMeta.tier, 5) : []
+    pickTieredDuelQuestionIndices(difficultyMeta.tier, 10)
   );
 
   const autoAdvanceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -95,6 +96,7 @@ export const KahootArena: React.FC = () => {
 
   const effectiveSetId: KahootCategory = liveRoom?.quizSetId || selectedSetId;
   const effectiveTier: number = liveRoom?.difficultyTier || difficultyMeta.tier;
+  const effectiveQuestionCount: number = liveRoom?.questionCount || arenaQuestionCount;
   const effectiveIndices: number[] = liveRoom ? liveRoom.questionIndices : soloQuestionIndices;
 
   const baseQuizSet: KahootQuizSet =
@@ -102,28 +104,36 @@ export const KahootArena: React.FC = () => {
 
   // Deterministic shared question list so Host & all 2-20 friends always see the exact same questions
   const activeArenaQuestions: KahootQuestion[] = useMemo(() => {
-    if (Array.isArray(effectiveIndices) && effectiveIndices.length > 0) {
-      return effectiveIndices.map((idx) => {
-        const dq = DUEL_QUESTIONS[idx] || DUEL_QUESTIONS[0];
-        const correctIdx = Math.max(0, dq.options.indexOf(dq.correctAnswer));
-        const tierMeta = getDuelDifficultyMeta(
-          effectiveTier >= 4 ? 1700 : effectiveTier === 3 ? 1450 : effectiveTier === 2 ? 1250 : 1000,
-          effectiveTier - 1
-        );
-        return {
-          id: `arena-${dq.id}`,
-          prompt: dq.prompt,
-          category: `${dq.category} • Seviye ${dq.difficulty}`,
-          options: dq.options,
-          correctIndex: correctIdx,
-          timeLimit: 15,
-          explanation: `Doğru cevap "${dq.correctAnswer}" (${tierMeta.badgeTr} sorusu).`,
-          funFact: tierMeta.descriptionTr,
-        };
-      });
+    const tierMeta = getDuelDifficultyMeta(
+      effectiveTier >= 4 ? 1700 : effectiveTier === 3 ? 1450 : effectiveTier === 2 ? 1250 : 1000,
+      effectiveTier - 1
+    );
+    const mapDuelIndex = (idx: number): KahootQuestion => {
+      const dq = DUEL_QUESTIONS[idx] || DUEL_QUESTIONS[0];
+      const correctIdx = Math.max(0, dq.options.indexOf(dq.correctAnswer));
+      return {
+        id: `arena-${dq.id}`,
+        prompt: dq.prompt,
+        category: `${dq.category} • Seviye ${dq.difficulty}`,
+        options: dq.options,
+        correctIndex: correctIdx,
+        timeLimit: 15,
+        explanation: `Doğru cevap "${dq.correctAnswer}" (${tierMeta.badgeTr} sorusu).`,
+        funFact: tierMeta.descriptionTr,
+      };
+    };
+
+    const indexedQs = Array.isArray(effectiveIndices) ? effectiveIndices.map(mapDuelIndex) : [];
+    if (effectiveTier >= 2 && indexedQs.length > 0) {
+      return indexedQs.slice(0, effectiveQuestionCount);
     }
-    return baseQuizSet.questions;
-  }, [baseQuizSet, effectiveIndices, effectiveTier]);
+
+    const baseSlice = baseQuizSet.questions.slice(0, effectiveQuestionCount);
+    if (baseSlice.length >= effectiveQuestionCount || indexedQs.length === 0) {
+      return baseSlice;
+    }
+    return [...baseSlice, ...indexedQs].slice(0, effectiveQuestionCount);
+  }, [baseQuizSet, effectiveIndices, effectiveTier, effectiveQuestionCount]);
 
   const currentQuestion: KahootQuestion =
     activeArenaQuestions[currentQIndex] || activeArenaQuestions[0];
@@ -383,21 +393,35 @@ export const KahootArena: React.FC = () => {
     }
   };
 
-  const computeTopicIndices = (tier: DuelDifficultyTier): number[] => {
-    return tier >= 2 ? pickTieredDuelQuestionIndices(tier, 5) : [];
+  const computeTopicIndices = (tier: DuelDifficultyTier, count: number = arenaQuestionCount): number[] => {
+    return pickTieredDuelQuestionIndices(tier, count);
+  };
+
+  const handleSelectQuestionCount = async (count: 5 | 10 | 15) => {
+    sound.playClick();
+    setArenaQuestionCount(count);
+    const nextIndices = computeTopicIndices(difficultyMeta.tier, count);
+    setSoloQuestionIndices(nextIndices);
+
+    if (isInLiveRoom && isHost && phase === 'lobby') {
+      await updateFirestoreArenaRoomState(roomPin, {
+        questionCount: count,
+        questionIndices: nextIndices,
+      });
+    }
   };
 
   const handleSelectTopic = async (quizId: KahootCategory) => {
     sound.playClick();
     setSelectedSetId(quizId);
-    const nextIndices = computeTopicIndices(difficultyMeta.tier);
+    const nextIndices = computeTopicIndices(difficultyMeta.tier, arenaQuestionCount);
     setSoloQuestionIndices(nextIndices);
 
     if (isInLiveRoom && isHost && phase === 'lobby') {
       await updateFirestoreArenaRoomState(roomPin, {
         quizSetId: quizId,
         difficultyTier: difficultyMeta.tier,
-        questionCount: 5,
+        questionCount: arenaQuestionCount,
         questionIndices: nextIndices,
       });
     }
@@ -413,14 +437,14 @@ export const KahootArena: React.FC = () => {
 
     setRoomBusy(true);
     setNameWarning(null);
-    const initialIndices = computeTopicIndices(difficultyMeta.tier);
+    const initialIndices = computeTopicIndices(difficultyMeta.tier, arenaQuestionCount);
     const res = await createFirestoreArenaRoom({
       playerName: nameCheck.finalUsername,
       costume: (stats.selectedCostume as KnowzaCostume) || 'classic',
       frameId: (stats.equippedAvatarFrame as AvatarFrameId) || 'none',
       quizSetId: selectedSetId,
       difficultyTier: difficultyMeta.tier,
-      questionCount: 5,
+      questionCount: arenaQuestionCount,
       questionIndices: initialIndices,
     });
     setRoomBusy(false);
@@ -748,6 +772,30 @@ export const KahootArena: React.FC = () => {
                       <p className="text-xs font-bold text-rose-600 dark:text-rose-400">{nameWarning}</p>
                     </div>
                   )}
+                </div>
+              )}
+
+              {isHost && (
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-2xl px-3.5 py-2.5">
+                  <span className="text-xs font-black text-indigo-900 dark:text-indigo-200">
+                    📝 Kahoot Soru Sayısı:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {([5, 10, 15] as const).map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => handleSelectQuestionCount(cnt)}
+                        className={`px-3 py-1 rounded-xl text-xs font-black transition ${
+                          effectiveQuestionCount === cnt
+                            ? 'bg-indigo-600 text-white shadow-sm'
+                            : 'bg-white dark:bg-[#202f36] text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700'
+                        }`}
+                      >
+                        {cnt} Soru
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 

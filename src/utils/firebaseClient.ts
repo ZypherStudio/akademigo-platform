@@ -697,10 +697,10 @@ export async function createFirestoreDuelRoom(params: {
     const poolSize = Math.max(5, Number(params.questionPoolSize || 10));
     const indices =
       Array.isArray(params.questionIndices) && params.questionIndices.length > 0
-        ? params.questionIndices.slice(0, 5)
+        ? params.questionIndices.slice(0, 20)
         : Array.from({ length: poolSize }, (_, i) => i)
             .sort(() => 0.5 - Math.random())
-            .slice(0, 5);
+            .slice(0, 15);
 
     const authPlayerId = instances.auth.currentUser?.uid || instances.auth.currentUser?.email || params.playerId;
 

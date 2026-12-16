@@ -26,6 +26,7 @@ interface LessonModalProps {
 export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => {
   const { stats, loseHeart, completeLesson, refillHearts, nextHeartInSec, appLang, regionCode, upgradeToPro, addMistake, removeMistake, startLesson } = useGame();
   const [adMode, setAdMode] = useState<'interstitial' | 'rewarded_heart' | null>(null);
+  const [heartNotice, setHeartNotice] = useState<string | null>(null);
   const pricing = getGeoPricing(regionCode, appLang);
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -216,25 +217,60 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
 
   // If Out of Hearts
   if (stats.hearts <= 0) {
-    return (
-      <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-[#1a2c35] rounded-3xl max-w-md w-full p-6 text-center shadow-2xl animate-pop border-2 border-red-200 dark:border-red-900/60">
-          <div className="text-6xl mb-3">💔</div>
-          <h2 className="text-2xl font-black text-gray-800 dark:text-white">{t(appLang, 'hearts_out_title')}</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-300 font-semibold mt-2 mb-4">
-            {appLang === 'tr'
-              ? 'Canın bitti! Yeni can için bekleme süresi dolana kadar bekleyebilir, reklam izleyebilir veya PRO’ya geçebilirsin.'
-              : 'You ran out of hearts! Wait for the timer, watch a short ad, refill with gems, or go PRO.'}
-          </p>
+    const missingHearts = Math.max(1, (stats.maxHearts || 5) - Math.max(0, stats.hearts));
+    const remainingSecsForFirst = nextHeartInSec > 0 ? nextHeartInSec : 15 * 60;
+    const totalFullSecs = remainingSecsForFirst + Math.max(0, missingHearts - 1) * 15 * 60;
+    const fullHours = Math.floor(totalFullSecs / 3600);
+    const fullMins = Math.ceil((totalFullSecs % 3600) / 60);
+    const fullRegenLabel =
+      fullHours > 0 ? `~${fullHours} sa ${fullMins} dk` : `~${Math.max(1, fullMins)} dk`;
 
-          <div className="mb-5 p-3.5 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 flex items-center justify-between">
-            <span className="text-xs font-black text-red-700 dark:text-red-300 uppercase tracking-wide">
-              ⏳ {t(appLang, 'hearts_wait_label')}
-            </span>
-            <span className="text-lg font-black font-mono text-red-600 dark:text-red-400">
-              {nextHeartInSec > 0 ? formatCountdown(nextHeartInSec) : '15:00'}
-            </span>
+    return (
+      <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="bg-white dark:bg-[#1a2c35] rounded-3xl max-w-md w-full p-6 text-center shadow-2xl animate-pop border-2 border-rose-200 dark:border-rose-900/60">
+          {/* Animated Reacting Knowza Bear */}
+          <div className="flex flex-col items-center mb-3">
+            <div className="relative">
+              <KnowzaAvatar
+                size="xl"
+                costume={stats.selectedCostume}
+                frameId={stats.equippedAvatarFrame ?? 'none'}
+                customBear={stats.customBear}
+                animate="wiggle"
+                reaction="melting"
+              />
+              <span className="absolute -top-1 -right-2 text-2xl animate-bounce">💔</span>
+            </div>
+            <div className="mt-2 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-2xl px-3.5 py-2 text-xs font-black text-amber-900 dark:text-amber-200 shadow-xs">
+              {appLang === 'tr'
+                ? 'Eyvah! Canımız tükendi 🫠 Merak etme, yenileniyor veya hemen doldurabilirsin!'
+                : 'Oh no! Out of hearts 🫠 Wait for regen or refill right now!'}
+            </div>
           </div>
+
+          <h2 className="text-2xl font-black text-gray-800 dark:text-white">{t(appLang, 'hearts_out_title')}</h2>
+
+          {/* Regen Countdown + Full Recovery Time */}
+          <div className="mt-3 mb-4 p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black text-rose-700 dark:text-rose-300 uppercase tracking-wide">
+                ⏳ {t(appLang, 'hearts_wait_label')} (+1 Can)
+              </span>
+              <span className="text-lg font-black font-mono text-rose-600 dark:text-rose-400">
+                {formatCountdown(remainingSecsForFirst)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-[11px] font-bold text-rose-700/80 dark:text-rose-300/80 pt-1.5 border-t border-rose-200/70 dark:border-rose-800/50">
+              <span>❤️ Her 15 dk&apos;da +1 Can</span>
+              <span>Tam dolum ({stats.maxHearts || 5} Can): {fullRegenLabel}</span>
+            </div>
+          </div>
+
+          {heartNotice && (
+            <div className="mb-3 px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-black">
+              {heartNotice}
+            </div>
+          )}
 
           <div className="space-y-2.5">
             <button
@@ -244,16 +280,26 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
               <span>🎬 {t(appLang, 'hearts_watch_ad')}</span>
             </button>
             <button
-              onClick={() => refillHearts()}
+              onClick={() => {
+                const ok = refillHearts();
+                if (!ok) {
+                  setHeartNotice(`💎 Can yenilemek için 50 Elmas gerekli (Sende ${stats.gems} Elmas var). Reklam izleyebilirsin!`);
+                }
+              }}
               className="w-full bg-[#58cc02] hover:bg-[#46a302] text-white font-black py-3 rounded-2xl border-b-4 border-[#46a302] active:border-b-0 active:translate-y-1 transition-all flex items-center justify-center gap-2 text-sm"
             >
               <span>{t(appLang, 'hearts_refill_gems')}</span>
             </button>
             <button
               onClick={async () => {
+                setHeartNotice(null);
                 const res = await launchPlayStorePurchase('knowza_pro_monthly', 'subs', false);
                 if (res.status === 'PURCHASED' || stats.isFounder) {
                   upgradeToPro();
+                } else if (res.status === 'CANCELED') {
+                  setHeartNotice('Satın alma iptal edildi.');
+                } else {
+                  setHeartNotice(res.message || 'Google Play ödeme penceresi açılamadı.');
                 }
               }}
               className="w-full bg-gradient-to-r from-[#FFC700] to-[#FF9500] text-[#2A1E00] font-black py-3 rounded-2xl border-b-4 border-[#CC7700] active:border-b-0 active:translate-y-1 transition-all flex items-center justify-center gap-2 text-xs"

@@ -76,6 +76,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
   const [officialManifest, setOfficialManifest] = useState<OfficialSyncManifest | null>(() =>
     loadCachedOfficialManifest()
   );
+  const [preferredQuestionCount, setPreferredQuestionCount] = useState<0 | 5 | 10 | 15 | 20>(0);
 
   React.useEffect(() => {
     let active = true;
@@ -131,7 +132,27 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
 
   const handleLaunchLesson = (lesson: Lesson) => {
     sound.playClick();
-    startLesson(lesson);
+    if (!preferredQuestionCount || preferredQuestionCount === lesson.questions.length) {
+      startLesson(lesson);
+      return;
+    }
+    const targetCount = preferredQuestionCount;
+    if (lesson.questions.length > targetCount) {
+      startLesson({
+        ...lesson,
+        questions: lesson.questions.slice(0, targetCount),
+      });
+      return;
+    }
+    const seenIds = new Set(lesson.questions.map((q) => q.id));
+    const poolExtras = playableLessons
+      .flatMap((l) => l.questions)
+      .filter((q) => !seenIds.has(q.id));
+    const merged = [...lesson.questions, ...poolExtras].slice(0, targetCount);
+    startLesson({
+      ...lesson,
+      questions: merged,
+    });
   };
 
   const handleLaunchAiDynamicTest = async () => {
@@ -615,6 +636,38 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
           >
             Tüm Testler ({playableLessons.length})
           </button>
+        </div>
+
+        {/* Custom Test Question Count Picker */}
+        <div className="flex items-center justify-between gap-2 bg-white border border-[#F2E8D5] rounded-2xl px-3 py-2 shadow-xs">
+          <span className="text-[11px] font-black text-[#2A1E00] whitespace-nowrap">
+            📝 Test Soru Sayısı:
+          </span>
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            {([
+              { val: 0, label: 'Standart' },
+              { val: 5, label: '5' },
+              { val: 10, label: '10' },
+              { val: 15, label: '15' },
+              { val: 20, label: '20' },
+            ] as const).map((opt) => (
+              <button
+                key={opt.val}
+                type="button"
+                onClick={() => {
+                  sound.playClick();
+                  setPreferredQuestionCount(opt.val);
+                }}
+                className={`px-2.5 py-1 rounded-xl text-[10px] font-black transition whitespace-nowrap ${
+                  preferredQuestionCount === opt.val
+                    ? 'bg-[#FFB800] text-slate-950 shadow-xs'
+                    : 'bg-amber-50/70 text-[#8C7A5E] hover:bg-amber-100'
+                }`}
+              >
+                {opt.label}{opt.val > 0 ? ' Soru' : ''}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Featured Primary Subject Card */}

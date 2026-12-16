@@ -91,8 +91,9 @@ export const QuizDuel: React.FC = () => {
     elo: stats.eloRating || 1000,
     costume: 'classic',
   });
+  const [duelQuestionCount, setDuelQuestionCount] = useState<5 | 10 | 15>(15);
   const [activeQuestions, setActiveQuestions] = useState<DuelQuestion[]>(() =>
-    pickTieredDuelQuestions(difficultyMeta.tier, 5)
+    pickTieredDuelQuestions(difficultyMeta.tier, 15)
   );
   const [currentRound, setCurrentRound] = useState(0);
   const [userScore, setUserScore] = useState(0);
@@ -186,7 +187,7 @@ export const QuizDuel: React.FC = () => {
     const roundSec = tierFromRoom >= 4 ? 12 : tierFromRoom === 3 ? 11 : 10;
     const sharedQs = joinedRoom.questionIndices?.length
       ? joinedRoom.questionIndices.map((idx) => DUEL_QUESTIONS[idx] || DUEL_QUESTIONS[0])
-      : pickTieredDuelQuestions(tierFromRoom, 5);
+      : pickTieredDuelQuestions(tierFromRoom, duelQuestionCount);
 
     setActiveTierUsed(tierFromRoom);
     setActiveQuestions(sharedQs);
@@ -270,7 +271,7 @@ export const QuizDuel: React.FC = () => {
     setRoomBusy(true);
     setRoomFriendJoined(false);
 
-    const indices = pickTieredDuelQuestionIndices(difficultyMeta.tier, 5);
+    const indices = pickTieredDuelQuestionIndices(difficultyMeta.tier, duelQuestionCount);
     const matchRes = await findOrJoinPublicDuelMatch({
       playerId: stats.email || stats.googleSub || 'local_' + (stats.uniqueTag || 'user'),
       playerName: displayIdentity.primary,
@@ -323,7 +324,7 @@ export const QuizDuel: React.FC = () => {
     setRoomRole('host');
     setRoomFriendJoined(false);
 
-    const indices = pickTieredDuelQuestionIndices(difficultyMeta.tier, 5);
+    const indices = pickTieredDuelQuestionIndices(difficultyMeta.tier, duelQuestionCount);
     const created = await createLiveDuelRoom({
       playerId: stats.email || stats.googleSub || 'local_' + (stats.uniqueTag || 'user'),
       playerName: displayIdentity.primary,
@@ -756,6 +757,32 @@ export const QuizDuel: React.FC = () => {
                     {roomError}
                   </div>
                 )}
+
+                {/* Duel Question Count Selector */}
+                <div className="flex items-center justify-between gap-2 bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-2xl px-3 py-2">
+                  <span className="text-[11px] font-black text-amber-900 dark:text-amber-200">
+                    📝 Maç Soru Sayısı:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {([5, 10, 15] as const).map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => {
+                          sound.playClick();
+                          setDuelQuestionCount(cnt);
+                        }}
+                        className={`px-2.5 py-1 rounded-xl text-[11px] font-black transition ${
+                          duelQuestionCount === cnt
+                            ? 'bg-orange-600 text-white shadow-xs'
+                            : 'bg-white dark:bg-[#202f36] text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700'
+                        }`}
+                      >
+                        {cnt} Soru
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 {/* Real Online Matchmaking Button */}
                 <button

@@ -10,6 +10,8 @@ import { StreakRecoveryModal } from './components/StreakRecoveryModal';
 import { DailyCoachReminderHost } from './components/KnowzaBearNotice';
 import { ArrowLeft } from 'lucide-react';
 import { loadAccountRecord, SavedAccountSummary } from './utils/accountStorage';
+import { AdInterstitialModal } from './components/AdInterstitialModal';
+import { canShowTimedInterstitial } from './utils/unityAds';
 
 const KnowzaStats = lazy(() => import('./components/KnowzaStats').then((m) => ({ default: m.KnowzaStats })));
 const KnowzaBadges = lazy(() => import('./components/KnowzaBadges').then((m) => ({ default: m.KnowzaBadges })));
@@ -37,6 +39,68 @@ const TabLoaderFallback: React.FC = () => (
   </div>
 );
 
+interface ErrorBoundaryState {
+  hasError: boolean;
+  message: string;
+}
+
+class KnowzaErrorBoundary extends React.Component<
+  { children: React.ReactNode; onResetHome?: () => void },
+  ErrorBoundaryState
+> {
+  constructor(props: { children: React.ReactNode; onResetHome?: () => void }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
+    const msg = error instanceof Error ? error.message : String(error || 'Beklenmeyen hata');
+    return { hasError: true, message: msg };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error('[KnowzaErrorBoundary]', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#FFFDF7] dark:bg-[#131f24] text-slate-800 dark:text-slate-100 min-h-[320px]">
+          <div className="max-w-sm w-full rounded-3xl bg-white dark:bg-[#1a2c35] border-2 border-amber-200 dark:border-slate-700 p-6 shadow-xl space-y-4">
+            <div className="text-4xl">🐻⚠️</div>
+            <h2 className="text-lg font-black">Bir şeyler ters gitti</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-300 font-semibold leading-relaxed">
+              Ekran yüklenirken geçici bir hata oluştu. Beyaz ekran yerine buradan güvenle devam edebilirsin.
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => this.setState({ hasError: false, message: '' })}
+                className="flex-1 py-2.5 px-3 rounded-2xl bg-[#FFB800] text-slate-950 font-black text-xs border-b-4 border-[#CC7700] active:translate-y-0.5"
+              >
+                Tekrar Dene
+              </button>
+              {this.props.onResetHome && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    this.setState({ hasError: false, message: '' });
+                    this.props.onResetHome?.();
+                  }}
+                  className="flex-1 py-2.5 px-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-black text-xs"
+                >
+                  Ana Sayfa
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const KnowzaAppContent: React.FC = () => {
   const { stats, loginUser, activeLesson, closeLesson, activeAchievement, dismissAchievement } = useGame();
   const [currentTab, setCurrentTab] = useState<KnowzaTab>('home');
@@ -51,6 +115,41 @@ const KnowzaAppContent: React.FC = () => {
   const [authInitialEmailSubTab, setAuthInitialEmailSubTab] = useState<'login' | 'register'>('login');
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [reelsExitSignal, setReelsExitSignal] = useState(0);
+  const [showHomeInterstitial, setShowHomeInterstitial] = useState(false);
+  const tabNavCountRef = React.useRef(0);
+
+  const navigateTab = React.useCallback(
+    (nextTab: KnowzaTab) => {
+      if (nextTab !== currentTab) {
+        tabNavCountRef.current += 1;
+        if (
+          nextTab === 'home' &&
+          tabNavCountRef.current >= 2 &&
+          !stats.isPro &&
+          !stats.isFounder &&
+          !stats.hasAdFree &&
+          !activeLesson &&
+          !activeQuizSubject &&
+          !showOnboarding &&
+          !showAuthModal &&
+          canShowTimedInterstitial(120_000)
+        ) {
+          setShowHomeInterstitial(true);
+        }
+      }
+      setCurrentTab(nextTab);
+    },
+    [
+      currentTab,
+      stats.isPro,
+      stats.isFounder,
+      stats.hasAdFree,
+      activeLesson,
+      activeQuizSubject,
+      showOnboarding,
+      showAuthModal,
+    ]
+  );
 
   React.useEffect(() => {
     window.scrollTo({ top: 0, left: 0 });
@@ -126,28 +225,29 @@ const KnowzaAppContent: React.FC = () => {
       <div className="w-full max-w-md md:max-w-3xl lg:max-w-5xl min-h-[100dvh] relative bg-[#FFFDF7] flex flex-col overflow-x-clip">
         {/* Main Tab Views */}
         <StreakRecoveryModal />
-        <DailyCoachReminderHost onOpenCoach={() => setCurrentTab('aicoach')} />
+        <DailyCoachReminderHost onOpenCoach={() => navigateTab('aicoach')} />
         <main className="flex-1 w-full flex flex-col">
+          <KnowzaErrorBoundary key={currentTab} onResetHome={() => setCurrentTab('home')}>
           <Suspense fallback={<TabLoaderFallback />}>
           {currentTab === 'home' && (
             <KnowzaHome
               onStartQuiz={(subject) => setActiveQuizSubject(subject)}
               onOpenLevelUp={() => setShowLevelUpModal(true)}
-              onOpenSettings={() => setCurrentTab('profile')}
-              onNavigateTab={(tab) => setCurrentTab(tab)}
+              onOpenSettings={() => navigateTab('profile')}
+              onNavigateTab={navigateTab}
               onOpenOnboarding={() => setShowOnboarding(true)}
             />
           )}
 
           {currentTab === 'stats' && (
-            <KnowzaStats onBack={() => setCurrentTab('home')} />
+            <KnowzaStats onBack={() => navigateTab('home')} />
           )}
 
           {currentTab === 'shop' && (
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-[#FFFDF7] px-4 py-3 flex items-center justify-between border-b border-amber-100/50">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-amber-100/60 hover:bg-amber-200/60 text-slate-800 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -164,14 +264,14 @@ const KnowzaAppContent: React.FC = () => {
 
           {currentTab === 'badges' && (
             <KnowzaBadges
-              onBack={() => setCurrentTab('home')}
+              onBack={() => navigateTab('home')}
               onNavigateToQuiz={() => setActiveQuizSubject('İngilizce')}
             />
           )}
 
           {currentTab === 'profile' && (
             <KnowzaProfile
-              onBack={() => setCurrentTab('home')}
+              onBack={() => navigateTab('home')}
               onOpenAuth={() => setShowAuthModal(true)}
               onOpenOnboarding={() => setShowOnboarding(true)}
             />
@@ -182,7 +282,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-purple-900 px-4 py-3 flex items-center justify-between text-white border-b border-purple-800">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -201,7 +301,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-rose-900 px-4 py-3 flex items-center justify-between text-white border-b border-rose-800">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -232,7 +332,7 @@ const KnowzaAppContent: React.FC = () => {
               <div className="flex-1 pb-24">
                 <ReelsQuestions
                   exitSignal={reelsExitSignal}
-                  onExitHome={() => setCurrentTab('home')}
+                  onExitHome={() => navigateTab('home')}
                   onOpenStats={() => setCurrentTab('stats')}
                 />
               </div>
@@ -243,7 +343,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-amber-900 px-4 py-3 flex items-center justify-between text-white border-b border-amber-800">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -263,7 +363,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-emerald-900 px-4 py-3 flex items-center justify-between text-white border-b border-emerald-800">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -283,7 +383,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-indigo-900 px-4 py-3 flex items-center justify-between text-white border-b border-indigo-800">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -303,7 +403,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-rose-950 px-4 py-3 flex items-center justify-between text-white border-b border-rose-900">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -323,7 +423,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-slate-900 px-4 py-3 flex items-center justify-between text-white border-b border-slate-800">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -343,7 +443,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-[#FFFDF7] px-4 py-3 flex items-center justify-between border-b border-amber-100">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -362,8 +462,8 @@ const KnowzaAppContent: React.FC = () => {
           {currentTab === 'widgets' && (
             <div className="flex-1 flex flex-col">
               <KnowzaWidgetHub
-                onBack={() => setCurrentTab('home')}
-                onNavigateTab={(tab) => setCurrentTab(tab)}
+                onBack={() => navigateTab('home')}
+                onNavigateTab={navigateTab}
                 onStartLesson={(subject) => setActiveQuizSubject(subject)}
               />
             </div>
@@ -374,7 +474,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-indigo-950 px-4 py-3 flex items-center justify-between text-white border-b border-indigo-900">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -394,7 +494,7 @@ const KnowzaAppContent: React.FC = () => {
             <div className="flex-1 flex flex-col">
               <div className="sticky top-0 z-30 bg-teal-900 px-4 py-3 flex items-center justify-between text-white border-b border-teal-800">
                 <button
-                  onClick={() => setCurrentTab('home')}
+                  onClick={() => navigateTab('home')}
                   className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -409,14 +509,20 @@ const KnowzaAppContent: React.FC = () => {
             </div>
           )}
           </Suspense>
+          </KnowzaErrorBoundary>
         </main>
 
         {/* 4-Tab Bottom Navigation matching Screens 2, 5, 6, 8 */}
         <KnowzaBottomNav
           currentTab={currentTab}
-          onSelectTab={(tab) => {
-            setCurrentTab(tab);
-          }}
+          onSelectTab={navigateTab}
+        />
+
+        <AdInterstitialModal
+          open={showHomeInterstitial}
+          mode="interstitial"
+          onClose={() => setShowHomeInterstitial(false)}
+          onUpgradeClick={() => setCurrentTab('shop')}
         />
 
         {/* Real Interactive Lesson Solver (Runs when ANY lesson is tapped!) */}
@@ -478,9 +584,11 @@ const KnowzaAppContent: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <GameProvider>
-      <KnowzaAppContent />
-    </GameProvider>
+    <KnowzaErrorBoundary>
+      <GameProvider>
+        <KnowzaAppContent />
+      </GameProvider>
+    </KnowzaErrorBoundary>
   );
 };
 

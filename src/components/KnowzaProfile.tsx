@@ -55,12 +55,10 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
     leaderboard,
     selectCostume,
     setActiveVipTheme,
-    setActiveBearPose,
     applyRestoredPlayProducts,
     deleteCurrentAccount,
   } = useGame();
   const activeVipThemeMeta = getActiveVipTheme(stats.activeVipTheme);
-  const activePose: BearPoseId = stats.activeBearPose || 'dance';
   const currentRegionInfo = getRegionInfo(regionCode);
   const streakTier = getStreakTier(stats.streak || 0);
   const eloLeague = getEloLeague(stats.eloRating || 1000);
@@ -162,7 +160,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
             )}
           </div>
 
-          {/* Interactive Living Animated 3D Bear Character */}
+          {/* Static Clean 3D Bear Face Portrait */}
           <div className="relative mb-2 flex flex-col items-center">
             <div
               className="relative flex items-center justify-center rounded-full p-2"
@@ -173,55 +171,13 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                 costume={stats.selectedCostume}
                 customBear={stats.customBear}
                 frameId={stats.equippedAvatarFrame ?? 'none'}
-                pose={activePose}
-                onClick={() => {
-                  soundSystem.playCorrect();
-                  confetti({ particleCount: 35, spread: 55, origin: { y: 0.35 } });
-                  const poses: BearPoseId[] = ['dance', 'wave', 'fire', 'trophy'];
-                  const nextPose = poses[(poses.indexOf(activePose) + 1) % poses.length];
-                  setActiveBearPose(nextPose);
-                }}
+                animate={false}
+                staticFaceOnly={true}
               />
               {/* Verified badge */}
               <div className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-[#FFB800] border-2 border-white flex items-center justify-center shadow-md pointer-events-none">
                 <Check className="w-4 h-4 text-slate-900 stroke-[3]" />
               </div>
-            </div>
-
-            {/* Interactive Pose & Play Controls for Profile Character */}
-            <div
-              className={`mt-2.5 inline-flex items-center gap-1 p-1 rounded-full border ${
-                activeVipThemeMeta.id === 'classic'
-                  ? 'bg-black/10 border-amber-900/10 dark:bg-white/10 dark:border-white/15'
-                  : 'bg-black/25 border-white/15'
-              }`}
-            >
-              {([
-                { id: 'dance', label: '🕺 Dans' },
-                { id: 'wave', label: '👋 El Salla' },
-                { id: 'fire', label: '🔥 Ateş' },
-                { id: 'trophy', label: '🏆 Kupa' },
-              ] as const).map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => {
-                    soundSystem.playClick();
-                    setActiveBearPose(p.id);
-                    if (p.id === 'trophy' || p.id === 'dance') {
-                      confetti({ particleCount: 25, spread: 45, origin: { y: 0.35 } });
-                    }
-                  }}
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-black transition active:scale-95 whitespace-nowrap ${
-                    activePose === p.id
-                      ? activeVipThemeMeta.accentPillBg
-                      : activeVipThemeMeta.id === 'classic'
-                      ? 'text-slate-950/85 hover:text-slate-950 dark:text-slate-100/85 dark:hover:text-white'
-                      : 'text-white/85 hover:text-white'
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
             </div>
           </div>
 

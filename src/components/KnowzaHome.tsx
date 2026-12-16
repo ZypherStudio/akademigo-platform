@@ -44,6 +44,7 @@ import { getLocalizedTrack } from '../i18n/locale';
 import { getCourseForRegion } from '../data/regionalCoursesData';
 import { loadCachedOfficialManifest, OfficialSyncManifest, syncOfficialTests } from '../utils/officialSync';
 import { getStreakTier } from '../utils/streakTiers';
+import { generateDynamicAiLesson } from '../utils/geminiService';
 
 interface KnowzaHomeProps {
   onStartQuiz: (subject: string) => void;
@@ -67,6 +68,8 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
   const [showLuckyWheel, setShowLuckyWheel] = useState(false);
   const [showFriendStreakModal, setShowFriendStreakModal] = useState(false);
   const [showTopicGuideModal, setShowTopicGuideModal] = useState(false);
+  const [showMoreTools, setShowMoreTools] = useState(false);
+  const [isGeneratingAiTest, setIsGeneratingAiTest] = useState(false);
   const [manualBearIdx, setManualBearIdx] = useState<number | null>(null);
   const [isMusicPlaying, setIsMusicPlaying] = useState(() => sound.getBgmEnabled());
   const [isDark, toggleDarkMode] = useDarkMode();
@@ -129,6 +132,22 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
   const handleLaunchLesson = (lesson: Lesson) => {
     sound.playClick();
     startLesson(lesson);
+  };
+
+  const handleLaunchAiDynamicTest = async () => {
+    if (isGeneratingAiTest) return;
+    sound.playClick();
+    setIsGeneratingAiTest(true);
+    try {
+      const dynamicLesson = await generateDynamicAiLesson(
+        currentCourse.id,
+        primaryLesson?.title || currentCourse.name,
+        playableLessons
+      );
+      startLesson(dynamicLesson);
+    } finally {
+      setIsGeneratingAiTest(false);
+    }
   };
 
   const currentStreak = stats.streak ?? 0;
@@ -466,182 +485,57 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
 
       </div>
 
-      {/* ================= UNUTMA EĞRİSİ TEKRAR + SPOTIFY WRAPPED ÖZET + ŞANS ÇARKI ================= */}
-      <div className="space-y-2.5">
-        {/* Smart Spaced Repetition OR Special Topic Summary Card */}
-        {(stats.errorList?.length || 0) > 0 ? (
-          <div
-            onClick={() => {
-              sound.playClick();
-              const review = buildSpacedReviewLesson(stats.errorList);
-              if (review) startLesson(review);
-            }}
-            className="bg-gradient-to-r from-rose-600 via-pink-600 to-orange-500 rounded-3xl p-3.5 text-white shadow-md flex items-center justify-between gap-3 cursor-pointer active:scale-98 transition"
-          >
-            <div className="min-w-0 flex-1">
-              <span className="inline-block text-[9px] font-black uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-full mb-1">
-                🧠 UNUTMA EĞRİSİ • AKILLI TEKRAR
-              </span>
-              <h4 className="text-xs sm:text-sm font-black leading-tight">
-                Kaçırdığın {stats.errorList.length} Soruyu Tekrar Çöz (+40 XP)
-              </h4>
-              <p className="text-[10px] font-bold text-white/90 truncate mt-0.5">
-                Doğru çözdüklerin Hata Defterinden otomatik temizlenir!
-              </p>
-            </div>
-            <div className="w-10 h-10 rounded-2xl bg-white text-rose-600 flex items-center justify-center flex-shrink-0 shadow-sm font-black">
-              <Play className="w-4 h-4 fill-rose-600 ml-0.5" />
-            </div>
+      {/* ================= UNUTMA EĞRİSİ TEKRAR VEYA KONU ÖZETİ (TEK AKILLI KART) ================= */}
+      {(stats.errorList?.length || 0) > 0 ? (
+        <div
+          onClick={() => {
+            sound.playClick();
+            const review = buildSpacedReviewLesson(stats.errorList);
+            if (review) startLesson(review);
+          }}
+          className="bg-gradient-to-r from-rose-600 via-pink-600 to-orange-500 rounded-3xl p-3.5 text-white shadow-md flex items-center justify-between gap-3 cursor-pointer active:scale-98 transition"
+        >
+          <div className="min-w-0 flex-1">
+            <span className="inline-block text-[9px] font-black uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-full mb-1">
+              🧠 AKILLI HATA TEKRARI
+            </span>
+            <h4 className="text-xs sm:text-sm font-black leading-tight">
+              Kaçırdığın {stats.errorList.length} Soruyu Tekrar Çöz (+40 XP)
+            </h4>
           </div>
-        ) : primaryLesson ? (
-          <div
-            onClick={() => {
-              sound.playClick();
-              setShowTopicGuideModal(true);
-            }}
-            className="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 rounded-3xl p-3.5 text-white shadow-md flex items-center justify-between gap-3 cursor-pointer active:scale-98 transition"
-          >
-            <div className="min-w-0 flex-1">
-              <span className="inline-block text-[9px] font-black uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-full mb-1">
-                📘 ÖZEL KONU ÖZETİ & KURAL REHBERİ
-              </span>
-              <h4 className="text-xs sm:text-sm font-black leading-tight truncate">
-                {primaryLesson.title} — Önce Konuyu Öğren!
-              </h4>
-              <p className="text-[10px] font-bold text-white/90 truncate mt-0.5">
-                Teste girmeden önce temel formülleri ve püf noktalarını incele
-              </p>
-            </div>
-            <div className="w-10 h-10 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
-              <BookOpen className="w-4 h-4 text-white" />
-            </div>
+          <div className="w-10 h-10 rounded-2xl bg-white text-rose-600 flex items-center justify-center flex-shrink-0 shadow-sm font-black">
+            <Play className="w-4 h-4 fill-rose-600 ml-0.5" />
           </div>
-        ) : null}
-
-        {/* Study & Formula Center + Friend Streak & Nudge Strip */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            onClick={() => {
-              sound.playClick();
-              onNavigateTab('study');
-            }}
-            className="bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700 rounded-2xl p-3 text-left text-white shadow-md duo-press relative overflow-hidden"
-          >
-            <span className="inline-block text-[8px] font-black uppercase tracking-wider bg-amber-300 text-slate-950 px-2 py-0.5 rounded-full mb-1">
-              KONU & TELAFFUZ 🎙️
-            </span>
-            <p className="text-xs font-black leading-tight">Ders & Formül Merkezi 📚</p>
-            <p className="text-[10px] font-bold text-white/85 mt-0.5 truncate">
-              Konu Anlatımı, Kart & Odak
-            </p>
-          </button>
-
-          <button
-            onClick={() => {
-              sound.playClick();
-              setShowFriendStreakModal(true);
-            }}
-            className="bg-gradient-to-br from-orange-500 via-red-500 to-pink-600 rounded-2xl p-3 text-left text-white shadow-md duo-press relative overflow-hidden"
-          >
-            <span className="inline-block text-[8px] font-black uppercase tracking-wider bg-white/25 text-white px-2 py-0.5 rounded-full mb-1">
-              ORTAK ALEV 🔥
-            </span>
-            <p className="text-xs font-black leading-tight">Arkadaş Serisi & Dürt 🐾</p>
-            <p className="text-[10px] font-bold text-white/85 mt-0.5 truncate">
-              Birlikte Çöz, Ayıcıkla Dürt!
-            </p>
-          </button>
         </div>
-
-        {/* Spotify Wrapped Style Summary + Daily Lucky Wheel Strip */}
-        <div className="grid grid-cols-2 gap-2.5">
-          <button
-            onClick={() => {
-              sound.playClick();
-              setShowWrappedModal(true);
-            }}
-            className="bg-gradient-to-br from-[#13072E] via-[#4C1D95] to-[#DB2777] rounded-2xl p-3 text-left text-white shadow-md active:scale-95 transition relative overflow-hidden"
-          >
-            <span className="inline-block text-[8px] font-black uppercase tracking-wider bg-[#1ED760] text-slate-950 px-2 py-0.5 rounded-full mb-1">
-              SPOTIFY TARZI
+      ) : primaryLesson ? (
+        <div
+          onClick={() => {
+            sound.playClick();
+            setShowTopicGuideModal(true);
+          }}
+          className="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 rounded-3xl p-3.5 text-white shadow-md flex items-center justify-between gap-3 cursor-pointer active:scale-98 transition"
+        >
+          <div className="min-w-0 flex-1">
+            <span className="inline-block text-[9px] font-black uppercase tracking-wider bg-black/25 px-2 py-0.5 rounded-full mb-1">
+              📘 ÖZEL KONU ÖZETİ
             </span>
-            <p className="text-xs font-black leading-tight">Knowza Özetim ✨</p>
-            <p className="text-[10px] font-bold text-white/80 mt-0.5 truncate">
-              Karakterin & Story Kartı
-            </p>
-          </button>
-
-          <button
-            onClick={() => {
-              sound.playClick();
-              setShowLuckyWheel(true);
-            }}
-            className="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 rounded-2xl p-3 text-left text-white shadow-md active:scale-95 transition relative overflow-hidden"
-          >
-            <span className="inline-block text-[8px] font-black uppercase tracking-wider bg-white/25 text-white px-2 py-0.5 rounded-full mb-1">
-              GÜNLÜK HEDİYE
-            </span>
-            <p className="text-xs font-black leading-tight">Şans Çarkı 🎡</p>
-            <p className="text-[10px] font-bold text-white/85 mt-0.5 truncate">
-              Ücretsiz XP, 💎 & Koruma
-            </p>
-          </button>
+            <h4 className="text-xs sm:text-sm font-black leading-tight truncate">
+              {primaryLesson.title} — Önce Kurallara Göz At
+            </h4>
+          </div>
+          <div className="w-10 h-10 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center flex-shrink-0">
+            <BookOpen className="w-4 h-4 text-white" />
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      {/* ================= SENİN İÇİN HIZLI GİRİŞ ================= */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between px-1">
-          <h3 className="text-[11px] font-black text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-            <Sparkles size={13} className="text-amber-500" />
-            Senin İçin Hızlı Giriş
-          </h3>
-          {onOpenOnboarding && (
-            <button
-              onClick={() => {
-                sound.playClick();
-                onOpenOnboarding();
-              }}
-              className="text-[11px] font-black text-amber-600 flex items-center gap-0.5 hover:underline"
-            >
-              Özelleştir <ChevronRight size={13} />
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          {preferredToolIds.map((toolId) => {
-            const meta = QUICK_TOOL_MAP[toolId];
-            if (!meta) return null;
-            return (
-              <button
-                key={toolId}
-                onClick={() => handleQuickToolPress(toolId)}
-                className={`relative overflow-hidden rounded-[22px] p-3 text-left text-white shadow-md active:scale-95 transition-all bg-gradient-to-br ${meta.gradient}`}
-              >
-                <div className="flex items-start justify-between gap-2 mb-1.5">
-                  <KnowzaTestLogo variant={toolId} size="sm" />
-                  <span className="px-2 py-0.5 rounded-full bg-white/20 text-[9px] font-black uppercase tracking-wider">
-                    {meta.badge}
-                  </span>
-                </div>
-                <p className="text-sm font-black leading-tight truncate">{meta.title}</p>
-                <p className="text-[10px] font-bold text-white/85 truncate mt-0.5">
-                  {getQuickToolSubtext(toolId)}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* ================= SINA VE KATEGORİ SEÇİCİ ================= */}
+      {/* ================= SINAV VE KATEGORİ SEÇİCİ ================= */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="text-xs font-black uppercase text-[#8C7A5E] tracking-wider flex items-center gap-1.5 truncate">
               <GraduationCap className="w-4 h-4 text-[#FFB800] flex-shrink-0" />
-              Hedef Sınavını Seç
+              Sınav / Alan Seç
             </span>
             {stats.targetGoal && (
               <span className="text-[9px] font-black bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full whitespace-nowrap">
@@ -657,7 +551,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
                 title="Hedef Tercihlerini Değiştir"
               >
                 <Compass className="w-3.5 h-3.5" />
-                <span>Hedefi Değiştir</span>
+                <span>Hedef</span>
               </button>
             )}
             <button
@@ -697,17 +591,9 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
             );
           })}
         </div>
-
-        {/* Reassuring Note for Category / Course Selection */}
-        <div className="mt-2.5 bg-gradient-to-r from-amber-50/90 to-orange-50/80 rounded-2xl p-2.5 border border-amber-200/70 flex items-center gap-2 shadow-xs">
-          <Sparkles className="w-4 h-4 text-amber-600 flex-shrink-0" />
-          <p className="text-[11px] font-bold text-amber-950 leading-tight">
-            İstediğiniz zaman hedefinizi veya dersinizi değiştirebilir, tüm ders içeriklerini dilediğiniz gibi özgürce kullanabilirsiniz.
-          </p>
-        </div>
       </div>
 
-      {/* ================= BUGÜNÜN DERSLERİ & GERÇEK TESTLER ================= */}
+      {/* ================= BUGÜNÜN DERSLERİ & AI GÜNCEL TEST ================= */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -722,9 +608,6 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-[11px] font-bold text-[#8C7A5E] truncate">
-              {currentCourse?.subTitle || 'Adım adım pratik yap ve seviye atla'}
-            </p>
           </div>
           <button
             onClick={() => setShowAllCategoriesModal(true)}
@@ -765,6 +648,25 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
           </div>
         ) : null}
 
+        {/* AI Dynamic Up-to-Date Test Generator Button */}
+        <button
+          onClick={() => void handleLaunchAiDynamicTest()}
+          disabled={isGeneratingAiTest}
+          className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 text-white font-black text-xs shadow-md border-b-4 border-indigo-800 active:border-b-0 active:translate-y-0.5 transition flex items-center justify-between gap-2 disabled:opacity-75"
+        >
+          <span className="flex items-center gap-2 truncate">
+            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+            <span className="truncate">
+              {isGeneratingAiTest
+                ? 'AI güncel 5 soruluk test hazırlıyor...'
+                : `AI ile Güncel ${currentCourse?.name || ''} Testi Üret (+60 XP)`}
+            </span>
+          </span>
+          <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] shrink-0">
+            {isGeneratingAiTest ? '⏳' : 'YENİ ✨'}
+          </span>
+        </button>
+
         {/* Secondary Real Lessons Grid */}
         <div className="grid grid-cols-2 gap-2">
           {otherLessons.slice(0, 4).map((lesson, idx) => (
@@ -796,161 +698,150 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
         </div>
       </div>
 
-      {/* ================= CANLI YARIŞMA & PRATİK ODALARI ================= */}
+      {/* ================= SADELEŞTİRİLMİŞ MODLAR & ARAÇLAR ================= */}
       <div className="space-y-2.5 pt-1">
-        <h3 className="text-sm font-black text-[#2A1E00] flex items-center gap-1.5">
-          <Sparkles className="w-4 h-4 text-[#FFB800]" />
-          <span>Canlı Yarışma & Pratik Arenaları</span>
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-black text-[#2A1E00] flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-[#FFB800]" />
+            <span>Çalışma & Rekabet</span>
+          </h3>
+          <button
+            onClick={() => {
+              sound.playClick();
+              setShowMoreTools((v) => !v);
+            }}
+            className="text-xs font-black text-amber-700 hover:underline"
+          >
+            {showMoreTools ? 'Daha Az ▲' : 'Diğer Araçlar ▼'}
+          </button>
+        </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          {/* Canlı Soru Arenası (Rebranded from KahootGO) */}
-          <button
-            onClick={() => onNavigateTab('kahoot')}
-            className="bg-gradient-to-br from-purple-600 to-indigo-700 rounded-2xl p-3.5 text-white shadow-md text-left flex flex-col justify-between h-26 relative overflow-hidden group active:scale-95 transition-all"
-          >
-            <div>
-              <span className="text-[9px] font-black uppercase bg-white/20 px-2 py-0.5 rounded-md inline-block mb-1">
-                Canlı Yarışma
-              </span>
-              <h5 className="font-black text-sm leading-tight">Soru Arenası 🏆</h5>
-              <p className="text-[10px] text-white/80 font-bold mt-0.5">Çok Oyunculu Bilgi Ligi</p>
-            </div>
-            <span className="text-lg self-end">▲ ◆ ● ■</span>
-          </button>
-
-          {/* 1v1 Bilgi Düellosu */}
-          <button
-            onClick={() => onNavigateTab('duel')}
-            className="bg-gradient-to-br from-rose-500 to-orange-500 rounded-2xl p-3.5 text-white shadow-md text-left flex flex-col justify-between h-26 relative overflow-hidden group active:scale-95 transition-all"
-          >
-            <div>
-              <span className="text-[9px] font-black uppercase bg-white/20 px-2 py-0.5 rounded-md inline-block mb-1">
-                Anlık Kapışma
-              </span>
-              <h5 className="font-black text-sm leading-tight">1v1 Düello ⚔️</h5>
-              <p className="text-[10px] text-white/80 font-bold mt-0.5">ELO Puanı Kazan</p>
-            </div>
-            <span className="text-xs font-black self-end bg-black/20 px-2 py-0.5 rounded-md">
-              👑 {stats.eloRating || 1000} ELO
-            </span>
-          </button>
-
-          {/* Soru Kaydır (Reels) */}
-          <button
-            onClick={() => onNavigateTab('reels')}
-            className="bg-gradient-to-br from-amber-500 to-yellow-600 rounded-2xl p-3.5 text-white shadow-md text-left flex flex-col justify-between h-26 relative overflow-hidden group active:scale-95 transition-all"
-          >
-            <div>
-              <span className="text-[9px] font-black uppercase bg-white/20 px-2 py-0.5 rounded-md inline-block mb-1">
-                Hızlı Çözüm
-              </span>
-              <h5 className="font-black text-sm leading-tight">Soru Kaydır 🔥</h5>
-              <p className="text-[10px] text-white/80 font-bold mt-0.5">Dikey Soru Akışı</p>
-            </div>
-            <span className="text-lg self-end">🎯</span>
-          </button>
-
-          {/* Deneme Sınavları (ÖSYM & MEB) */}
           <button
             onClick={() => onNavigateTab('exams')}
-            className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-3.5 text-white shadow-md text-left flex flex-col justify-between h-26 relative overflow-hidden group active:scale-95 transition-all"
+            className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-3.5 text-white shadow-md text-left flex flex-col justify-between h-24 active:scale-95 transition-all"
           >
             <div>
-              <span className="text-[9px] font-black uppercase bg-white/20 px-2 py-0.5 rounded-md inline-block mb-1">
-                2026 Formatı
-              </span>
               <h5 className="font-black text-sm leading-tight">Denemeler 📝</h5>
-              <p className="text-[10px] text-white/80 font-bold mt-0.5">TYT / KPSS / LGS</p>
+              <p className="text-[10px] text-white/80 font-bold mt-0.5">2026 TYT / KPSS / LGS</p>
             </div>
-            <span className="text-lg self-end">⏱️</span>
+            <span className="text-[10px] font-black self-end bg-black/20 px-2 py-0.5 rounded-md">Süreli ⏱️</span>
+          </button>
+
+          <button
+            onClick={() => onNavigateTab('duel')}
+            className="bg-gradient-to-br from-rose-500 to-orange-500 rounded-2xl p-3.5 text-white shadow-md text-left flex flex-col justify-between h-24 active:scale-95 transition-all"
+          >
+            <div>
+              <h5 className="font-black text-sm leading-tight">1v1 Düello ⚔️</h5>
+              <p className="text-[10px] text-white/80 font-bold mt-0.5">Canlı Bilgi Ligi</p>
+            </div>
+            <span className="text-[10px] font-black self-end bg-black/20 px-2 py-0.5 rounded-md">👑 {stats.eloRating || 1000} ELO</span>
+          </button>
+
+          <button
+            onClick={() => onNavigateTab('kahoot')}
+            className="bg-gradient-to-br from-purple-600 to-indigo-700 rounded-2xl p-3.5 text-white shadow-md text-left flex flex-col justify-between h-24 active:scale-95 transition-all"
+          >
+            <div>
+              <h5 className="font-black text-sm leading-tight">Soru Arenası 🏆</h5>
+              <p className="text-[10px] text-white/80 font-bold mt-0.5">Çok Oyunculu Oda</p>
+            </div>
+            <span className="text-[10px] font-black self-end bg-white/20 px-2 py-0.5 rounded-md">Canlı ▲●</span>
+          </button>
+
+          <button
+            onClick={() => onNavigateTab('study')}
+            className="bg-gradient-to-br from-blue-600 to-violet-700 rounded-2xl p-3.5 text-white shadow-md text-left flex flex-col justify-between h-24 active:scale-95 transition-all"
+          >
+            <div>
+              <h5 className="font-black text-sm leading-tight">Ders Merkezi 📚</h5>
+              <p className="text-[10px] text-white/80 font-bold mt-0.5">Konu Özeti & Formül</p>
+            </div>
+            <span className="text-[10px] font-black self-end bg-white/20 px-2 py-0.5 rounded-md">Telaffuz 🎙️</span>
           </button>
         </div>
-      </div>
 
-      {/* ================= EKSTRA ARAÇLAR ================= */}
-      <div className="grid grid-cols-4 gap-2 pt-1">
-        <button
-          onClick={() => onNavigateTab('aicoach')}
-          className="bg-white p-2.5 rounded-2xl border border-amber-200/70 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
-        >
-          <Bot className="w-5 h-5 text-amber-600 mb-1" />
-          <span className="text-[10px] font-black text-slate-800">AI Koç</span>
-        </button>
+        {/* Essential Compact 4 Tools Row */}
+        <div className="grid grid-cols-4 gap-2 pt-0.5">
+          <button
+            onClick={() => onNavigateTab('errors')}
+            className="bg-white p-2.5 rounded-2xl border border-amber-200/70 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
+          >
+            <CheckCircle2 className="w-5 h-5 text-rose-500 mb-1" />
+            <span className="text-[10px] font-black text-slate-800">Hatalarım</span>
+          </button>
 
-        <button
-          onClick={() => onNavigateTab('countdown')}
-          className="bg-white p-2.5 rounded-2xl border border-amber-200/70 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
-        >
-          <Clock className="w-5 h-5 text-indigo-600 mb-1" />
-          <span className="text-[10px] font-black text-slate-800">Sayaç</span>
-        </button>
+          <button
+            onClick={() => onNavigateTab('reels')}
+            className="bg-white p-2.5 rounded-2xl border border-amber-200/70 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
+          >
+            <Play className="w-5 h-5 text-amber-500 mb-1" />
+            <span className="text-[10px] font-black text-slate-800">Soru Kaydır</span>
+          </button>
 
-        <button
-          onClick={() => onNavigateTab('errors')}
-          className="bg-white p-2.5 rounded-2xl border border-amber-200/70 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
-        >
-          <CheckCircle2 className="w-5 h-5 text-rose-500 mb-1" />
-          <span className="text-[10px] font-black text-slate-800">Hatalarım</span>
-        </button>
+          <button
+            onClick={() => {
+              sound.playClick();
+              setShowLuckyWheel(true);
+            }}
+            className="bg-white p-2.5 rounded-2xl border border-amber-200/70 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
+          >
+            <Sparkles className="w-5 h-5 text-orange-500 mb-1" />
+            <span className="text-[10px] font-black text-slate-800">Şans Çarkı</span>
+          </button>
 
-        <button
-          onClick={() => onNavigateTab('codelab')}
-          className="bg-white p-2.5 rounded-2xl border border-amber-200/70 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
-        >
-          <Code2 className="w-5 h-5 text-purple-600 mb-1" />
-          <span className="text-[10px] font-black text-slate-800">Kod Lab</span>
-        </button>
-      </div>
+          <button
+            onClick={() => onNavigateTab('codelab')}
+            className="bg-white p-2.5 rounded-2xl border border-amber-200/70 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
+          >
+            <Code2 className="w-5 h-5 text-purple-600 mb-1" />
+            <span className="text-[10px] font-black text-slate-800">Kod Lab</span>
+          </button>
+        </div>
 
-      {/* ================= KNOWZA WIDGET STÜDYOSU BANNER ================= */}
-      <div
-        onClick={() => {
-          sound.playClick();
-          onNavigateTab('widgets');
-        }}
-        className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 rounded-3xl p-4 text-white shadow-lg border-2 border-amber-300/40 flex items-center justify-between cursor-pointer active:scale-98 transition group relative overflow-hidden"
-      >
-        <div className="space-y-1 relative z-10 max-w-[70%]">
-          <div className="inline-flex items-center gap-1.5 bg-white/25 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
-            <span>YENİ ÖZELLİK</span>
-            <span>📱</span>
+        {/* Collapsible Extra Tools (Keeps Home Clean Yet Everything Accessible!) */}
+        {showMoreTools && (
+          <div className="grid grid-cols-4 gap-2 animate-fade">
+            <button
+              onClick={() => onNavigateTab('countdown')}
+              className="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
+            >
+              <Clock className="w-5 h-5 text-indigo-600 mb-1" />
+              <span className="text-[10px] font-black text-slate-800">Sayaç</span>
+            </button>
+
+            <button
+              onClick={() => {
+                sound.playClick();
+                setShowFriendStreakModal(true);
+              }}
+              className="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
+            >
+              <Flame className="w-5 h-5 text-orange-500 mb-1" />
+              <span className="text-[10px] font-black text-slate-800">Ortak Seri</span>
+            </button>
+
+            <button
+              onClick={() => {
+                sound.playClick();
+                setShowWrappedModal(true);
+              }}
+              className="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
+            >
+              <Trophy className="w-5 h-5 text-pink-600 mb-1" />
+              <span className="text-[10px] font-black text-slate-800">Özetim</span>
+            </button>
+
+            <button
+              onClick={() => onNavigateTab('widgets')}
+              className="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col items-center text-center active:scale-95 transition"
+            >
+              <Layers className="w-5 h-5 text-amber-600 mb-1" />
+              <span className="text-[10px] font-black text-slate-800">Widget</span>
+            </button>
           </div>
-          <h4 className="text-sm font-black text-white group-hover:text-amber-100 transition">
-            Knowza Widget Stüdyosu ✨
-          </h4>
-          <p className="text-[11px] text-white/90 font-bold leading-snug">
-            Canlı serini, derslerini ve seviyeni telefonunun ana ekranına ekle!
-          </p>
-        </div>
-        <div className="relative w-14 h-14 p-1 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-          <KnowzaTestLogo variant="widget" size="md" />
-        </div>
-      </div>
-
-      {/* ================= KNOWZA MAĞAZA BANNER ================= */}
-      <div
-        onClick={() => {
-          sound.playClick();
-          onNavigateTab('shop');
-        }}
-        className="bg-gradient-to-r from-[#2B1B06] via-[#3D2608] to-[#1C1204] rounded-3xl p-4 text-white shadow-lg border border-amber-500/40 flex items-center justify-between cursor-pointer active:scale-98 transition group relative overflow-hidden"
-      >
-        <div className="space-y-1 relative z-10">
-          <div className="inline-flex items-center gap-1.5 bg-amber-400 text-slate-900 text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider shadow-xs">
-            <span>VIP MAĞAZA</span>
-            <span>💎</span>
-          </div>
-          <h4 className="text-sm font-black text-amber-200 group-hover:text-amber-100 transition">
-            Knowza Mağaza & PRO Pass
-          </h4>
-          <p className="text-[11px] text-amber-100/70 font-semibold">
-            Sınırsız can, 2X XP desteği ve özel 3D kostümler!
-          </p>
-        </div>
-        <div className="w-12 h-12 relative z-10 flex-shrink-0 group-hover:scale-110 transition filter drop-shadow-md flex items-center justify-center">
-          <KnowzaAvatar size="md" costume="king" frameId="royal_crown" showFrameGlow={true} />
-        </div>
+        )}
       </div>
 
       {/* ================= TÜM DERSLER MODALI ================= */}

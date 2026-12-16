@@ -20,15 +20,18 @@ import {
 } from 'firebase/auth';
 import {
   getFirestore,
+  initializeFirestore,
   doc,
   getDoc,
   setDoc,
   updateDoc,
   collection,
   query,
+  where,
   orderBy,
   limit,
   getDocs,
+  deleteDoc,
   onSnapshot,
   Firestore,
 } from 'firebase/firestore';
@@ -230,10 +233,24 @@ function getFirebaseInstances(): { app: FirebaseApp; auth: Auth; db: Firestore }
   const existing = getApps().find((a) => a.name === appName);
   cachedApp = existing || (getApps().length === 0 ? initializeApp(config) : initializeApp(config, appName));
   cachedAuth = getAuth(cachedApp);
-  cachedDb = getFirestore(cachedApp);
+  try {
+    cachedDb = initializeFirestore(cachedApp, { experimentalAutoDetectLongPolling: true });
+  } catch {
+    cachedDb = getFirestore(cachedApp);
+  }
   cachedConfigFingerprint = fingerprint;
 
   return { app: cachedApp, auth: cachedAuth, db: cachedDb };
+}
+
+function withFirestoreTimeout<T>(promise: Promise<T>, ms = 6000, label = 'Firestore'): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timeout (${ms}ms)`)), ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
 }
 
 export interface FirebaseAuthResult {
@@ -555,26 +572,58 @@ export async function saveAccountToFirestore(stats: UserStats, notes: StudyNote[
   try {
     const nowIso = new Date().toISOString();
     const userRef = doc(instances.db, 'users', uid);
+    const publicRef = doc(instances.db, 'users_public', uid);
     const identity = getDisplayIdentity(stats);
-    await setDoc(
-      userRef,
-      stripUndefinedDeep({
-        uid,
-        email: normalizeEmail(stats.email),
-        displayName: stats.username || identity.handle,
-        photoURL: stats.avatarUrl || '',
-        xp: Number(stats.xp || 0),
-        eloRating: Number(stats.eloRating || 1000),
-        duelWins: Number(stats.duelWins || 0),
-        duelLosses: Number(stats.duelLosses || 0),
-        streak: Number(stats.streak || 0),
-        selectedCostume: stats.selectedCostume || 'classic',
-        equippedAvatarFrame: stats.equippedAvatarFrame || 'none',
-        stats: { ...stats, firebaseUid: uid, lastSavedAt: nowIso },
-        notes,
-        updatedAt: nowIso,
-      }),
-      { merge: true }
+    const publicDisplayName = (stats.username || identity.handle || 'Öğrenci').slice(0, 100);
+    const safeXp = Math.max(0, Number(stats.xp || 0));
+    const safeElo = Math.max(0, Number(stats.eloRating || 1000));
+    const safeWins = Math.max(0, Number(stats.duelWins || 0));
+    const safeLosses = Math.max(0, Number(stats.duelLosses || 0));
+    const safeStreak = Math.max(0, Number(stats.streak || 0));
+    const safeCostume = stats.selectedCostume || 'classic';
+    const safeFrame = stats.equippedAvatarFrame || 'none';
+
+    await withFirestoreTimeout(
+      Promise.all([
+        setDoc(
+          userRef,
+          stripUndefinedDeep({
+            uid,
+            email: normalizeEmail(stats.email),
+            displayName: publicDisplayName,
+            photoURL: stats.avatarUrl || '',
+            xp: safeXp,
+            eloRating: safeElo,
+            duelWins: safeWins,
+            duelLosses: safeLosses,
+            streak: safeStreak,
+            selectedCostume: safeCostume,
+            equippedAvatarFrame: safeFrame,
+            stats: { ...stats, firebaseUid: uid, lastSavedAt: nowIso },
+            notes,
+            updatedAt: nowIso,
+          }),
+          { merge: true }
+        ),
+        setDoc(
+          publicRef,
+          {
+            uid,
+            displayName: publicDisplayName,
+            xp: safeXp,
+            eloRating: safeElo,
+            duelWins: safeWins,
+            duelLosses: safeLosses,
+            streak: safeStreak,
+            selectedCostume: safeCostume,
+            equippedAvatarFrame: safeFrame,
+            updatedAt: nowIso,
+          },
+          { merge: true }
+        ),
+      ]),
+      6000,
+      'saveAccount'
     );
   } catch (err) {
     console.warn('[Firestore Save Warning]', err);
@@ -586,13 +635,12 @@ export async function fetchFirestoreLeaderboard(): Promise<ServerLeaderboardPlay
   if (!instances) return [];
 
   try {
-    const q = query(collection(instances.db, 'users'), orderBy('xp', 'desc'), limit(50));
-    const snap = await getDocs(q);
+    const q = query(collection(instances.db, 'users_public'), orderBy('xp', 'desc'), limit(50));
+    const snap = await withFirestoreTimeout(getDocs(q), 5000, 'leaderboard');
     const players: ServerLeaderboardPlayer[] = [];
     snap.forEach((docSnap) => {
       const data = docSnap.data() as {
         uid?: string;
-        email?: string;
         displayName?: string;
         xp?: number;
         eloRating?: number;
@@ -601,26 +649,21 @@ export async function fetchFirestoreLeaderboard(): Promise<ServerLeaderboardPlay
         streak?: number;
         selectedCostume?: KnowzaCostume;
         equippedAvatarFrame?: AvatarFrameId;
-        stats?: UserStats;
       };
-      if (!data.stats && !data.email) return;
-      const xp = Number(data.xp ?? data.stats?.xp ?? 0);
+      const xp = Number(data.xp ?? 0);
       const tier = xp >= 500 ? 'diamond' : xp >= 250 ? 'gold' : xp >= 100 ? 'silver' : 'bronze';
-      const fallbackHandle = String(data.email || '').split('@')[0];
-      const safeHandle =
-        fallbackHandle.length <= 3 ? `${fallbackHandle[0] || 'K'}***` : `${fallbackHandle.slice(0, 3)}***`;
-      const name = (data.displayName || data.stats?.username || '').trim() || safeHandle;
+      const name = (data.displayName || '').trim() || 'Knowza Öğrencisi';
 
       players.push({
         id: data.uid || docSnap.id,
         name,
         xp,
-        eloRating: Number(data.eloRating ?? data.stats?.eloRating ?? 1000),
-        duelWins: Number(data.duelWins ?? data.stats?.duelWins ?? 0),
-        duelLosses: Number(data.duelLosses ?? data.stats?.duelLosses ?? 0),
-        streak: Number(data.streak ?? data.stats?.streak ?? 0),
-        costume: (data.selectedCostume || data.stats?.selectedCostume || 'classic') as KnowzaCostume,
-        frameId: (data.equippedAvatarFrame || data.stats?.equippedAvatarFrame || 'none') as AvatarFrameId,
+        eloRating: Number(data.eloRating ?? 1000),
+        duelWins: Number(data.duelWins ?? 0),
+        duelLosses: Number(data.duelLosses ?? 0),
+        streak: Number(data.streak ?? 0),
+        costume: (data.selectedCostume || 'classic') as KnowzaCostume,
+        frameId: (data.equippedAvatarFrame || 'none') as AvatarFrameId,
         tier,
       });
     });
@@ -638,27 +681,41 @@ export async function createFirestoreDuelRoom(params: {
   playerName: string;
   playerElo: number;
   frameId: string;
+  costume?: KnowzaCostume;
   questionPoolSize: number;
+  questionIndices?: number[];
+  difficultyTier?: number;
+  isPublicMatch?: boolean;
 }): Promise<LiveDuelRoom | null> {
   const instances = getFirebaseInstances();
   if (!instances) return null;
 
   try {
-    const code = 'KZ-' + Math.floor(1000 + Math.random() * 9000);
+    const code = params.isPublicMatch
+      ? 'QM-' + Math.floor(100000 + Math.random() * 900000)
+      : 'KZ-' + Math.floor(1000 + Math.random() * 9000);
     const poolSize = Math.max(5, Number(params.questionPoolSize || 10));
-    const indices = Array.from({ length: poolSize }, (_, i) => i)
-      .sort(() => 0.5 - Math.random())
-      .slice(0, 5);
+    const indices =
+      Array.isArray(params.questionIndices) && params.questionIndices.length > 0
+        ? params.questionIndices.slice(0, 5)
+        : Array.from({ length: poolSize }, (_, i) => i)
+            .sort(() => 0.5 - Math.random())
+            .slice(0, 5);
+
+    const authPlayerId = instances.auth.currentUser?.uid || instances.auth.currentUser?.email || params.playerId;
 
     const room: LiveDuelRoom & { createdAt: string } = {
       code,
       status: 'waiting',
+      difficultyTier: Number(params.difficultyTier || 1),
+      isPublicMatch: Boolean(params.isPublicMatch),
       questionIndices: indices,
       host: {
-        id: params.playerId,
+        id: authPlayerId,
         name: params.playerName,
         elo: params.playerElo,
         frameId: params.frameId || 'none',
+        costume: params.costume || 'classic',
         score: 0,
         finished: false,
       },
@@ -666,7 +723,11 @@ export async function createFirestoreDuelRoom(params: {
       createdAt: new Date().toISOString(),
     };
 
-    await setDoc(doc(instances.db, 'duel_rooms', code), room);
+    await withFirestoreTimeout(
+      setDoc(doc(instances.db, 'duel_rooms', code), room),
+      6000,
+      'createDuelRoom'
+    );
     return room;
   } catch (err) {
     console.warn('[Firestore Create Duel Room Warning]', err);
@@ -680,35 +741,50 @@ export async function joinFirestoreDuelRoom(params: {
   playerName: string;
   playerElo: number;
   frameId: string;
+  costume?: KnowzaCostume;
 }): Promise<{ room?: LiveDuelRoom; error?: string } | null> {
   const instances = getFirebaseInstances();
   if (!instances) return null;
 
   try {
     const cleanCode = params.code.trim().toUpperCase();
+    const authPlayerId = instances.auth.currentUser?.uid || instances.auth.currentUser?.email || params.playerId;
+    const authEmail = (instances.auth.currentUser?.email || '').toLowerCase();
     const roomRef = doc(instances.db, 'duel_rooms', cleanCode);
-    const snap = await getDoc(roomRef);
+    const snap = await withFirestoreTimeout(getDoc(roomRef), 6000, 'joinGetRoom');
     if (!snap.exists()) {
       return { error: 'Oda bulunamadı. Kodu kontrol et.' };
     }
     const room = snap.data() as LiveDuelRoom;
-    if (room.guest && room.guest.id !== params.playerId) {
+    const isSelfHost =
+      room.host?.id === authPlayerId ||
+      room.host?.id === params.playerId ||
+      (authEmail && String(room.host?.id || '').toLowerCase() === authEmail);
+    if (isSelfHost) {
+      return { error: 'Kendi açtığın odaya rakip olarak katılamazsın.' };
+    }
+    if (room.guest && room.guest.id !== authPlayerId && room.guest.id !== params.playerId) {
       return { error: 'Bu oda dolu.' };
     }
 
     const guestData = {
-      id: params.playerId,
+      id: authPlayerId,
       name: params.playerName,
       elo: params.playerElo,
       frameId: params.frameId || 'none',
+      costume: params.costume || 'classic',
       score: 0,
       finished: false,
     };
 
-    await updateDoc(roomRef, {
-      guest: guestData,
-      status: 'active',
-    });
+    await withFirestoreTimeout(
+      updateDoc(roomRef, {
+        guest: guestData,
+        status: 'active',
+      }),
+      6000,
+      'joinUpdateRoom'
+    );
 
     return {
       room: {
@@ -719,6 +795,103 @@ export async function joinFirestoreDuelRoom(params: {
     };
   } catch (err) {
     return { error: (err as { message?: string })?.message || 'Odaya katılınamadı.' };
+  }
+}
+
+export async function findOrCreatePublicFirestoreDuelMatch(params: {
+  playerId: string;
+  playerName: string;
+  playerElo: number;
+  frameId: string;
+  costume?: KnowzaCostume;
+  questionPoolSize: number;
+  questionIndices: number[];
+  difficultyTier: number;
+}): Promise<{ role: 'host' | 'guest'; room: LiveDuelRoom } | null> {
+  const instances = getFirebaseInstances();
+  if (!instances) return null;
+
+  try {
+    const authPlayerId = instances.auth.currentUser?.uid || instances.auth.currentUser?.email || params.playerId;
+    const authEmail = (instances.auth.currentUser?.email || '').toLowerCase();
+    const cutoffMs = Date.now() - 3 * 60 * 1000;
+    const snap = await withFirestoreTimeout(
+      getDocs(
+        query(
+          collection(instances.db, 'duel_rooms'),
+          where('status', '==', 'waiting'),
+          where('isPublicMatch', '==', true),
+          orderBy('createdAt', 'desc'),
+          limit(20)
+        )
+      ),
+      6000,
+      'matchmakeScan'
+    );
+    const candidates: Array<LiveDuelRoom & { createdAt?: string }> = [];
+
+    snap.forEach((docSnap) => {
+      const data = docSnap.data() as LiveDuelRoom & { createdAt?: string };
+      if (!data || data.status !== 'waiting' || data.guest || !data.isPublicMatch) return;
+      const hostId = String(data.host?.id || '');
+      const isSelf =
+        hostId === authPlayerId ||
+        hostId === params.playerId ||
+        (authEmail && hostId.toLowerCase() === authEmail);
+      if (!data.host || isSelf) return;
+      const createdAtMs = data.createdAt ? Date.parse(data.createdAt) : Date.now();
+      if (Number.isFinite(createdAtMs) && createdAtMs < cutoffMs) return;
+      candidates.push(data);
+    });
+
+    // Prefer same difficulty tier first, then closest ELO rating
+    candidates.sort((a, b) => {
+      const tierDiffA = Math.abs(Number(a.difficultyTier || 1) - params.difficultyTier);
+      const tierDiffB = Math.abs(Number(b.difficultyTier || 1) - params.difficultyTier);
+      if (tierDiffA !== tierDiffB) return tierDiffA - tierDiffB;
+      return (
+        Math.abs((a.host?.elo || 1000) - params.playerElo) -
+        Math.abs((b.host?.elo || 1000) - params.playerElo)
+      );
+    });
+
+    for (const candidate of candidates) {
+      const joinRes = await joinFirestoreDuelRoom({
+        code: candidate.code,
+        playerId: params.playerId,
+        playerName: params.playerName,
+        playerElo: params.playerElo,
+        frameId: params.frameId,
+        costume: params.costume,
+      });
+      if (joinRes?.room) {
+        return { role: 'guest', room: joinRes.room };
+      }
+    }
+
+    const created = await createFirestoreDuelRoom({
+      ...params,
+      isPublicMatch: true,
+    });
+    if (!created) return null;
+    return { role: 'host', room: created };
+  } catch (err) {
+    console.warn('[Firestore Matchmaking Warning]', err);
+    return null;
+  }
+}
+
+export async function cancelFirestoreDuelRoom(code: string): Promise<void> {
+  const instances = getFirebaseInstances();
+  if (!instances || !code) return;
+  try {
+    await withFirestoreTimeout(
+      deleteDoc(doc(instances.db, 'duel_rooms', code.trim().toUpperCase())),
+      4000,
+      'cancelRoom'
+    );
+  } catch {
+    // ignore cleanup error
   }
 }
 
@@ -733,7 +906,7 @@ export async function submitFirestoreDuelScore(params: {
 
   try {
     const roomRef = doc(instances.db, 'duel_rooms', params.code.trim().toUpperCase());
-    const snap = await getDoc(roomRef);
+    const snap = await withFirestoreTimeout(getDoc(roomRef), 4500, 'scoreGet');
     if (!snap.exists()) return null;
 
     const room = snap.data() as LiveDuelRoom;
@@ -748,10 +921,14 @@ export async function submitFirestoreDuelScore(params: {
     const nextStatus =
       nextHost.finished && nextGuest?.finished ? 'finished' : room.status;
 
-    await updateDoc(roomRef, {
-      [params.role]: target,
-      status: nextStatus,
-    });
+    await withFirestoreTimeout(
+      updateDoc(roomRef, {
+        [params.role]: target,
+        status: nextStatus,
+      }),
+      4500,
+      'scoreUpdate'
+    );
 
     return {
       ...room,

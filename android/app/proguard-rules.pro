@@ -14,8 +14,8 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep class com.unity3d.ads.** { *; }
--dontwarn com.unity3d.ads.**
+-keep class com.google.android.gms.ads.** { *; }
+-dontwarn com.google.android.gms.ads.**
 -keep class com.android.billingclient.** { *; }
 -dontwarn com.android.billingclient.**
 -dontwarn com.facebook.**

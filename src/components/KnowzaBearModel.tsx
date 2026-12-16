@@ -325,6 +325,22 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
             <path d="M44 78 L52 126 L60 126 L51 77 Z" fill={`url(#${uid}-goldGrad)`} />
             <path d="M76 78 L68 126 L60 126 L69 77 Z" fill={`url(#${uid}-goldGrad)`} />
           </g>
+        ) : config.outfit === 'tuxedo' ? (
+          <g>
+            {/* Classic Black Tuxedo & Crisp White Shirt V-Front */}
+            <path d="M18 130 C23 86, 40 76, 60 76 C80 76, 97 86, 102 130 Z" fill="#0F172A" stroke="#1E293B" strokeWidth="1" />
+            <polygon points="48,78 72,78 60,114" fill="#F8FAFC" />
+            {/* Satin Lapels */}
+            <polygon points="43,78 49,78 58,113 48,108" fill="#1E293B" />
+            <polygon points="77,78 71,78 62,113 72,108" fill="#1E293B" />
+            {/* Crimson Bow Tie */}
+            <polygon points="51,83 60,87 51,91" fill="#E11D48" />
+            <polygon points="69,83 60,87 69,91" fill="#E11D48" />
+            <circle cx="60" cy="87" r="2.3" fill="#FB7185" />
+            {/* Gold Shirt Studs */}
+            <circle cx="60" cy="96" r="1.4" fill="#FACC15" />
+            <circle cx="60" cy="103" r="1.4" fill="#FACC15" />
+          </g>
         ) : (
           <g>
             {/* Signature Knowza Dark Hoodie / Cyber Jacket */}

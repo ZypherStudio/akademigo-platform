@@ -1,7 +1,7 @@
 // Knowza Google Gemini 4 + Live AI & Specialized Private Exam Tutor Service
 import { GoogleGenAI } from '@google/genai';
 import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
-import { CourseCategory } from '../types';
+import { CourseCategory, Lesson, Question } from '../types';
 import { generateSmartCoachReply } from './aiFallbackEngine';
 import { getFirebaseAppInstance } from './firebaseClient';
 import { askOpenSourceEndpoint, getOpenSourceLlmConfig, recognizeHomeworkTextFromImage } from './openSourceAi';
@@ -1034,4 +1034,244 @@ export function generateSmartStudyPlan(
     });
   }
   return yksBase;
+}
+
+/**
+ * Generates a fresh 5-question interactive Lesson using Gemini / Firebase AI when online,
+ * or synthesizes randomized curriculum + procedural questions offline so users always get fresh tests.
+ */
+export async function generateDynamicAiLesson(
+  courseId: CourseCategory,
+  topicHint?: string,
+  fallbackPool: Lesson[] = []
+): Promise<Lesson> {
+  const track = normalizeAiTrack(courseId);
+  const profile = TRACK_AI_PROFILES[track] || TRACK_AI_PROFILES.yks;
+  const focusTopic = (topicHint || profile.subjects[0] || profile.name).trim();
+  const customKey = resolveGeminiApiKey();
+
+  const buildLessonFromJson = (rawJson: string): Lesson | null => {
+    try {
+      const cleaned = rawJson.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+      const rawQuestions = Array.isArray(parsed?.questions) ? parsed.questions : [];
+      if (rawQuestions.length < 3) return null;
+
+      const questions: Question[] = rawQuestions.slice(0, 5).map((q: any, idx: number) => {
+        const opts: string[] = Array.isArray(q.options) && q.options.length >= 4
+          ? q.options.slice(0, 4).map((o: unknown) => String(o || '').trim() || `Seçenek`)
+          : ['Seçenek A', 'Seçenek B', 'Seçenek C', 'Seçenek D'];
+        const correctIdx = Math.min(3, Math.max(0, Number(q.correctIndex ?? 0)));
+        return {
+          id: `ai-q-${Date.now()}-${idx}`,
+          type: 'multiple_choice',
+          prompt: String(q.prompt || q.question || `Soru ${idx + 1}`),
+          explanation: String(q.explanation || 'Adım adım çözümü kontrol et.'),
+          difficulty: 'orta',
+          options: opts.map((text, oIdx) => ({
+            id: `opt-${idx}-${oIdx}`,
+            text,
+            isCorrect: oIdx === correctIdx,
+          })),
+        };
+      });
+
+      return {
+        id: `ai-test-${courseId}-${Date.now()}`,
+        unitId: `ai-unit-${courseId}`,
+        title: String(parsed?.title || `AI Güncel Test: ${focusTopic}`),
+        description: `Yapay zeka tarafından "${focusTopic}" için taze üretilmiş 5 soruluk güncel test`,
+        xpReward: 60,
+        gemReward: 15,
+        type: 'practice',
+        summaryNotes: Array.isArray(parsed?.summaryNotes)
+          ? parsed.summaryNotes.slice(0, 4).map(String)
+          : [`${focusTopic} konusunda güncel müfredat soruları`, 'Her sorudan sonra çözüm notunu incele!'],
+        questions,
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  const jsonPrompt = `${profile.name} (${focusTopic}) için 2026 güncel müfredatına uygun 5 adet özgün, öğretici, 4 şıklı çoktan seçmeli soru üret.
+Sadece geçerli JSON döndür, başka açıklama yazma:
+{
+  "title": "Kısa Test Başlığı",
+  "summaryNotes": ["1. kısa kural ipucu", "2. kısa formül/taktik"],
+  "questions": [
+    {
+      "prompt": "Soru metni",
+      "options": ["A metni", "B metni", "C metni", "D metni"],
+      "correctIndex": 0,
+      "explanation": "Neden doğru olduğuna dair net 1-2 cümle açıklama"
+    }
+  ]
+}`;
+
+  if (customKey) {
+    try {
+      const client = new GoogleGenAI({ apiKey: customKey });
+      const interaction = await client.interactions.create({
+        model: GEMINI_LITE_MODEL as any,
+        input: jsonPrompt,
+        response_format: { type: 'text', mime_type: 'application/json' } as any,
+      } as any);
+      const rawJson = (interaction as any)?.output_text;
+      if (rawJson) {
+        const built = buildLessonFromJson(rawJson);
+        if (built) return built;
+      }
+    } catch {
+      // fall through cleanly
+    }
+  }
+
+  if (firebaseAiBlockedCache !== true) {
+    try {
+      const app = getFirebaseAppInstance();
+      if (app) {
+        const fbAi = getAI(app, { backend: new GoogleAIBackend() });
+        const fbModel = getGenerativeModel(fbAi, {
+          model: 'gemini-2.5-flash-lite',
+          generationConfig: { responseMimeType: 'application/json' },
+        });
+        const fbRes = await fbModel.generateContent(jsonPrompt);
+        const rawJson = fbRes?.response?.text()?.trim();
+        if (rawJson) {
+          firebaseAiBlockedCache = false;
+          const built = buildLessonFromJson(rawJson);
+          if (built) return built;
+        }
+      }
+    } catch (err: any) {
+      const msg = String(err?.code || err?.message || '').toLowerCase();
+      if (msg.includes('api-not-enabled') || msg.includes('permission') || msg.includes('403')) {
+        firebaseAiBlockedCache = true;
+      }
+    }
+  }
+
+  // Fallback: Synthesize fresh randomized questions (procedural math + shuffled track bank)
+  const a = 2 + Math.floor(Math.random() * 6);
+  const xVal = 2 + Math.floor(Math.random() * 8);
+  const b = 3 + Math.floor(Math.random() * 12);
+  const rhs = a * xVal + b;
+
+  const pct = [10, 20, 25, 40][Math.floor(Math.random() * 4)];
+  const basePrice = [100, 200, 400, 500][Math.floor(Math.random() * 4)];
+  const discounted = basePrice - (basePrice * pct) / 100;
+
+  const proceduralQuestions: Question[] =
+    track === 'dil'
+      ? [
+          {
+            id: `ai-dyn-dil-1-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: 'She ___ in Istanbul for three years, and she still loves living there.',
+            explanation: 'Geçmişte başlayıp etkisi/durumu hâlâ devam eden eylemlerde Present Perfect (has lived) kullanılır.',
+            difficulty: 'orta',
+            options: [
+              { id: 'o1', text: 'has lived', isCorrect: true },
+              { id: 'o2', text: 'was living', isCorrect: false },
+              { id: 'o3', text: 'will living', isCorrect: false },
+              { id: 'o4', text: 'is lived', isCorrect: false },
+            ],
+          },
+          {
+            id: `ai-dyn-dil-2-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: 'Which phrasal verb means "to postpone / delay until later"?',
+            explanation: '"Put off" ertelemek anlamına gelir. "Put on" giymek, "give up" vazgeçmek demektir.',
+            difficulty: 'orta',
+            options: [
+              { id: 'o1', text: 'put off', isCorrect: true },
+              { id: 'o2', text: 'put on', isCorrect: false },
+              { id: 'o3', text: 'look after', isCorrect: false },
+              { id: 'o4', text: 'give away', isCorrect: false },
+            ],
+          },
+        ]
+      : track === 'ehliyet'
+      ? [
+          {
+            id: `ai-dyn-ehl-1-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: 'Kontrolsüz kavşakta karşılaşan otomobil ile motorsuz taşıt (bisiklet) sürücüsünden hangisi ilk geçiş hakkına sahiptir?',
+            explanation: 'Motorsuz taşıtlar motorlu taşıtlara yol vermek zorundadır; ilk geçiş hakkı otomobilindir.',
+            difficulty: 'orta',
+            options: [
+              { id: 'o1', text: 'Otomobil sürücüsü', isCorrect: true },
+              { id: 'o2', text: 'Bisiklet sürücüsü', isCorrect: false },
+              { id: 'o3', text: 'Hızlı gelen araç', isCorrect: false },
+              { id: 'o4', text: 'Sol taraftan gelen araç', isCorrect: false },
+            ],
+          },
+        ]
+      : track === 'kodlama'
+      ? [
+          {
+            id: `ai-dyn-cod-1-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: `Python'da \`[x * ${a} for x in range(3)]\` list comprehension çıktısı nedir?`,
+            explanation: `range(3) = 0, 1, 2 üretir. Her eleman ${a} ile çarpıldığında [0, ${a}, ${a * 2}] elde edilir.`,
+            difficulty: 'orta',
+            options: [
+              { id: 'o1', text: `[0, ${a}, ${a * 2}]`, isCorrect: true },
+              { id: 'o2', text: `[${a}, ${a * 2}, ${a * 3}]`, isCorrect: false },
+              { id: 'o3', text: `[0, 1, 2]`, isCorrect: false },
+              { id: 'o4', text: `(${a}, ${a * 2})`, isCorrect: false },
+            ],
+          },
+        ]
+      : [
+          {
+            id: `ai-dyn-math-1-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: `${a}x + ${b} = ${rhs} denkleminde x değeri kaçtır?`,
+            explanation: `${a}x = ${rhs} - ${b} = ${rhs - b} ⇒ x = ${rhs - b} / ${a} = ${xVal} bulunur.`,
+            difficulty: 'kolay',
+            options: [
+              { id: 'o1', text: String(xVal), isCorrect: true },
+              { id: 'o2', text: String(xVal + 2), isCorrect: false },
+              { id: 'o3', text: String(Math.max(1, xVal - 1)), isCorrect: false },
+              { id: 'o4', text: String(xVal + 4), isCorrect: false },
+            ],
+          },
+          {
+            id: `ai-dyn-math-2-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: `Etiket fiyatı ${basePrice} TL olan bir ürüne %${pct} indirim yapılırsa yeni fiyatı kaç TL olur?`,
+            explanation: `${basePrice} × ${pct}/100 = ${(basePrice * pct) / 100} TL indirim olur. ${basePrice} - ${(basePrice * pct) / 100} = ${discounted} TL.`,
+            difficulty: 'kolay',
+            options: [
+              { id: 'o1', text: `${discounted} TL`, isCorrect: true },
+              { id: 'o2', text: `${discounted + 20} TL`, isCorrect: false },
+              { id: 'o3', text: `${Math.max(10, discounted - 20)} TL`, isCorrect: false },
+              { id: 'o4', text: `${basePrice - pct} TL`, isCorrect: false },
+            ],
+          },
+        ];
+
+  const poolQuestions = fallbackPool
+    .flatMap((l) => l.questions || [])
+    .filter((q) => q.type === 'multiple_choice')
+    .sort(() => Math.random() - 0.5);
+
+  const combined = [...proceduralQuestions, ...poolQuestions].slice(0, 5);
+
+  return {
+    id: `ai-test-${courseId}-${Date.now()}`,
+    unitId: `ai-unit-${courseId}`,
+    title: `✨ AI Güncel Karma Test (${profile.shortName})`,
+    description: `${profile.name} için anlık oluşturulmuş 5 soruluk karma pratik testi`,
+    xpReward: 60,
+    gemReward: 15,
+    type: 'practice',
+    summaryNotes: [
+      `${profile.badge} • Karma hız ve bilgi testi`,
+      'Takıldığın soruları bitişte Hata Defterinden veya AI Koçtan tekrar çözebilirsin.',
+    ],
+    questions: combined,
+  };
 }

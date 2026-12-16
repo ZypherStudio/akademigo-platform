@@ -76,6 +76,7 @@ import {
 } from '../utils/voiceEngine';
 
 function renderInlineRichText(text: string, depth = 0): React.ReactNode {
+  if (typeof text !== 'string') return '';
   if (depth > 3) return text;
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g);
   return parts.map((part, i) => {
@@ -101,6 +102,7 @@ function renderInlineRichText(text: string, depth = 0): React.ReactNode {
 }
 
 function renderRichCoachText(text: string): React.ReactNode {
+  if (typeof text !== 'string') return '';
   const blocks = text.split(/(```[\s\S]*?```)/g);
   return blocks.map((block, bIdx) => {
     if (block.startsWith('```') && block.endsWith('```') && block.length >= 6) {

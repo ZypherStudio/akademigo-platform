@@ -134,10 +134,10 @@ export function launchPlayStorePurchase(
         resolve({
           status: 'UNAVAILABLE',
           productId,
-          message: 'Google Play Billing yanıt vermedi.',
+          message: 'Google Play Billing zaman aşımına uğradı.',
         });
       }
-    }, 30000);
+    }, 300000);
 
     pendingPurchaseResolvers.set(callbackId, (res) => {
       window.clearTimeout(timer);

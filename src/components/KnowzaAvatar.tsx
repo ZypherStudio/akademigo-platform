@@ -15,6 +15,7 @@ export interface KnowzaAvatarProps {
   speaking?: boolean;
   reaction?: BearReaction;
   pose?: BearPoseId;
+  staticFaceOnly?: boolean;
   onClick?: () => void;
 }
 
@@ -1048,6 +1049,7 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
   speaking = false,
   reaction = 'normal',
   pose,
+  staticFaceOnly = false,
   onClick,
 }) => {
   const sizeMap: Record<string, { cls: string; px: number }> = {
@@ -1062,8 +1064,9 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
 
   const { cls, px } = sizeMap[size] ?? sizeMap['md'];
 
-  const animationClass =
-    pose === 'dance' || animate === 'dance' || costume === 'party'
+  const animationClass = staticFaceOnly
+    ? ''
+    : pose === 'dance' || animate === 'dance' || costume === 'party'
       ? 'animate-bear-dance'
       : pose === 'wave'
       ? 'animate-bear-wave'
@@ -1126,13 +1129,13 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
       title={hasFrame ? `${frame.badge} ${frame.name}` : `Knowza Maskot`}
       style={glowStyle}
     >
-      {customAuraGlow && (
+      {customAuraGlow && !staticFaceOnly && (
         <div
           className="absolute -inset-1.5 rounded-full border-2 border-dashed opacity-75 animate-spin-slow pointer-events-none"
           style={{ borderColor: customAuraGlow }}
         />
       )}
-      {/* 1. Living 3D-Shaded Interactive Knowza Bear Model (No Flat Pasted Photo!) */}
+      {/* 1. Living 3D-Shaded Interactive Knowza Bear Model (or static face-only portrait) */}
       <div
         className={`w-full h-full rounded-full overflow-hidden flex items-center justify-center relative ${stageBgClass}`}
         style={{
@@ -1140,14 +1143,23 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
             'inset 0 2px 8px rgba(255,255,255,0.28), inset 0 -5px 12px rgba(0,0,0,0.42)',
         }}
       >
-        <KnowzaBearModel
-          config={bearConfig}
-          size={px}
-          speaking={speaking}
-          reaction={reaction}
-          pose={pose}
-          className="relative z-[2] scale-[0.98] translate-y-[4%]"
-        />
+        {staticFaceOnly ? (
+          <img
+            src="/assets/knowza_profile_avatar.png"
+            alt="Knowza"
+            className="w-full h-full object-cover scale-[1.42] translate-y-[12%] select-none pointer-events-none relative z-[2]"
+            style={{ filter: getFurFilter(bearConfig.furColor) }}
+          />
+        ) : (
+          <KnowzaBearModel
+            config={bearConfig}
+            size={px}
+            speaking={speaking}
+            reaction={reaction}
+            pose={pose}
+            className="relative z-[2] scale-[0.98] translate-y-[4%]"
+          />
+        )}
         {speaking && (
           <div className="absolute inset-0 rounded-full border-2 border-amber-300/75 animate-ping pointer-events-none z-[5]" />
         )}

@@ -1,11 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useGame } from '../context/GameContext';
-import { KAHOOT_QUIZ_SETS, MOCK_BOT_PLAYERS, KahootQuizSet } from '../data/kahootData';
-import { KahootQuestion, KahootPlayer, KahootCategory } from '../types';
+import { KAHOOT_QUIZ_SETS, KahootQuizSet } from '../data/kahootData';
+import { KahootQuestion, KahootPlayer, KahootCategory, KnowzaCostume } from '../types';
 import { KnowzaAvatar } from './KnowzaAvatar';
 import { getDisplayIdentity } from '../utils/accountStorage';
 import { sound } from '../utils/audio';
 import confetti from 'canvas-confetti';
+import {
+  createLiveDuelRoom,
+  fetchLiveDuelRoom,
+  joinLiveDuelRoom,
+  LiveDuelRoom,
+  submitLiveDuelScore,
+} from '../utils/apiClient';
+import { isFirebaseConfigured, subscribeFirestoreDuelRoom } from '../utils/firebaseClient';
+import { DUEL_QUESTIONS, getDuelDifficultyMeta, pickTieredDuelQuestions } from '../data/duelQuestions';
 import { 
   Trophy, Users, Play, Copy, Check, RotateCcw, Sparkles, 
   Flame, Timer, Shield, Award, HelpCircle, ArrowRight, Share2 
@@ -17,12 +26,15 @@ export const KahootArena: React.FC = () => {
   const { stats, updateUsername, addXpAndGems } = useGame();
 
   const displayIdentity = getDisplayIdentity(stats);
+  const difficultyMeta = getDuelDifficultyMeta(stats.eloRating, stats.leagueDivisionIndex);
 
   // Arena setup
   const [activeTab, setActiveTab] = useState<'join' | 'host'>('join');
   const [selectedSetId, setSelectedSetId] = useState<KahootCategory>('matematik');
-  const [roomPin, setRoomPin] = useState('582 910');
-  const [inputPin, setInputPin] = useState('582 910');
+  const [roomPin, setRoomPin] = useState('');
+  const [inputPin, setInputPin] = useState('');
+  const [roomRole, setRoomRole] = useState<'host' | 'guest'>('host');
+  const [roomBusy, setRoomBusy] = useState(false);
   const [nicknameInput, setNicknameInput] = useState(displayIdentity.handle);
   const [pinCopied, setPinCopied] = useState(false);
   const [nameWarning, setNameWarning] = useState<string | null>(null);
@@ -34,37 +46,91 @@ export const KahootArena: React.FC = () => {
   const [selectedOptionIndex, setSelectedOptionIndex] = useState<number | null>(null);
   const [isAnswerLocked, setIsAnswerLocked] = useState(false);
   const [comboStreak, setComboStreak] = useState(0);
+  const [myScore, setMyScore] = useState(0);
 
-  // Players
+  // Real Players Only (no bots)
   const [players, setPlayers] = useState<KahootPlayer[]>([]);
 
   const timerRef = useRef<any>(null);
 
-  const currentQuizSet: KahootQuizSet = 
-    KAHOOT_QUIZ_SETS.find(s => s.id === selectedSetId) || KAHOOT_QUIZ_SETS[0];
-  const currentQuestion: KahootQuestion = currentQuizSet.questions[currentQIndex] || currentQuizSet.questions[0];
+  const baseQuizSet: KahootQuizSet =
+    KAHOOT_QUIZ_SETS.find((s) => s.id === selectedSetId) || KAHOOT_QUIZ_SETS[0];
 
-  // Initialize Lobby Players
+  const activeArenaQuestions: KahootQuestion[] = React.useMemo(() => {
+    if (difficultyMeta.tier <= 1) return baseQuizSet.questions;
+    const tieredExtras: KahootQuestion[] = pickTieredDuelQuestions(difficultyMeta.tier, 5).map((dq) => {
+      const correctIdx = Math.max(0, dq.options.indexOf(dq.correctAnswer));
+      return {
+        id: `tier-${dq.id}`,
+        prompt: dq.prompt,
+        category: `${dq.category} • Seviye ${dq.difficulty}`,
+        options: dq.options,
+        correctIndex: correctIdx,
+        timeLimit: 15,
+        explanation: `Doğru cevap "${dq.correctAnswer}" (${difficultyMeta.badgeTr} sorusu).`,
+        funFact: difficultyMeta.descriptionTr,
+      };
+    });
+    return difficultyMeta.tier >= 3
+      ? tieredExtras
+      : [...tieredExtras.slice(0, 3), ...baseQuizSet.questions.slice(0, 2)];
+  }, [baseQuizSet, difficultyMeta]);
+
+  const currentQuestion: KahootQuestion =
+    activeArenaQuestions[currentQIndex] || activeArenaQuestions[0];
+
+  const syncRoomToPlayers = React.useCallback(
+    (room: LiveDuelRoom | null, role: 'host' | 'guest') => {
+      const me: KahootPlayer = {
+        id: 'me',
+        name: displayIdentity.handle,
+        costume: (stats.selectedCostume as KnowzaCostume) || 'classic',
+        score: myScore,
+        streak: comboStreak,
+        isCurrentUser: true,
+      };
+      if (!room) {
+        setPlayers([me]);
+        return;
+      }
+      const remote = role === 'host' ? room.guest : room.host;
+      if (remote) {
+        const opp: KahootPlayer = {
+          id: remote.id || 'remote',
+          name: remote.name,
+          costume: (remote.costume as KnowzaCostume) || 'king',
+          score: Number(remote.score || 0),
+          streak: 0,
+        };
+        setPlayers([me, opp].sort((a, b) => b.score - a.score));
+      } else {
+        setPlayers([me]);
+      }
+    },
+    [displayIdentity.handle, stats.selectedCostume, myScore, comboStreak]
+  );
+
+  // Initialize Lobby with ONLY real user (zero bots)
   useEffect(() => {
-    const initialBots: KahootPlayer[] = MOCK_BOT_PLAYERS.map((b, idx) => ({
-      id: `bot-${idx}`,
-      name: b.name,
-      costume: b.costume,
-      score: 0,
-      streak: 0
-    }));
-
-    const me: KahootPlayer = {
-      id: 'me',
-      name: getDisplayIdentity(stats).handle,
-      costume: stats.selectedCostume || 'classic',
-      score: 0,
-      streak: 0,
-      isCurrentUser: true
-    };
-
-    setPlayers([me, ...initialBots]);
+    syncRoomToPlayers(null, roomRole);
   }, [stats.username, stats.selectedCostume]);
+
+  // Live Arena room sync when room PIN is created/joined
+  useEffect(() => {
+    if (!roomPin) return;
+    const apply = (updated: LiveDuelRoom | null) => {
+      if (updated) syncRoomToPlayers(updated, roomRole);
+    };
+    if (isFirebaseConfigured()) {
+      const unsub = subscribeFirestoreDuelRoom(roomPin, apply);
+      if (unsub) return () => unsub();
+    }
+    const interval = setInterval(async () => {
+      const updated = await fetchLiveDuelRoom(roomPin);
+      apply(updated);
+    }, 1500);
+    return () => clearInterval(interval);
+  }, [roomPin, roomRole, syncRoomToPlayers]);
 
   // Question Timer
   useEffect(() => {
@@ -99,10 +165,10 @@ export const KahootArena: React.FC = () => {
     setIsAnswerLocked(true);
     sound.playWrong();
     setComboStreak(0);
-    simulateBotAnswers(-1, 0);
+    recordMyAnswer(-1, 0);
     setTimeout(() => {
       setPhase('round_result');
-    }, 1200);
+    }, 1000);
   };
 
   const handleSelectAnswer = (optionIdx: number) => {
@@ -115,101 +181,144 @@ export const KahootArena: React.FC = () => {
 
     if (isCorrect) {
       sound.playCorrect();
-      // Fast answer formula: 500 base + remaining time bonus (up to 1000 pts)
       earnedPoints = Math.round(500 + (timeLeft / 15) * 500);
-      setComboStreak(c => c + 1);
+      setComboStreak((c) => c + 1);
     } else {
       sound.playWrong();
       setComboStreak(0);
     }
 
-    simulateBotAnswers(optionIdx, earnedPoints);
+    recordMyAnswer(optionIdx, earnedPoints);
 
     setTimeout(() => {
       setPhase('round_result');
-    }, 1000);
+    }, 900);
   };
 
-  // Simulate real bot competitors answering
-  const simulateBotAnswers = (mySelection: number, myEarnedPoints: number) => {
-    setPlayers((prev) => {
-      return prev.map((p) => {
-        if (p.isCurrentUser) {
-          const isCorrect = mySelection === currentQuestion.correctIndex;
+  // Update real player score locally and push to live room if connected (Zero bots)
+  const recordMyAnswer = (mySelection: number, myEarnedPoints: number) => {
+    const nextScore = myScore + myEarnedPoints;
+    setMyScore(nextScore);
+    const isCorrect = mySelection === currentQuestion.correctIndex;
+
+    setPlayers((prev) =>
+      prev
+        .map((p) => {
+          if (!p.isCurrentUser) return p;
           return {
             ...p,
             score: p.score + myEarnedPoints,
             streak: isCorrect ? p.streak + 1 : 0,
             lastAnswerCorrect: isCorrect,
-            lastAnswerTime: 15 - timeLeft
+            lastAnswerTime: 15 - timeLeft,
           };
-        }
+        })
+        .sort((a, b) => b.score - a.score)
+    );
 
-        // Bot probability of correct answer (75% correct)
-        const botCorrect = Math.random() < 0.75;
-        const botSeconds = 2 + Math.floor(Math.random() * 8);
-        const botPoints = botCorrect ? Math.round(500 + ((15 - botSeconds) / 15) * 500) : 0;
-
-        return {
-          ...p,
-          score: p.score + botPoints,
-          streak: botCorrect ? p.streak + 1 : 0,
-          lastAnswerCorrect: botCorrect,
-          lastAnswerTime: botSeconds
-        };
-      }).sort((a, b) => b.score - a.score);
-    });
+    if (roomPin) {
+      submitLiveDuelScore({
+        code: roomPin,
+        role: roomRole,
+        score: nextScore,
+        finished: currentQIndex + 1 >= activeArenaQuestions.length,
+      });
+    }
   };
 
   const handleNextQuestion = () => {
     sound.playClick();
-    if (currentQIndex + 1 < currentQuizSet.questions.length) {
-      setCurrentQIndex(i => i + 1);
+    if (currentQIndex + 1 < activeArenaQuestions.length) {
+      setCurrentQIndex((i) => i + 1);
       setPhase('question');
     } else {
-      // Grand Finale: Podium!
       setPhase('podium');
       sound.playVictory();
       confetti({ particleCount: 120, spread: 100 });
-      // Award XP & Gems based on final score
       addXpAndGems(80, 25);
+    }
+  };
+
+  const handleCreateLiveArenaRoom = async () => {
+    sound.playClick();
+    setRoomBusy(true);
+    setNameWarning(null);
+    const created = await createLiveDuelRoom({
+      playerId: stats.email || stats.googleSub || 'local_' + (stats.uniqueTag || 'host'),
+      playerName: displayIdentity.handle,
+      playerElo: stats.eloRating,
+      frameId: stats.equippedAvatarFrame || 'none',
+      costume: (stats.selectedCostume as KnowzaCostume) || 'classic',
+      questionPoolSize: DUEL_QUESTIONS.length,
+      difficultyTier: difficultyMeta.tier,
+    });
+    setRoomBusy(false);
+    if (created) {
+      setRoomRole('host');
+      setRoomPin(created.code);
+      setInputPin(created.code);
+      syncRoomToPlayers(created, 'host');
+    } else {
+      setNameWarning('Canlı oda kurulamadı. İnternet bağlantını kontrol edip tekrar dene.');
     }
   };
 
   const handleStartGame = () => {
     sound.playClick();
+    setMyScore(0);
     setCurrentQIndex(0);
     setPhase('question');
   };
 
   const handleResetGame = () => {
     sound.playClick();
+    setMyScore(0);
     setCurrentQIndex(0);
     setPhase('lobby');
-    setPlayers(prev => prev.map(p => ({ ...p, score: 0, streak: 0 })));
+    setPlayers((prev) => prev.map((p) => ({ ...p, score: 0, streak: 0 })));
   };
 
   const handleCopyPin = () => {
+    if (!roomPin) return;
     sound.playClick();
     navigator.clipboard.writeText(roomPin);
     setPinCopied(true);
     setTimeout(() => setPinCopied(false), 2000);
   };
 
-  const handleJoinWithPin = () => {
+  const handleJoinWithPin = async () => {
     sound.playClick();
     const res = updateUsername(nicknameInput);
     if (!res.success) {
       setNameWarning(res.error || 'Geçersiz isim');
       return;
     }
-    if (res.finalUsername !== nicknameInput) {
-      setNameWarning(`"${nicknameInput}" ismi doluydu, senin adın "${res.finalUsername}" yapıldı! ✨`);
-    } else {
-      setNameWarning(null);
+    const cleanPin = inputPin.trim().toUpperCase();
+    if (!cleanPin) {
+      setNameWarning('Önce arkadaşının paylaştığı canlı Oda PIN kodunu yaz.');
+      return;
     }
 
-    setPlayers(prev => prev.map(p => p.isCurrentUser ? { ...p, name: res.finalUsername } : p));
+    setRoomBusy(true);
+    const joinRes = await joinLiveDuelRoom({
+      code: cleanPin,
+      playerId: stats.email || stats.googleSub || 'local_' + (stats.uniqueTag || 'guest'),
+      playerName: res.finalUsername,
+      playerElo: stats.eloRating,
+      frameId: stats.equippedAvatarFrame || 'none',
+      costume: (stats.selectedCostume as KnowzaCostume) || 'classic',
+    });
+    setRoomBusy(false);
+
+    if (joinRes.error || !joinRes.room) {
+      setNameWarning(joinRes.error || 'Bu PIN koduna sahip canlı arena odası bulunamadı.');
+      return;
+    }
+
+    setNameWarning(null);
+    setRoomRole('guest');
+    setRoomPin(joinRes.room.code);
+    syncRoomToPlayers(joinRes.room, 'guest');
     setPhase('lobby');
   };
 
@@ -242,19 +351,30 @@ export const KahootArena: React.FC = () => {
               Herkes aynı anda yarışır, soruları 15 saniyede en hızlı cevaplayan podyumun 1. basamağına tırmanır!
             </p>
 
-            {/* Giant Room PIN Badge */}
-            <div className="mt-6 inline-flex flex-col sm:flex-row items-center gap-3 bg-black/30 p-3 sm:px-6 rounded-2xl border border-white/20">
-              <span className="text-xs font-black uppercase text-amber-300 tracking-wider">OYUN ODA PIN KODU:</span>
-              <span className="text-3xl sm:text-4xl font-black font-mono tracking-widest text-white drop-shadow">
-                {roomPin}
+            {/* Live Room PIN Badge & League Tier */}
+            <div className="mt-4 flex flex-col items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 bg-black/25 px-3 py-1 rounded-full text-[11px] font-black text-amber-200">
+                🎯 Lig Zorluğu: {difficultyMeta.badgeTr}
               </span>
-              <button
-                onClick={handleCopyPin}
-                className="bg-white/20 hover:bg-white/30 text-white font-extrabold text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all active:scale-95"
-              >
-                {pinCopied ? <Check className="w-4 h-4 text-green-300" /> : <Copy className="w-4 h-4" />}
-                <span>{pinCopied ? 'Kopyalandı!' : 'PIN Kopyala'}</span>
-              </button>
+              {roomPin ? (
+                <div className="inline-flex flex-col sm:flex-row items-center gap-3 bg-black/30 p-3 sm:px-6 rounded-2xl border border-white/20">
+                  <span className="text-xs font-black uppercase text-amber-300 tracking-wider">CANLI ODA KODU:</span>
+                  <span className="text-3xl sm:text-4xl font-black font-mono tracking-widest text-white drop-shadow">
+                    {roomPin}
+                  </span>
+                  <button
+                    onClick={handleCopyPin}
+                    className="bg-white/20 hover:bg-white/30 text-white font-extrabold text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all active:scale-95"
+                  >
+                    {pinCopied ? <Check className="w-4 h-4 text-green-300" /> : <Copy className="w-4 h-4" />}
+                    <span>{pinCopied ? 'Kopyalandı!' : 'Kodu Kopyala'}</span>
+                  </button>
+                </div>
+              ) : (
+                <p className="text-[11px] font-bold text-white/80">
+                  Bot yok — sadece gerçek oyuncular! Arkadaşınla yarışmak için aşağıdan Canlı Oda Kur veya koda katıl.
+                </p>
+              )}
             </div>
           </div>
 
@@ -326,18 +446,28 @@ export const KahootArena: React.FC = () => {
 
               <button
                 onClick={handleJoinWithPin}
-                className="w-full py-3 bg-[#58cc02] hover:bg-[#46a302] text-white font-extrabold text-sm rounded-2xl border-b-4 border-[#46a302] active:border-b-0 active:translate-y-1 transition-all shadow-md flex items-center justify-center gap-2"
+                disabled={roomBusy}
+                className="w-full py-3 bg-[#58cc02] hover:bg-[#46a302] disabled:opacity-60 text-white font-extrabold text-sm rounded-2xl border-b-4 border-[#46a302] active:border-b-0 active:translate-y-1 transition-all shadow-md flex items-center justify-center gap-2"
               >
-                <span>Odaya Bağlan ve Lobiye Katıl</span>
+                <span>{roomBusy ? 'Odaya Bağlanılıyor...' : 'Odaya Bağlan ve Lobiye Katıl'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           ) : (
             /* Host Quiz Set Selection */
             <div className="bg-white dark:bg-[#1a2c35] rounded-3xl p-6 border-2 border-gray-200 dark:border-[#2b3d45] shadow-sm space-y-4">
-              <h3 className="text-base font-black text-gray-800 dark:text-gray-100">
-                Yarışma Konusunu Seç
-              </h3>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h3 className="text-base font-black text-gray-800 dark:text-gray-100">
+                  Yarışma Konusunu Seç
+                </h3>
+                <button
+                  onClick={handleCreateLiveArenaRoom}
+                  disabled={roomBusy}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-black shadow-sm"
+                >
+                  {roomBusy ? 'Oda Kuruluyor...' : roomPin ? `Oda Aktif (${roomPin})` : '+ Canlı Oda PIN Oluştur'}
+                </button>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {KAHOOT_QUIZ_SETS.map((quiz) => {
@@ -433,7 +563,7 @@ export const KahootArena: React.FC = () => {
           <div className="flex items-center justify-between gap-4 bg-white dark:bg-[#1a2c35] p-4 rounded-3xl border-2 border-gray-200 dark:border-[#2b3d45] shadow-sm">
             <div className="flex items-center gap-2.5">
               <span className="bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 text-xs font-black px-3 py-1 rounded-full uppercase">
-                Soru {currentQIndex + 1} / {currentQuizSet.questions.length}
+                Soru {currentQIndex + 1} / {activeArenaQuestions.length}
               </span>
               <span className="text-xs font-black text-gray-500 dark:text-gray-400 hidden sm:inline">
                 {currentQuestion.category}
@@ -602,7 +732,7 @@ export const KahootArena: React.FC = () => {
               onClick={handleNextQuestion}
               className="w-full py-3.5 bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-sm rounded-2xl border-b-4 border-[#1899d6] active:border-b-0 active:translate-y-1 transition-all shadow-md flex items-center justify-center gap-2 mt-4"
             >
-              <span>{currentQIndex + 1 < currentQuizSet.questions.length ? 'Sonraki Soruya Geç' : 'Büyük Podyumu Gör 🏆'}</span>
+              <span>{currentQIndex + 1 < activeArenaQuestions.length ? 'Sonraki Soruya Geç' : 'Büyük Podyumu Gör 🏆'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -626,13 +756,19 @@ export const KahootArena: React.FC = () => {
           {/* 3D Olympic Podium Steps */}
           <div className="grid grid-cols-3 gap-2 sm:gap-4 items-end pt-8 max-w-lg mx-auto">
             
-            {/* 2nd Place (Silver) */}
+            {/* 2nd Place (Silver - Real Player if present) */}
             <div className="flex flex-col items-center">
-              <KnowzaAvatar size="lg" costume={players[1]?.costume || 'classic'} animate="dance" />
-              <span className="font-black text-xs text-gray-800 dark:text-gray-100 mt-2 truncate max-w-[80px]">
-                {players[1]?.name || 'Zeynep'}
-              </span>
-              <span className="text-[10px] font-bold text-gray-500">{players[1]?.score} Puan</span>
+              {players[1] ? (
+                <>
+                  <KnowzaAvatar size="lg" costume={players[1].costume || 'classic'} animate="dance" />
+                  <span className="font-black text-xs text-gray-800 dark:text-gray-100 mt-2 truncate max-w-[80px]">
+                    {players[1].name}
+                  </span>
+                  <span className="text-[10px] font-bold text-gray-500">{players[1].score} Puan</span>
+                </>
+              ) : (
+                <span className="text-[10px] font-bold text-gray-400 mb-2">Tek Kişi</span>
+              )}
               <div className="w-full bg-slate-300 dark:bg-slate-700 h-28 rounded-t-2xl flex flex-col items-center justify-center border-t-4 border-slate-400 mt-2 shadow-lg">
                 <span className="text-3xl">🥈</span>
                 <span className="font-black text-white text-base">2. SIRA</span>
@@ -648,20 +784,26 @@ export const KahootArena: React.FC = () => {
               <span className="font-black text-sm text-amber-600 dark:text-amber-400 mt-2 truncate max-w-[100px]">
                 {players[0]?.name || 'Sen'}
               </span>
-              <span className="text-xs font-black text-amber-500">{players[0]?.score} Puan</span>
+              <span className="text-xs font-black text-amber-500">{players[0]?.score || 0} Puan</span>
               <div className="w-full bg-gradient-to-t from-amber-500 to-yellow-400 h-36 rounded-t-2xl flex flex-col items-center justify-center border-t-4 border-amber-300 mt-2 shadow-2xl">
                 <span className="text-4xl">🥇</span>
                 <span className="font-black text-white text-lg">ŞAMPİYON</span>
               </div>
             </div>
 
-            {/* 3rd Place (Bronze) */}
+            {/* 3rd Place (Bronze - Real Player if present) */}
             <div className="flex flex-col items-center">
-              <KnowzaAvatar size="lg" costume={players[2]?.costume || 'classic'} animate="dance" />
-              <span className="font-black text-xs text-gray-800 dark:text-gray-100 mt-2 truncate max-w-[80px]">
-                {players[2]?.name || 'Barış'}
-              </span>
-              <span className="text-[10px] font-bold text-gray-500">{players[2]?.score} Puan</span>
+              {players[2] ? (
+                <>
+                  <KnowzaAvatar size="lg" costume={players[2].costume || 'classic'} animate="dance" />
+                  <span className="font-black text-xs text-gray-800 dark:text-gray-100 mt-2 truncate max-w-[80px]">
+                    {players[2].name}
+                  </span>
+                  <span className="text-[10px] font-bold text-gray-500">{players[2].score} Puan</span>
+                </>
+              ) : (
+                <span className="text-[10px] font-bold text-gray-400 mb-2">—</span>
+              )}
               <div className="w-full bg-amber-700/60 dark:bg-amber-900/60 h-20 rounded-t-2xl flex flex-col items-center justify-center border-t-4 border-amber-600 mt-2 shadow-lg">
                 <span className="text-2xl">🥉</span>
                 <span className="font-black text-white text-sm">3. SIRA</span>

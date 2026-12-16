@@ -20,7 +20,8 @@ import {
 import { GEM_PACKS, STORE_PACKAGES, VIP_THEMES } from '../data/packagesData';
 import { KNOWZA_COSTUMES } from '../data/costumesData';
 import { COURSES } from '../data/coursesData';
-import { getFrame } from '../data/framesData';
+import { AVATAR_FRAMES, getFrame } from '../data/framesData';
+import { isNativePlayBillingAvailable, restorePlayStorePurchases } from '../utils/playBilling';
 import {
   getDisplayIdentity,
   isBlockedFakeAccount,
@@ -387,6 +388,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [soundMuted, setSoundMuted] = useState<boolean>(() => sound.getMuted());
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const statsRef = useRef<UserStats>(stats);
+  statsRef.current = stats;
+  const restoredPlayEmailRef = useRef<string | null>(null);
 
   const refreshLeaderboard = async () => {
     const players = await fetchServerLeaderboard();
@@ -1406,24 +1410,103 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const applyRestoredPlayProducts = (productIds: string[], tokens: Record<string, string>): number => {
     if (!productIds.length) return 0;
+    const current = statsRef.current;
     let restoredCount = 0;
+
+    productIds.forEach((sku) => {
+      const pkg = STORE_PACKAGES.find((p) => p.playProductId === sku);
+      if (pkg && !(current.purchasedPackages || []).includes(pkg.id)) {
+        restoredCount += 1;
+        return;
+      }
+      if (sku.startsWith('knowza_costume_')) {
+        const costumeId = sku.replace('knowza_costume_', '') as KnowzaCostume;
+        if (
+          KNOWZA_COSTUMES.some((c) => c.id === costumeId) &&
+          !(current.unlockedCostumes || []).includes(costumeId)
+        ) {
+          restoredCount += 1;
+        }
+        return;
+      }
+      if (sku.startsWith('knowza_frame_')) {
+        const frameId = sku.replace('knowza_frame_', '') as AvatarFrameId;
+        if (
+          AVATAR_FRAMES.some((f) => f.id === frameId) &&
+          !(current.unlockedAvatarFrames || []).includes(frameId)
+        ) {
+          restoredCount += 1;
+        }
+      }
+    });
+
+    if (restoredCount === 0) return 0;
+
     setStats((prev) => {
       let next = { ...prev };
       productIds.forEach((sku) => {
         const pkg = STORE_PACKAGES.find((p) => p.playProductId === sku);
         if (pkg && !(next.purchasedPackages || []).includes(pkg.id)) {
           next = applyPackageRewards(next, pkg.id, tokens[sku]);
-          restoredCount += 1;
+          return;
+        }
+        if (sku.startsWith('knowza_costume_')) {
+          const costumeId = sku.replace('knowza_costume_', '') as KnowzaCostume;
+          if (
+            KNOWZA_COSTUMES.some((c) => c.id === costumeId) &&
+            !(next.unlockedCostumes || []).includes(costumeId)
+          ) {
+            next = {
+              ...next,
+              unlockedCostumes: [...(next.unlockedCostumes || []), costumeId],
+              playBillingTokens: tokens[sku]
+                ? { ...(next.playBillingTokens || {}), [sku]: tokens[sku] }
+                : next.playBillingTokens,
+            };
+          }
+          return;
+        }
+        if (sku.startsWith('knowza_frame_')) {
+          const frameId = sku.replace('knowza_frame_', '') as AvatarFrameId;
+          if (
+            AVATAR_FRAMES.some((f) => f.id === frameId) &&
+            !(next.unlockedAvatarFrames || []).includes(frameId)
+          ) {
+            next = {
+              ...next,
+              unlockedAvatarFrames: [...(next.unlockedAvatarFrames || []), frameId],
+              playBillingTokens: tokens[sku]
+                ? { ...(next.playBillingTokens || {}), [sku]: tokens[sku] }
+                : next.playBillingTokens,
+            };
+          }
         }
       });
       return next;
     });
-    if (restoredCount > 0) {
-      sound.playVictory();
-      confetti({ particleCount: 65, spread: 70 });
-    }
+
+    sound.playVictory();
+    confetti({ particleCount: 65, spread: 70 });
     return restoredCount;
   };
+
+  useEffect(() => {
+    const email = (stats.email || '').trim().toLowerCase();
+    if (!stats.isLoggedIn || !email || !isNativePlayBillingAvailable()) return;
+    if (restoredPlayEmailRef.current === email) return;
+    restoredPlayEmailRef.current = email;
+
+    restorePlayStorePurchases()
+      .then((res) => {
+        if (res.ownedProductIds.length > 0) {
+          applyRestoredPlayProducts(res.ownedProductIds, res.tokens);
+        }
+      })
+      .catch(() => {
+        // ignore silent background restore failures
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stats.isLoggedIn, stats.email]);
 
   const buyCostumeDirect = (costumeId: KnowzaCostume) => {
     sound.playVictory();

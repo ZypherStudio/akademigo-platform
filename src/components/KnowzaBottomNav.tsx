@@ -30,6 +30,38 @@ interface KnowzaBottomNavProps {
 
 export const KnowzaBottomNav: React.FC<KnowzaBottomNavProps> = ({ currentTab, onSelectTab }) => {
   const { appLang } = useGame();
+  const [keyboardOpen, setKeyboardOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const baseHeight = window.innerHeight;
+    const checkViewport = () => {
+      const vv = window.visualViewport;
+      const currentH = vv ? vv.height : window.innerHeight;
+      const el = document.activeElement;
+      const isTextFocused =
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        (el as HTMLElement | null)?.isContentEditable === true;
+      setKeyboardOpen(isTextFocused && baseHeight - currentH > 120);
+    };
+    const onFocusOut = () => {
+      window.setTimeout(checkViewport, 80);
+    };
+    window.addEventListener('resize', checkViewport);
+    window.visualViewport?.addEventListener('resize', checkViewport);
+    document.addEventListener('focusin', checkViewport);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      window.removeEventListener('resize', checkViewport);
+      window.visualViewport?.removeEventListener('resize', checkViewport);
+      document.removeEventListener('focusin', checkViewport);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, []);
+
+  if (keyboardOpen) return null;
+
   const tabs = [
     { id: 'home' as const, label: t(appLang, 'nav_home'), icon: Home },
     { id: 'stats' as const, label: appLang === 'tr' ? 'İstatistik' : 'Stats', icon: BarChart2 },

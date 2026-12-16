@@ -8,8 +8,10 @@ import {
   verifyEmailAccount,
 } from './accountStorage';
 import {
+  cancelFirestoreDuelRoom,
   createFirestoreDuelRoom,
   fetchFirestoreLeaderboard,
+  findOrCreatePublicFirestoreDuelMatch,
   isFirebaseConfigured,
   joinFirestoreDuelRoom,
   loginWithFirebaseEmail,
@@ -39,8 +41,11 @@ function hasRestBackend(): boolean {
   if (typeof window === 'undefined') return false;
   if (CUSTOM_API_ORIGIN) return true;
   if (isCapacitorNativeRuntime()) return false;
-  // GitHub Pages is static-only; REST API is only available when running with local Node backend
-  return !window.location.hostname.endsWith('github.io');
+  // GitHub Pages and Render Static Sites are static-only; REST API is only available with a Node backend
+  return (
+    !window.location.hostname.endsWith('github.io') &&
+    !window.location.hostname.endsWith('onrender.com')
+  );
 }
 
 function apiUrl(path: string): string {
@@ -82,12 +87,16 @@ export interface ServerLeaderboardPlayer {
 export interface LiveDuelRoom {
   code: string;
   status: 'waiting' | 'active' | 'finished';
+  difficultyTier?: number;
+  isPublicMatch?: boolean;
+  createdAt?: string;
   questionIndices: number[];
   host: {
     id: string;
     name: string;
     elo: number;
     frameId: string;
+    costume?: KnowzaCostume;
     score: number;
     finished: boolean;
   };
@@ -96,6 +105,7 @@ export interface LiveDuelRoom {
     name: string;
     elo: number;
     frameId: string;
+    costume?: KnowzaCostume;
     score: number;
     finished: boolean;
   } | null;
@@ -395,7 +405,10 @@ export async function createLiveDuelRoom(params: {
   playerName: string;
   playerElo: number;
   frameId: string;
+  costume?: KnowzaCostume;
   questionPoolSize: number;
+  questionIndices?: number[];
+  difficultyTier?: number;
 }): Promise<LiveDuelRoom | null> {
   if (isFirebaseConfigured()) {
     const fbRoom = await createFirestoreDuelRoom(params);
@@ -413,6 +426,7 @@ export async function joinLiveDuelRoom(params: {
   playerName: string;
   playerElo: number;
   frameId: string;
+  costume?: KnowzaCostume;
 }): Promise<{ room?: LiveDuelRoom; error?: string }> {
   if (isFirebaseConfigured()) {
     const fbRes = await joinFirestoreDuelRoom(params);
@@ -423,6 +437,41 @@ export async function joinLiveDuelRoom(params: {
   if (!res) return { error: 'Sunucuya bağlanılamadı.' };
   if (!res.data?.ok) return { error: res.data?.error || 'Odaya katılınamadı.' };
   return { room: res.data.room as LiveDuelRoom };
+}
+
+export async function findOrJoinPublicDuelMatch(params: {
+  playerId: string;
+  playerName: string;
+  playerElo: number;
+  frameId: string;
+  costume?: KnowzaCostume;
+  questionPoolSize: number;
+  questionIndices: number[];
+  difficultyTier: number;
+}): Promise<{ role: 'host' | 'guest'; room: LiveDuelRoom } | null> {
+  if (isFirebaseConfigured()) {
+    const fbMatch = await findOrCreatePublicFirestoreDuelMatch(params);
+    if (fbMatch) return fbMatch;
+  }
+
+  const res = await postJson('/api/duel/matchmake', params);
+  if (res?.data?.ok && res.data.room) {
+    return {
+      role: res.data.role === 'guest' ? 'guest' : 'host',
+      room: res.data.room as LiveDuelRoom,
+    };
+  }
+  return null;
+}
+
+export async function cancelLiveDuelRoom(code: string): Promise<void> {
+  if (!code) return;
+  if (isFirebaseConfigured()) {
+    await cancelFirestoreDuelRoom(code);
+  }
+  if (hasRestBackend()) {
+    await postJson('/api/duel/room/cancel', { code });
+  }
 }
 
 export async function fetchLiveDuelRoom(code: string): Promise<LiveDuelRoom | null> {

@@ -78,6 +78,7 @@ export const Shop: React.FC = () => {
     title: string;
     priceLabel: string;
     description: string;
+    detail?: string;
     onConfirmPreview: () => void;
   } | null>(null);
 
@@ -141,6 +142,7 @@ export const Shop: React.FC = () => {
         title: pkg.titleTr,
         priceLabel,
         description: pkg.taglineTr,
+        detail: res.message,
         onConfirmPreview: () => completePackageGrant(pkg, 'preview_alpha_token'),
       });
       return;
@@ -172,6 +174,7 @@ export const Shop: React.FC = () => {
         title: `${pack.gems} 💎 ${pack.titleTr}`,
         priceLabel,
         description: `Anında +${pack.gems} Elmas hesabına eklenir.`,
+        detail: res.message,
         onConfirmPreview: () => {
           purchaseGemPack(pack.id, 'preview_alpha_token');
           setBearNotice({
@@ -1648,12 +1651,12 @@ export const Shop: React.FC = () => {
               </div>
             </div>
 
-            <p className="text-[11px] font-medium text-slate-500 leading-snug">
+            <p className="text-[11px] font-medium text-slate-600 leading-snug">
               {canUseTestPreview
                 ? 'Play Console -> Para Kazanma panelinde bu SKU tanımlandığında gerçek Google Play ödeme penceresi açılır. Kurucu hesabıyla test önizlemesi aktiftir.'
                 : !isPlayConnected
                 ? 'Bu üyelik/paket Android Google Play uygulaması üzerinden gerçek ödeme ile satın alınabilir. Tarayıcı önizlemesinde güvenlik nedeniyle ücretsiz açma kapalıdır.'
-                : 'Bu ürün şu anda Google Play Mağazasında etkinleşiyor veya Play Store bağlantısı kurulamadı. İnternet bağlantını kontrol edip tekrar deneyebilirsin.'}
+                : `${pendingPlayPreview.detail ? pendingPlayPreview.detail + ' — ' : ''}Uygulama Google Play Mağazasından indirildiğinde ve Play Console ürün durumu Etkin olduğunda ödeme penceresi otomatik açılır.`}
             </p>
 
             <div className="space-y-2">
@@ -1667,6 +1670,17 @@ export const Shop: React.FC = () => {
                   className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#FFC700] to-[#FFB800] text-slate-950 font-black text-xs shadow-md active:scale-95 transition"
                 >
                   ✨ Kurucu / Test Önizlemesi ile Aç
+                </button>
+              )}
+              {isPlayConnected && (
+                <button
+                  onClick={() => {
+                    setPendingPlayPreview(null);
+                    handleRestorePlay();
+                  }}
+                  className="w-full py-2.5 rounded-2xl bg-amber-100 text-amber-900 font-black text-xs active:scale-95 transition"
+                >
+                  🔄 Play Store Alımlarını Geri Yükle
                 </button>
               )}
               <button

@@ -11,30 +11,9 @@ declare global {
       isAvailable: () => boolean;
       showInterstitial: (callbackId: string) => void;
       showRewarded: (callbackId: string) => void;
-      setAdPersonalization?: (allowPersonalized: boolean) => void;
     };
     __knowzaUnityAdResult?: (callbackId: string, shown: boolean, rewarded: boolean) => void;
-  }
-}
-
-const AD_PERSONALIZATION_KEY = 'knowza_ad_personalization';
-
-export function getUnityAdPersonalization(): boolean {
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem(AD_PERSONALIZATION_KEY) === 'true';
-  } catch {
-    return false;
-  }
-}
-
-export function setUnityAdPersonalization(allowPersonalized: boolean): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(AD_PERSONALIZATION_KEY, allowPersonalized ? 'true' : 'false');
-    }
-    window.KnowzaNativeAds?.setAdPersonalization?.(allowPersonalized);
-  } catch {
-    // ignore storage/bridge issues on non-Android environments
+    __knowzaUnityAdStarted?: (callbackId: string) => void;
   }
 }
 
@@ -48,6 +27,43 @@ if (typeof window !== 'undefined') {
   };
 }
 
+const INTERSTITIAL_STORAGE_KEY = 'knowza_last_interstitial_ms';
+let lastInterstitialShownMs = 0;
+
+function readLastInterstitialMs(): number {
+  if (lastInterstitialShownMs > 0) return lastInterstitialShownMs;
+  if (typeof window === 'undefined') return 0;
+  try {
+    const raw = window.sessionStorage.getItem(INTERSTITIAL_STORAGE_KEY);
+    const parsed = raw ? Number(raw) : 0;
+    if (Number.isFinite(parsed) && parsed > 0) {
+      lastInterstitialShownMs = parsed;
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 0;
+}
+
+export function markInterstitialShown(): void {
+  const now = Date.now();
+  lastInterstitialShownMs = now;
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(INTERSTITIAL_STORAGE_KEY, String(now));
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+export function canShowTimedInterstitial(cooldownMs = 120_000): boolean {
+  const last = readLastInterstitialMs();
+  if (last <= 0) return true;
+  return Date.now() - last >= cooldownMs;
+}
+
 export function isNativeUnityAdsAvailable(): boolean {
   return typeof window !== 'undefined' && Boolean(window.KnowzaNativeAds?.isAvailable?.());
 }
@@ -59,7 +75,7 @@ export function showUnityInterstitial(): Promise<boolean> {
     const timeout = window.setTimeout(() => {
       pendingCallbacks.delete(id);
       resolve(false);
-    }, 10000);
+    }, 60000);
 
     pendingCallbacks.set(id, (shown) => {
       window.clearTimeout(timeout);
@@ -83,7 +99,7 @@ export function showUnityRewarded(): Promise<boolean> {
     const timeout = window.setTimeout(() => {
       pendingCallbacks.delete(id);
       resolve(false);
-    }, 15000);
+    }, 90000);
 
     pendingCallbacks.set(id, (shown, rewarded) => {
       window.clearTimeout(timeout);

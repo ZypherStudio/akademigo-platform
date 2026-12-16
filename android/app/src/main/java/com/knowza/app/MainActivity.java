@@ -14,6 +14,7 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
@@ -40,11 +41,16 @@ import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryProductDetailsResult;
 import com.android.billingclient.api.QueryPurchasesParams;
 import com.getcapacitor.BridgeActivity;
-import com.unity3d.ads.IUnityAdsInitializationListener;
-import com.unity3d.ads.IUnityAdsLoadListener;
-import com.unity3d.ads.IUnityAdsShowListener;
-import com.unity3d.ads.UnityAds;
-import com.unity3d.ads.UnityAdsShowOptions;
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.RequestConfiguration;
+import com.google.android.gms.ads.interstitial.InterstitialAd;
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -55,12 +61,11 @@ import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
 
-    private static final String INTERSTITIAL_PLACEMENT = "Interstitial_Android";
-    private static final String INTERSTITIAL_FALLBACK = "video";
-    private static final String REWARDED_PLACEMENT = "Rewarded_Android";
-    private static final String REWARDED_FALLBACK = "rewardedVideo";
+    private static final String TAG_ADMOB = "KnowzaAdMob";
     private static final int REQ_RECORD_AUDIO = 902;
 
+    private static volatile boolean adsSdkInitialized = false;
+    private KnowzaAdsBridge adsBridge;
     private KnowzaVoiceBridge voiceBridge;
     private String pendingMicCallbackId = null;
     private String pendingMicLang = "tr-TR";
@@ -97,25 +102,6 @@ public class MainActivity extends BridgeActivity {
             ViewCompat.requestApplyInsets(rootContent);
         }
 
-        String unityGameId = getString(R.string.unity_game_id);
-        boolean testMode = getResources().getBoolean(R.bool.unity_test_mode);
-        UnityAds.initialize(getApplicationContext(), unityGameId, testMode, new IUnityAdsInitializationListener() {
-            @Override
-            public void onInitializationComplete() {
-                UnityAds.load(INTERSTITIAL_PLACEMENT, new IUnityAdsLoadListener() {
-                    @Override public void onUnityAdsAdLoaded(String placementId) {}
-                    @Override public void onUnityAdsFailedToLoad(String placementId, UnityAds.UnityAdsLoadError error, String message) {}
-                });
-                UnityAds.load(REWARDED_PLACEMENT, new IUnityAdsLoadListener() {
-                    @Override public void onUnityAdsAdLoaded(String placementId) {}
-                    @Override public void onUnityAdsFailedToLoad(String placementId, UnityAds.UnityAdsLoadError error, String message) {}
-                });
-            }
-
-            @Override
-            public void onInitializationFailed(UnityAds.UnityAdsInitializationError error, String message) {}
-        });
-
         if (Build.VERSION.SDK_INT >= 33) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -135,8 +121,9 @@ public class MainActivity extends BridgeActivity {
                     new KnowzaWidgetBridge(getApplicationContext()),
                     "KnowzaNativeWidget"
                 );
+                adsBridge = new KnowzaAdsBridge(this, webView);
                 webView.addJavascriptInterface(
-                    new KnowzaAdsBridge(this, webView),
+                    adsBridge,
                     "KnowzaNativeAds"
                 );
                 webView.addJavascriptInterface(
@@ -154,6 +141,19 @@ public class MainActivity extends BridgeActivity {
                 );
             }
         }
+
+        RequestConfiguration adConfig = new RequestConfiguration.Builder()
+            .setTestDeviceIds(Collections.singletonList("7B15B14352D5F2E8450B72D8CD2FD0B9"))
+            .build();
+        MobileAds.setRequestConfiguration(adConfig);
+
+        MobileAds.initialize(getApplicationContext(), initializationStatus -> {
+            adsSdkInitialized = true;
+            Log.i(TAG_ADMOB, "Google Mobile Ads initialized.");
+            if (adsBridge != null) {
+                adsBridge.preloadAds();
+            }
+        });
     }
 
     @Override
@@ -265,15 +265,23 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * Native Unity Ads JavaScript bridge for Interstitial and Rewarded mobile app ads.
+     * Native Google AdMob JavaScript bridge for Interstitial and Rewarded Android app ads.
      */
     public static class KnowzaAdsBridge {
         private final Activity activity;
         private final WebView webView;
+        private final String interstitialUnitId;
+        private final String rewardedUnitId;
+        private InterstitialAd cachedInterstitial;
+        private RewardedAd cachedRewarded;
+        private boolean loadingInterstitial = false;
+        private boolean loadingRewarded = false;
 
         public KnowzaAdsBridge(Activity activity, WebView webView) {
             this.activity = activity;
             this.webView = webView;
+            this.interstitialUnitId = activity.getString(R.string.admob_interstitial_id);
+            this.rewardedUnitId = activity.getString(R.string.admob_rewarded_id);
         }
 
         private void notifyJs(String callbackId, boolean shown, boolean rewarded) {
@@ -285,69 +293,160 @@ public class MainActivity extends BridgeActivity {
             });
         }
 
+        private void notifyStarted(String callbackId) {
+            activity.runOnUiThread(() -> {
+                String safeId = callbackId.replace("'", "");
+                String js = "if (window.__knowzaUnityAdStarted) window.__knowzaUnityAdStarted('"
+                    + safeId + "');";
+                webView.evaluateJavascript(js, null);
+            });
+        }
+
+        public void preloadAds() {
+            activity.runOnUiThread(() -> {
+                loadInterstitialInternal(null);
+                loadRewardedInternal(null);
+            });
+        }
+
+        private void loadInterstitialInternal(String showOnReadyCallbackId) {
+            if (cachedInterstitial != null) {
+                if (showOnReadyCallbackId != null) {
+                    InterstitialAd ad = cachedInterstitial;
+                    cachedInterstitial = null;
+                    presentInterstitial(ad, showOnReadyCallbackId);
+                }
+                return;
+            }
+            if (loadingInterstitial && showOnReadyCallbackId == null) {
+                return;
+            }
+            loadingInterstitial = true;
+            AdRequest request = new AdRequest.Builder().build();
+            InterstitialAd.load(activity, interstitialUnitId, request, new InterstitialAdLoadCallback() {
+                @Override
+                public void onAdLoaded(InterstitialAd ad) {
+                    loadingInterstitial = false;
+                    Log.i(TAG_ADMOB, "Interstitial ad loaded.");
+                    if (showOnReadyCallbackId != null) {
+                        presentInterstitial(ad, showOnReadyCallbackId);
+                    } else {
+                        cachedInterstitial = ad;
+                    }
+                }
+
+                @Override
+                public void onAdFailedToLoad(LoadAdError err) {
+                    loadingInterstitial = false;
+                    cachedInterstitial = null;
+                    Log.w(TAG_ADMOB, "Interstitial failed to load (" + err.getCode() + "): " + err.getMessage());
+                    if (showOnReadyCallbackId != null) {
+                        notifyJs(showOnReadyCallbackId, false, false);
+                    }
+                }
+            });
+        }
+
+        private void presentInterstitial(InterstitialAd ad, String callbackId) {
+            ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                @Override
+                public void onAdShowedFullScreenContent() {
+                    notifyStarted(callbackId);
+                }
+
+                @Override
+                public void onAdDismissedFullScreenContent() {
+                    notifyJs(callbackId, true, true);
+                    loadInterstitialInternal(null);
+                }
+
+                @Override
+                public void onAdFailedToShowFullScreenContent(AdError err) {
+                    Log.w(TAG_ADMOB, "Interstitial failed to show: " + err.getMessage());
+                    notifyJs(callbackId, false, false);
+                    loadInterstitialInternal(null);
+                }
+            });
+            ad.show(activity);
+        }
+
+        private void loadRewardedInternal(String showOnReadyCallbackId) {
+            if (cachedRewarded != null) {
+                if (showOnReadyCallbackId != null) {
+                    RewardedAd ad = cachedRewarded;
+                    cachedRewarded = null;
+                    presentRewarded(ad, showOnReadyCallbackId);
+                }
+                return;
+            }
+            if (loadingRewarded && showOnReadyCallbackId == null) {
+                return;
+            }
+            loadingRewarded = true;
+            AdRequest request = new AdRequest.Builder().build();
+            RewardedAd.load(activity, rewardedUnitId, request, new RewardedAdLoadCallback() {
+                @Override
+                public void onAdLoaded(RewardedAd ad) {
+                    loadingRewarded = false;
+                    Log.i(TAG_ADMOB, "Rewarded ad loaded.");
+                    if (showOnReadyCallbackId != null) {
+                        presentRewarded(ad, showOnReadyCallbackId);
+                    } else {
+                        cachedRewarded = ad;
+                    }
+                }
+
+                @Override
+                public void onAdFailedToLoad(LoadAdError err) {
+                    loadingRewarded = false;
+                    cachedRewarded = null;
+                    Log.w(TAG_ADMOB, "Rewarded failed to load (" + err.getCode() + "): " + err.getMessage());
+                    if (showOnReadyCallbackId != null) {
+                        notifyJs(showOnReadyCallbackId, false, false);
+                    }
+                }
+            });
+        }
+
+        private void presentRewarded(RewardedAd ad, String callbackId) {
+            final boolean[] earned = { false };
+            ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                @Override
+                public void onAdShowedFullScreenContent() {
+                    notifyStarted(callbackId);
+                }
+
+                @Override
+                public void onAdDismissedFullScreenContent() {
+                    notifyJs(callbackId, true, earned[0]);
+                    loadRewardedInternal(null);
+                }
+
+                @Override
+                public void onAdFailedToShowFullScreenContent(AdError err) {
+                    Log.w(TAG_ADMOB, "Rewarded failed to show: " + err.getMessage());
+                    notifyJs(callbackId, false, false);
+                    loadRewardedInternal(null);
+                }
+            });
+            ad.show(activity, rewardItem -> {
+                earned[0] = true;
+            });
+        }
+
         @JavascriptInterface
         public boolean isAvailable() {
-            return UnityAds.isInitialized();
+            return adsSdkInitialized || interstitialUnitId != null;
         }
 
         @JavascriptInterface
         public void showInterstitial(String callbackId) {
-            showPlacementWithFallback(INTERSTITIAL_PLACEMENT, INTERSTITIAL_FALLBACK, callbackId);
+            activity.runOnUiThread(() -> loadInterstitialInternal(callbackId));
         }
 
         @JavascriptInterface
         public void showRewarded(String callbackId) {
-            showPlacementWithFallback(REWARDED_PLACEMENT, REWARDED_FALLBACK, callbackId);
-        }
-
-        private void showPlacementWithFallback(String primaryPlacement, String fallbackPlacement, String callbackId) {
-            activity.runOnUiThread(() -> {
-                if (!UnityAds.isInitialized()) {
-                    notifyJs(callbackId, false, false);
-                    return;
-                }
-                loadAndShow(primaryPlacement, fallbackPlacement, callbackId);
-            });
-        }
-
-        private void loadAndShow(String placementId, String fallbackPlacement, String callbackId) {
-            UnityAds.load(placementId, new IUnityAdsLoadListener() {
-                @Override
-                public void onUnityAdsAdLoaded(String pid) {
-                    UnityAds.show(activity, pid, new UnityAdsShowOptions(), new IUnityAdsShowListener() {
-                        @Override
-                        public void onUnityAdsShowFailure(String p, UnityAds.UnityAdsShowError err, String msg) {
-                            if (fallbackPlacement != null && !fallbackPlacement.equals(placementId)) {
-                                loadAndShow(fallbackPlacement, null, callbackId);
-                            } else {
-                                notifyJs(callbackId, false, false);
-                            }
-                        }
-
-                        @Override
-                        public void onUnityAdsShowStart(String p) {}
-
-                        @Override
-                        public void onUnityAdsShowClick(String p) {}
-
-                        @Override
-                        public void onUnityAdsShowComplete(String p, UnityAds.UnityAdsShowCompletionState state) {
-                            boolean completed = state == UnityAds.UnityAdsShowCompletionState.COMPLETED;
-                            boolean isInterstitial = INTERSTITIAL_PLACEMENT.equals(placementId) || INTERSTITIAL_FALLBACK.equals(placementId);
-                            notifyJs(callbackId, true, isInterstitial ? (completed || state == UnityAds.UnityAdsShowCompletionState.SKIPPED) : completed);
-                        }
-                    });
-                }
-
-                @Override
-                public void onUnityAdsFailedToLoad(String pid, UnityAds.UnityAdsLoadError err, String msg) {
-                    if (fallbackPlacement != null && !fallbackPlacement.equals(placementId)) {
-                        loadAndShow(fallbackPlacement, null, callbackId);
-                    } else {
-                        notifyJs(callbackId, false, false);
-                    }
-                }
-            });
+            activity.runOnUiThread(() -> loadRewardedInternal(callbackId));
         }
     }
 
@@ -367,10 +466,17 @@ public class MainActivity extends BridgeActivity {
             this.activity = activity;
             this.webView = webView;
             this.billingClient = BillingClient.newBuilder(activity.getApplicationContext())
-                .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                .enablePendingPurchases(
+                    PendingPurchasesParams.newBuilder()
+                        .enableOneTimeProducts()
+                        .enablePrepaidPlans()
+                        .build()
+                )
                 .enableAutoServiceReconnection()
                 .setListener(this)
                 .build();
+            // Pre-warm Play Billing connection on startup
+            ensureConnected(() -> {}, null);
         }
 
         private String escapeJs(String value) {
@@ -402,7 +508,7 @@ public class MainActivity extends BridgeActivity {
             });
         }
 
-        private void ensureConnected(Runnable onReady, Runnable onUnavailable) {
+        private void ensureConnected(Runnable onReady, java.util.function.Consumer<String> onUnavailable) {
             if (billingClient.isReady()) {
                 onReady.run();
                 return;
@@ -413,7 +519,9 @@ public class MainActivity extends BridgeActivity {
                     if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
                         onReady.run();
                     } else if (onUnavailable != null) {
-                        onUnavailable.run();
+                        String msg = "Play Billing bağlantı hatası (" + result.getResponseCode() + "): "
+                            + (result.getDebugMessage() != null ? result.getDebugMessage() : "");
+                        onUnavailable.accept(msg);
                     }
                 }
 
@@ -521,7 +629,7 @@ public class MainActivity extends BridgeActivity {
                 } catch (Exception e) {
                     // ignore invalid payload
                 }
-            }, () -> {});
+            }, err -> {});
         }
 
         @JavascriptInterface
@@ -553,14 +661,18 @@ public class MainActivity extends BridgeActivity {
                 billingClient.queryProductDetailsAsync(params, (res, productDetailsResult) -> {
                     List<ProductDetails> list = productDetailsResult != null ? productDetailsResult.getProductDetailsList() : null;
                     if (res.getResponseCode() != BillingClient.BillingResponseCode.OK || list == null || list.isEmpty()) {
-                        notifyPurchaseJs(callbackId, "UNAVAILABLE", productId, "", "Play Console SKU not yet active: " + productId);
+                        String detail = "Play Billing (" + res.getResponseCode() + "): "
+                            + (res.getDebugMessage() != null && !res.getDebugMessage().isEmpty()
+                                ? res.getDebugMessage()
+                                : "SKU bulunamadı/aktif değil: " + productId);
+                        notifyPurchaseJs(callbackId, "UNAVAILABLE", productId, "", detail);
                         return;
                     }
                     ProductDetails details = list.get(0);
                     productCache.put(productId, details);
                     startFlowWithDetails(details, callbackId, productId);
                 });
-            }, () -> notifyPurchaseJs(callbackId, "UNAVAILABLE", productId, "", "Google Play Billing unavailable on this device."));
+            }, errMsg -> notifyPurchaseJs(callbackId, "UNAVAILABLE", productId, "", errMsg));
         }
 
         private void startFlowWithDetails(ProductDetails details, String callbackId, String productId) {
@@ -599,8 +711,13 @@ public class MainActivity extends BridgeActivity {
                 notifyPurchaseJs(pendingCallbackId, "CANCELED", pendingProductId, "", "Satın alma iptal edildi.");
                 return;
             }
+            if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+                notifyPurchaseJs(pendingCallbackId, "PURCHASED", pendingProductId, "already_owned_play_store", "Bu ürün Google Play hesabında zaten aktif.");
+                return;
+            }
             if (code != BillingClient.BillingResponseCode.OK || purchases == null || purchases.isEmpty()) {
-                notifyPurchaseJs(pendingCallbackId, "ERROR", pendingProductId, "", billingResult.getDebugMessage());
+                String errMsg = "Play Ödeme Hatası (" + code + "): " + billingResult.getDebugMessage();
+                notifyPurchaseJs(pendingCallbackId, "ERROR", pendingProductId, "", errMsg);
                 return;
             }
 
@@ -677,7 +794,7 @@ public class MainActivity extends BridgeActivity {
                         notifyRestoreJs(callbackId, ownedIds, tokenMap);
                     });
                 });
-            }, () -> notifyRestoreJs(callbackId, Collections.emptyList(), Collections.emptyMap()));
+            }, err -> notifyRestoreJs(callbackId, Collections.emptyList(), Collections.emptyMap()));
         }
     }
 

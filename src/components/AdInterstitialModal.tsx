@@ -10,6 +10,7 @@ import {
 } from '../utils/adsterra';
 import {
   isNativeUnityAdsAvailable,
+  markInterstitialShown,
   showUnityInterstitial,
   showUnityRewarded,
 } from '../utils/unityAds';
@@ -40,6 +41,10 @@ export const AdInterstitialModal: React.FC<AdInterstitialModalProps> = ({
     if (mode === 'interstitial' && (stats.isPro || stats.isFounder || stats.hasAdFree)) {
       onClose();
       return;
+    }
+
+    if (mode === 'interstitial') {
+      markInterstitialShown();
     }
 
     let cancelled = false;

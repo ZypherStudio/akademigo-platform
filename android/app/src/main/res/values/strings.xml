@@ -5,6 +5,9 @@
     <string name="title_activity_main">Knowza</string>
     <string name="package_name">com.knowza.app</string>
     <string name="custom_url_scheme">com.knowza.app</string>
+    <string name="admob_app_id">ca-app-pub-3063026586615663~2085976276</string>
+    <string name="admob_interstitial_id">ca-app-pub-3063026586615663/8469395108</string>
+    <string name="admob_rewarded_id">ca-app-pub-3063026586615663/4530150099</string>
     <string name="unity_game_id">800440695</string>
     <bool name="unity_test_mode">false</bool>
 </resources>

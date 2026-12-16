@@ -35,7 +35,7 @@ import {
   onSnapshot,
   Firestore,
 } from 'firebase/firestore';
-import { AvatarFrameId, KnowzaCostume, StudyNote, UserStats } from '../types';
+import { AvatarFrameId, KahootCategory, KnowzaCostume, StudyNote, UserStats } from '../types';
 import {
   getDisplayIdentity,
   isBlockedFakeAccount,
@@ -954,4 +954,297 @@ export function subscribeFirestoreDuelRoom(
       onUpdate(snap.data() as LiveDuelRoom);
     }
   });
+}
+
+// ─── Multi-Player Kahoot Arena Rooms (2-20 Friends on Firestore) ─────────────
+
+export type ArenaRoomStatus = 'lobby' | 'question' | 'round_result' | 'podium';
+
+export interface LiveArenaRoom {
+  pin: string;
+  hostId: string;
+  hostName: string;
+  quizSetId: KahootCategory;
+  difficultyTier: number;
+  questionCount: number;
+  questionIndices: number[];
+  status: ArenaRoomStatus;
+  currentQIndex: number;
+  questionStartedAtMs: number;
+  maxPlayers: number;
+  createdAt: string;
+}
+
+export interface LiveArenaPlayer {
+  uid: string;
+  name: string;
+  costume: KnowzaCostume;
+  frameId: AvatarFrameId;
+  score: number;
+  streak: number;
+  lastQIndex: number;
+  lastAnswerCorrect: boolean;
+  lastEarnedPoints: number;
+  finished: boolean;
+  joinedAt: string;
+}
+
+export function normalizeArenaPin(raw: string): string {
+  const cleaned = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!cleaned) return '';
+  if (/^KA-[0-9]{4,6}$/.test(cleaned)) return cleaned;
+  const digitsOnly = cleaned.replace(/^KA-?/, '');
+  if (/^[0-9]{4,6}$/.test(digitsOnly)) return `KA-${digitsOnly}`;
+  return cleaned;
+}
+
+export async function createFirestoreArenaRoom(params: {
+  playerName: string;
+  costume: KnowzaCostume;
+  frameId: AvatarFrameId;
+  quizSetId: KahootCategory;
+  difficultyTier: number;
+  questionCount: number;
+  questionIndices: number[];
+}): Promise<{ room?: LiveArenaRoom; myUid?: string; error?: string }> {
+  const instances = getFirebaseInstances();
+  const myUid = instances?.auth.currentUser?.uid;
+  if (!instances || !myUid) {
+    return { error: 'Canlı çok oyunculu Kahoot odası için Firebase oturumu ve internet bağlantısı gerekli.' };
+  }
+
+  try {
+    const pin = `KA-${Math.floor(10000 + Math.random() * 90000)}`;
+    const nowIso = new Date().toISOString();
+    const safeName = String(params.playerName || 'Oda Sahibi').trim().slice(0, 100) || 'Oda Sahibi';
+    const safeIndices = Array.isArray(params.questionIndices)
+      ? params.questionIndices.slice(0, 20).map((n) => Math.max(0, Math.min(10000, Math.floor(Number(n || 0)))))
+      : [];
+
+    const room: LiveArenaRoom = {
+      pin,
+      hostId: myUid,
+      hostName: safeName,
+      quizSetId: params.quizSetId,
+      difficultyTier: Math.max(1, Math.min(4, Number(params.difficultyTier || 1))),
+      questionCount: Math.max(1, Math.min(20, Math.floor(Number(params.questionCount || 5)))),
+      questionIndices: safeIndices,
+      status: 'lobby',
+      currentQIndex: 0,
+      questionStartedAtMs: Date.now(),
+      maxPlayers: 20,
+      createdAt: nowIso,
+    };
+
+    const hostPlayer: LiveArenaPlayer = {
+      uid: myUid,
+      name: safeName,
+      costume: params.costume || 'classic',
+      frameId: params.frameId || 'none',
+      score: 0,
+      streak: 0,
+      lastQIndex: -1,
+      lastAnswerCorrect: false,
+      lastEarnedPoints: 0,
+      finished: false,
+      joinedAt: nowIso,
+    };
+
+    await withFirestoreTimeout(
+      Promise.all([
+        setDoc(doc(instances.db, 'arena_rooms', pin), room),
+        setDoc(doc(instances.db, 'arena_rooms', pin, 'players', myUid), hostPlayer),
+      ]),
+      6000,
+      'createArenaRoom'
+    );
+
+    return { room, myUid };
+  } catch (err) {
+    return { error: (err as { message?: string })?.message || 'Canlı arena odası kurulamadı.' };
+  }
+}
+
+export async function joinFirestoreArenaRoom(params: {
+  pin: string;
+  playerName: string;
+  costume: KnowzaCostume;
+  frameId: AvatarFrameId;
+}): Promise<{ room?: LiveArenaRoom; myUid?: string; error?: string }> {
+  const instances = getFirebaseInstances();
+  const myUid = instances?.auth.currentUser?.uid;
+  if (!instances || !myUid) {
+    return { error: 'Odaya katılmak için hesabınla giriş yapmış ve internete bağlı olmalısın.' };
+  }
+
+  const cleanPin = normalizeArenaPin(params.pin);
+  if (!/^KA-[0-9]{4,6}$/.test(cleanPin)) {
+    return { error: 'Geçerli bir Kahoot Oda PIN kodu yaz (örn: KA-48291 veya 48291).' };
+  }
+
+  try {
+    const roomRef = doc(instances.db, 'arena_rooms', cleanPin);
+    const snap = await withFirestoreTimeout(getDoc(roomRef), 6000, 'joinArenaGet');
+    if (!snap.exists()) {
+      return { error: 'Bu PIN koduna sahip canlı Kahoot odası bulunamadı.' };
+    }
+    const room = snap.data() as LiveArenaRoom;
+    if (room.status === 'podium') {
+      return { error: 'Bu oda yarışmayı tamamladı. Yeni oda kurarak tekrar oynayabilirsiniz.' };
+    }
+
+    const playersSnap = await withFirestoreTimeout(
+      getDocs(collection(instances.db, 'arena_rooms', cleanPin, 'players')),
+      5000,
+      'joinArenaPlayersCount'
+    );
+    const alreadyInRoom = playersSnap.docs.some((d) => d.id === myUid);
+    if (!alreadyInRoom && playersSnap.size >= (room.maxPlayers || 20)) {
+      return { error: 'Bu Kahoot odası maksimum kapasiteye (20 kişi) ulaşmış.' };
+    }
+
+    if (!alreadyInRoom) {
+      const nowIso = new Date().toISOString();
+      const safeName = String(params.playerName || 'Yarışmacı').trim().slice(0, 100) || 'Yarışmacı';
+      const playerDoc: LiveArenaPlayer = {
+        uid: myUid,
+        name: safeName,
+        costume: params.costume || 'classic',
+        frameId: params.frameId || 'none',
+        score: 0,
+        streak: 0,
+        lastQIndex: -1,
+        lastAnswerCorrect: false,
+        lastEarnedPoints: 0,
+        finished: false,
+        joinedAt: nowIso,
+      };
+      await withFirestoreTimeout(
+        setDoc(doc(instances.db, 'arena_rooms', cleanPin, 'players', myUid), playerDoc),
+        6000,
+        'joinArenaSetPlayer'
+      );
+    }
+
+    return { room, myUid };
+  } catch (err) {
+    return { error: (err as { message?: string })?.message || 'Odaya bağlanılamadı.' };
+  }
+}
+
+export function subscribeFirestoreArenaRoom(
+  pin: string,
+  onRoom: (room: LiveArenaRoom | null) => void,
+  onPlayers: (players: LiveArenaPlayer[]) => void
+): (() => void) | null {
+  const instances = getFirebaseInstances();
+  const cleanPin = normalizeArenaPin(pin);
+  if (!instances || !cleanPin) return null;
+
+  const roomRef = doc(instances.db, 'arena_rooms', cleanPin);
+  const playersCol = collection(instances.db, 'arena_rooms', cleanPin, 'players');
+
+  const unsubRoom = onSnapshot(roomRef, (snap) => {
+    onRoom(snap.exists() ? (snap.data() as LiveArenaRoom) : null);
+  });
+
+  const unsubPlayers = onSnapshot(playersCol, (snap) => {
+    const list: LiveArenaPlayer[] = [];
+    snap.forEach((docSnap) => {
+      list.push(docSnap.data() as LiveArenaPlayer);
+    });
+    list.sort((a, b) => b.score - a.score || a.joinedAt.localeCompare(b.joinedAt));
+    onPlayers(list);
+  });
+
+  return () => {
+    unsubRoom();
+    unsubPlayers();
+  };
+}
+
+export async function updateFirestoreArenaRoomState(
+  pin: string,
+  patch: Partial<Pick<
+    LiveArenaRoom,
+    'status' | 'currentQIndex' | 'questionStartedAtMs' | 'quizSetId' | 'difficultyTier' | 'questionCount' | 'questionIndices'
+  >>
+): Promise<boolean> {
+  const instances = getFirebaseInstances();
+  const cleanPin = normalizeArenaPin(pin);
+  if (!instances || !cleanPin) return false;
+
+  try {
+    const cleanPatch: Partial<LiveArenaRoom> = { ...patch };
+    if (patch.currentQIndex !== undefined) {
+      cleanPatch.currentQIndex = Math.max(0, Math.min(20, Math.floor(patch.currentQIndex)));
+    }
+    if (patch.questionIndices !== undefined) {
+      cleanPatch.questionIndices = patch.questionIndices
+        .slice(0, 20)
+        .map((n) => Math.max(0, Math.min(10000, Math.floor(Number(n || 0)))));
+    }
+    await withFirestoreTimeout(
+      updateDoc(doc(instances.db, 'arena_rooms', cleanPin), cleanPatch as Record<string, any>),
+      5000,
+      'updateArenaRoomState'
+    );
+    return true;
+  } catch (err) {
+    console.warn('[Firestore Arena State Warning]', err);
+    return false;
+  }
+}
+
+export async function submitFirestoreArenaPlayerProgress(
+  pin: string,
+  params: {
+    score: number;
+    streak: number;
+    lastQIndex: number;
+    lastAnswerCorrect: boolean;
+    lastEarnedPoints: number;
+    finished: boolean;
+  }
+): Promise<boolean> {
+  const instances = getFirebaseInstances();
+  const myUid = instances?.auth.currentUser?.uid;
+  const cleanPin = normalizeArenaPin(pin);
+  if (!instances || !myUid || !cleanPin) return false;
+
+  try {
+    await withFirestoreTimeout(
+      updateDoc(doc(instances.db, 'arena_rooms', cleanPin, 'players', myUid), {
+        score: Math.max(0, Math.floor(params.score)),
+        streak: Math.max(0, Math.floor(params.streak)),
+        lastQIndex: Math.max(-1, Math.min(20, Math.floor(params.lastQIndex))),
+        lastAnswerCorrect: Boolean(params.lastAnswerCorrect),
+        lastEarnedPoints: Math.max(0, Math.min(1500, Math.floor(params.lastEarnedPoints))),
+        finished: Boolean(params.finished),
+      }),
+      4500,
+      'submitArenaProgress'
+    );
+    return true;
+  } catch (err) {
+    console.warn('[Firestore Arena Score Warning]', err);
+    return false;
+  }
+}
+
+export async function leaveFirestoreArenaRoom(pin: string): Promise<void> {
+  const instances = getFirebaseInstances();
+  const myUid = instances?.auth.currentUser?.uid;
+  const cleanPin = normalizeArenaPin(pin);
+  if (!instances || !myUid || !cleanPin) return;
+
+  try {
+    await withFirestoreTimeout(
+      deleteDoc(doc(instances.db, 'arena_rooms', cleanPin, 'players', myUid)),
+      4000,
+      'leaveArenaRoom'
+    );
+  } catch {
+    // ignore cleanup errors
+  }
 }

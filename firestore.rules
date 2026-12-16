@@ -59,6 +59,39 @@ service cloud.firestore {
     //   - guest: map | null (required, null while waiting, DuelPlayer when joined)
     //   - createdAt: string (required, immutable, ISO 8601 <= 40 chars)
     //
+    // Collection: arena_rooms
+    // Document ID: {pin} (matches ^KA-[0-9]{4,6}$)
+    // Purpose: Synchronous multi-player Kahoot Arena rooms (2-20 players).
+    // Fields:
+    //   - pin: string (required, immutable, == pin)
+    //   - hostId: string (required, immutable, 1..128 chars, == request.auth.uid on create)
+    //   - hostName: string (required, 1..100 chars)
+    //   - quizSetId: string (required, 'matematik' | 'geometri' | 'kpss' | 'kodlama' | 'yds' | 'lgs' | 'karma')
+    //   - difficultyTier: number (required, 1..4)
+    //   - questionCount: number (required, 1..20)
+    //   - questionIndices: list (required, size 0..20)
+    //   - status: string (required, 'lobby' | 'question' | 'round_result' | 'podium')
+    //   - currentQIndex: int (required, 0..20)
+    //   - questionStartedAtMs: number (required, >= 0)
+    //   - maxPlayers: number (required, 2..20)
+    //   - createdAt: string (required, immutable, ISO 8601 <= 40 chars)
+    //
+    // Subcollection: arena_rooms/{pin}/players
+    // Document ID: {playerUid} (Firebase Auth UID)
+    // Purpose: Per-player score, streak, and answer progress in an arena room (non-PII).
+    // Fields:
+    //   - uid: string (required, immutable, == playerUid, == request.auth.uid)
+    //   - name: string (required, 1..100 chars)
+    //   - costume: string (required, valid KnowzaCostume enum)
+    //   - frameId: string (required, valid AvatarFrameId enum)
+    //   - score: number (required, 0..100000, monotonic +0..1500 per update)
+    //   - streak: number (required, 0..100)
+    //   - lastQIndex: int (required, -1..20, monotonic >= previous)
+    //   - lastAnswerCorrect: bool (required)
+    //   - lastEarnedPoints: number (required, 0..1500)
+    //   - finished: bool (required)
+    //   - joinedAt: string (required, immutable, ISO 8601 <= 40 chars)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -378,6 +411,96 @@ service cloud.firestore {
         );
     }
 
+    function isValidArenaRoom(data, pin) {
+      return pin.matches('^KA-[0-9]{4,6}$') &&
+        hasRequiredFields(data, [
+          'pin', 'hostId', 'hostName', 'quizSetId', 'difficultyTier',
+          'questionCount', 'questionIndices', 'status', 'currentQIndex',
+          'questionStartedAtMs', 'maxPlayers', 'createdAt'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'pin', 'hostId', 'hostName', 'quizSetId', 'difficultyTier',
+          'questionCount', 'questionIndices', 'status', 'currentQIndex',
+          'questionStartedAtMs', 'maxPlayers', 'createdAt'
+        ]) &&
+        data.pin is string &&
+        data.pin == pin &&
+        data.hostId is string &&
+        data.hostId.size() >= 1 &&
+        data.hostId.size() <= 128 &&
+        data.hostName is string &&
+        data.hostName.size() >= 1 &&
+        data.hostName.size() <= 100 &&
+        data.quizSetId is string &&
+        data.quizSetId in [
+          'matematik', 'geometri', 'kpss', 'kodlama',
+          'yds', 'lgs', 'karma'
+        ] &&
+        data.difficultyTier is number &&
+        data.difficultyTier >= 1 &&
+        data.difficultyTier <= 4 &&
+        data.questionCount is number &&
+        data.questionCount >= 1 &&
+        data.questionCount <= 20 &&
+        data.questionIndices is list &&
+        data.questionIndices.size() <= 20 &&
+        (
+          data.questionIndices.size() == 0 ||
+          (
+            data.questionIndices[0] is int &&
+            data.questionIndices[0] >= 0 &&
+            data.questionIndices[0] <= 10000
+          )
+        ) &&
+        data.status is string &&
+        data.status in ['lobby', 'question', 'round_result', 'podium'] &&
+        data.currentQIndex is int &&
+        data.currentQIndex >= 0 &&
+        data.currentQIndex <= 20 &&
+        data.questionStartedAtMs is number &&
+        data.questionStartedAtMs >= 0 &&
+        data.maxPlayers is number &&
+        data.maxPlayers >= 2 &&
+        data.maxPlayers <= 20 &&
+        isValidDateString(data.createdAt);
+    }
+
+    function isValidArenaPlayer(data, playerUid) {
+      return hasRequiredFields(data, [
+          'uid', 'name', 'costume', 'frameId', 'score', 'streak',
+          'lastQIndex', 'lastAnswerCorrect', 'lastEarnedPoints',
+          'finished', 'joinedAt'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'uid', 'name', 'costume', 'frameId', 'score', 'streak',
+          'lastQIndex', 'lastAnswerCorrect', 'lastEarnedPoints',
+          'finished', 'joinedAt'
+        ]) &&
+        data.uid is string &&
+        data.uid == playerUid &&
+        data.uid == request.auth.uid &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 100 &&
+        isValidCostume(data.costume) &&
+        isValidFrame(data.frameId) &&
+        data.score is number &&
+        data.score >= 0 &&
+        data.score <= 100000 &&
+        data.streak is number &&
+        data.streak >= 0 &&
+        data.streak <= 100 &&
+        data.lastQIndex is int &&
+        data.lastQIndex >= -1 &&
+        data.lastQIndex <= 20 &&
+        data.lastAnswerCorrect is bool &&
+        data.lastEarnedPoints is number &&
+        data.lastEarnedPoints >= 0 &&
+        data.lastEarnedPoints <= 1500 &&
+        data.finished is bool &&
+        isValidDateString(data.joinedAt);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -426,6 +549,53 @@ service cloud.firestore {
         matchesAuthPlayerId(resource.data.host.id) &&
         resource.data.status == 'waiting' &&
         resource.data.guest == null;
+    }
+
+    // Synchronous multi-player Kahoot Arena rooms (2-20 players)
+    match /arena_rooms/{pin} {
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() &&
+        request.query.limit != null &&
+        request.query.limit <= 20;
+      allow create: if isAuthenticated() &&
+        isValidArenaRoom(request.resource.data, pin) &&
+        request.resource.data.hostId == request.auth.uid &&
+        request.resource.data.status == 'lobby' &&
+        request.resource.data.currentQIndex == 0;
+      allow update: if isAuthenticated() &&
+        resource.data.hostId == request.auth.uid &&
+        request.resource.data.hostId == resource.data.hostId &&
+        request.resource.data.pin == resource.data.pin &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        isValidArenaRoom(request.resource.data, pin);
+      allow delete: if isAuthenticated() &&
+        resource.data.hostId == request.auth.uid;
+
+      match /players/{playerUid} {
+        allow read: if isAuthenticated();
+        allow create: if isOwner(playerUid) &&
+          isValidArenaPlayer(request.resource.data, playerUid) &&
+          request.resource.data.score == 0 &&
+          request.resource.data.streak == 0 &&
+          request.resource.data.lastQIndex == -1 &&
+          request.resource.data.lastEarnedPoints == 0 &&
+          request.resource.data.finished == false &&
+          exists(/databases/$(database)/documents/arena_rooms/$(pin)) &&
+          get(/databases/$(database)/documents/arena_rooms/$(pin)).data.status in ['lobby', 'question', 'round_result'];
+        allow update: if isOwner(playerUid) &&
+          uidNotModified() &&
+          request.resource.data.joinedAt == resource.data.joinedAt &&
+          isValidArenaPlayer(request.resource.data, playerUid) &&
+          request.resource.data.score >= resource.data.score &&
+          request.resource.data.score <= resource.data.score + 1500 &&
+          request.resource.data.lastQIndex >= resource.data.lastQIndex;
+        allow delete: if isOwner(playerUid) ||
+          (
+            isAuthenticated() &&
+            exists(/databases/$(database)/documents/arena_rooms/$(pin)) &&
+            get(/databases/$(database)/documents/arena_rooms/$(pin)).data.hostId == request.auth.uid
+          );
+      }
     }
 
     // Default deny all other collections and subcollections

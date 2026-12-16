@@ -26,6 +26,7 @@ const BLOCKED_FAKE_EMAILS = new Set([
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -587,24 +588,31 @@ async function handleApi(req, res, pathname, urlObj) {
   if (req.method === 'POST' && pathname === '/api/duel/room') {
     cleanupExpiredDuelRooms();
     const body = await readJsonBody(req);
-    let code = `GO-${Math.floor(100 + Math.random() * 900)}`;
+    const prefix = body.isPublicMatch ? 'QM-' : 'GO-';
+    let code = `${prefix}${Math.floor(100 + Math.random() * 900)}`;
     while (db.duelRooms[code]) {
-      code = `GO-${Math.floor(100 + Math.random() * 900)}`;
+      code = `${prefix}${Math.floor(100 + Math.random() * 900)}`;
     }
-    const totalPool = Number(body.questionPoolSize || 25);
-    const indices = Array.from({ length: totalPool }, (_, i) => i)
-      .sort(() => 0.5 - Math.random())
-      .slice(0, 5);
+    const totalPool = Number(body.questionPoolSize || 48);
+    const indices =
+      Array.isArray(body.questionIndices) && body.questionIndices.length > 0
+        ? body.questionIndices.slice(0, 5).map((n) => Number(n))
+        : Array.from({ length: totalPool }, (_, i) => i)
+            .sort(() => 0.5 - Math.random())
+            .slice(0, 5);
 
     const room = {
       code,
       status: 'waiting', // waiting | active | finished
+      difficultyTier: Number(body.difficultyTier || 1),
+      isPublicMatch: Boolean(body.isPublicMatch),
       questionIndices: indices,
       host: {
         id: String(body.playerId || crypto.randomBytes(6).toString('hex')),
         name: String(body.playerName || 'Ev Sahibi'),
         elo: Number(body.playerElo || 1000),
         frameId: String(body.frameId || 'none'),
+        costume: String(body.costume || 'classic'),
         score: 0,
         finished: false,
       },
@@ -617,6 +625,93 @@ async function handleApi(req, res, pathname, urlObj) {
     return sendJson(res, 201, { ok: true, room });
   }
 
+  if (req.method === 'POST' && pathname === '/api/duel/matchmake') {
+    cleanupExpiredDuelRooms();
+    const body = await readJsonBody(req);
+    const playerId = String(body.playerId || crypto.randomBytes(6).toString('hex'));
+    const playerElo = Number(body.playerElo || 1000);
+    const difficultyTier = Number(body.difficultyTier || 1);
+    const cutoffMs = Date.now() - 3 * 60 * 1000;
+
+    const candidates = Object.values(db.duelRooms)
+      .filter((r) => {
+        if (!r || r.status !== 'waiting' || r.guest || !r.isPublicMatch) return false;
+        if (!r.host || r.host.id === playerId) return false;
+        const createdMs = r.createdAt ? Date.parse(r.createdAt) : Date.now();
+        return !Number.isFinite(createdMs) || createdMs >= cutoffMs;
+      })
+      .sort((a, b) => {
+        const tierDiff =
+          Math.abs(Number(a.difficultyTier || 1) - difficultyTier) -
+          Math.abs(Number(b.difficultyTier || 1) - difficultyTier);
+        if (tierDiff !== 0) return tierDiff;
+        return (
+          Math.abs(Number(a.host?.elo || 1000) - playerElo) -
+          Math.abs(Number(b.host?.elo || 1000) - playerElo)
+        );
+      });
+
+    if (candidates.length > 0) {
+      const matched = candidates[0];
+      matched.guest = {
+        id: playerId,
+        name: String(body.playerName || 'Rakip'),
+        elo: playerElo,
+        frameId: String(body.frameId || 'none'),
+        costume: String(body.costume || 'classic'),
+        score: 0,
+        finished: false,
+      };
+      matched.status = 'active';
+      persistDb();
+      return sendJson(res, 200, { ok: true, role: 'guest', room: matched });
+    }
+
+    let code = `QM-${Math.floor(1000 + Math.random() * 9000)}`;
+    while (db.duelRooms[code]) {
+      code = `QM-${Math.floor(1000 + Math.random() * 9000)}`;
+    }
+    const totalPool = Number(body.questionPoolSize || 48);
+    const indices =
+      Array.isArray(body.questionIndices) && body.questionIndices.length > 0
+        ? body.questionIndices.slice(0, 5).map((n) => Number(n))
+        : Array.from({ length: totalPool }, (_, i) => i)
+            .sort(() => 0.5 - Math.random())
+            .slice(0, 5);
+
+    const room = {
+      code,
+      status: 'waiting',
+      difficultyTier,
+      isPublicMatch: true,
+      questionIndices: indices,
+      host: {
+        id: playerId,
+        name: String(body.playerName || 'Oyuncu'),
+        elo: playerElo,
+        frameId: String(body.frameId || 'none'),
+        costume: String(body.costume || 'classic'),
+        score: 0,
+        finished: false,
+      },
+      guest: null,
+      createdAt: new Date().toISOString(),
+    };
+    db.duelRooms[code] = room;
+    persistDb();
+    return sendJson(res, 201, { ok: true, role: 'host', room });
+  }
+
+  if (req.method === 'POST' && pathname === '/api/duel/room/cancel') {
+    const body = await readJsonBody(req);
+    const code = String(body.code || '').trim().toUpperCase();
+    if (code && db.duelRooms[code] && db.duelRooms[code].status === 'waiting') {
+      delete db.duelRooms[code];
+      persistDb();
+    }
+    return sendJson(res, 200, { ok: true });
+  }
+
   if (req.method === 'POST' && pathname === '/api/duel/room/join') {
     cleanupExpiredDuelRooms();
     const body = await readJsonBody(req);
@@ -627,12 +722,19 @@ async function handleApi(req, res, pathname, urlObj) {
     }
 
     const playerId = String(body.playerId || crypto.randomBytes(6).toString('hex'));
-    if (room.host.id !== playerId && !room.guest) {
+    if (room.host.id === playerId) {
+      return sendJson(res, 400, { ok: false, error: 'Kendi açtığın odaya rakip olarak katılamazsın.' });
+    }
+    if (room.guest && room.guest.id !== playerId) {
+      return sendJson(res, 409, { ok: false, error: 'Bu oda dolu.' });
+    }
+    if (!room.guest) {
       room.guest = {
         id: playerId,
         name: String(body.playerName || 'Rakip'),
         elo: Number(body.playerElo || 1000),
         frameId: String(body.frameId || 'none'),
+        costume: String(body.costume || 'classic'),
         score: 0,
         finished: false,
       };

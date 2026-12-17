@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
@@ -14,12 +16,17 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.util.Locale;
+import java.util.Set;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -706,41 +713,60 @@ public class MainActivity extends BridgeActivity {
 
         @Override
         public void onPurchasesUpdated(BillingResult billingResult, List<Purchase> purchases) {
+            final String cbId = pendingCallbackId != null ? pendingCallbackId : "";
+            final String prodId = pendingProductId != null ? pendingProductId : "";
+            final boolean isConsumable = pendingConsumable;
+            pendingCallbackId = "";
+            pendingProductId = "";
+
             int code = billingResult.getResponseCode();
             if (code == BillingClient.BillingResponseCode.USER_CANCELED) {
-                notifyPurchaseJs(pendingCallbackId, "CANCELED", pendingProductId, "", "Satın alma iptal edildi.");
+                notifyPurchaseJs(cbId, "CANCELED", prodId, "", "Satın alma iptal edildi.");
                 return;
             }
             if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
-                notifyPurchaseJs(pendingCallbackId, "PURCHASED", pendingProductId, "already_owned_play_store", "Bu ürün Google Play hesabında zaten aktif.");
+                notifyPurchaseJs(cbId, "PURCHASED", prodId, "already_owned_play_store", "Bu ürün Google Play hesabında zaten aktif.");
                 return;
             }
             if (code != BillingClient.BillingResponseCode.OK || purchases == null || purchases.isEmpty()) {
-                String errMsg = "Play Ödeme Hatası (" + code + "): " + billingResult.getDebugMessage();
-                notifyPurchaseJs(pendingCallbackId, "ERROR", pendingProductId, "", errMsg);
+                String dbg = billingResult.getDebugMessage() != null ? billingResult.getDebugMessage() : "";
+                String status = (code == BillingClient.BillingResponseCode.ITEM_UNAVAILABLE
+                    || code == BillingClient.BillingResponseCode.BILLING_UNAVAILABLE
+                    || code == BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE
+                    || code == BillingClient.BillingResponseCode.DEVELOPER_ERROR)
+                    ? "UNAVAILABLE"
+                    : "ERROR";
+                String errMsg = "Play Ödeme (" + code + "): " + dbg;
+                notifyPurchaseJs(cbId, status, prodId, "", errMsg);
                 return;
             }
 
+            boolean delivered = false;
             for (Purchase p : purchases) {
                 if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
-                    String sku = p.getProducts().isEmpty() ? pendingProductId : p.getProducts().get(0);
+                    delivered = true;
+                    String sku = p.getProducts().isEmpty() ? prodId : p.getProducts().get(0);
                     String token = p.getPurchaseToken();
-                    if (pendingConsumable) {
+                    if (isConsumable) {
                         ConsumeParams consumeParams = ConsumeParams.newBuilder()
                             .setPurchaseToken(token)
                             .build();
                         billingClient.consumeAsync(consumeParams, (res, t) ->
-                            notifyPurchaseJs(pendingCallbackId, "PURCHASED", sku, token, "Play Store satın alma onaylandı."));
+                            notifyPurchaseJs(cbId, "PURCHASED", sku, token, "Play Store satın alma onaylandı."));
                     } else if (!p.isAcknowledged()) {
                         AcknowledgePurchaseParams ackParams = AcknowledgePurchaseParams.newBuilder()
                             .setPurchaseToken(token)
                             .build();
                         billingClient.acknowledgePurchase(ackParams, res ->
-                            notifyPurchaseJs(pendingCallbackId, "PURCHASED", sku, token, "Play Store satın alma onaylandı."));
+                            notifyPurchaseJs(cbId, "PURCHASED", sku, token, "Play Store satın alma onaylandı."));
                     } else {
-                        notifyPurchaseJs(pendingCallbackId, "PURCHASED", sku, token, "Play Store satın alma onaylandı.");
+                        notifyPurchaseJs(cbId, "PURCHASED", sku, token, "Play Store satın alma onaylandı.");
                     }
+                    break;
                 }
+            }
+            if (!delivered && !cbId.isEmpty()) {
+                notifyPurchaseJs(cbId, "ERROR", prodId, "", "Satın alma beklemede veya tamamlanmadı.");
             }
         }
 
@@ -805,13 +831,31 @@ public class MainActivity extends BridgeActivity {
         private final Activity activity;
         private final WebView webView;
         private TextToSpeech tts;
+        private MediaPlayer mediaPlayer;
+        private String activeMediaCallbackId = "";
         private volatile boolean ttsReady = false;
         private SpeechRecognizer speechRecognizer;
+        private boolean triedGoogleEngine = false;
 
         public KnowzaVoiceBridge(Activity activity, WebView webView) {
             this.activity = activity;
             this.webView = webView;
-            this.tts = new TextToSpeech(activity.getApplicationContext(), this);
+            Context appCtx = activity.getApplicationContext();
+            if (isPackageInstalled(appCtx, "com.google.android.tts")) {
+                triedGoogleEngine = true;
+                this.tts = new TextToSpeech(appCtx, this, "com.google.android.tts");
+            } else {
+                this.tts = new TextToSpeech(appCtx, this);
+            }
+        }
+
+        private boolean isPackageInstalled(Context ctx, String pkgName) {
+            try {
+                ctx.getPackageManager().getPackageInfo(pkgName, 0);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         private String escapeJs(String value) {
@@ -819,11 +863,46 @@ public class MainActivity extends BridgeActivity {
             return value.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ").replace("\r", " ");
         }
 
+        private void selectBestVoice(Locale targetLocale, boolean preferMale) {
+            if (tts == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return;
+            try {
+                Set<Voice> voices = tts.getVoices();
+                if (voices == null || voices.isEmpty()) return;
+                String targetLang = targetLocale.getLanguage();
+                Voice bestVoice = null;
+                int bestScore = -1;
+                for (Voice v : voices) {
+                    if (v == null || v.getLocale() == null) continue;
+                    if (!targetLang.equalsIgnoreCase(v.getLocale().getLanguage())) continue;
+                    int score = v.getQuality();
+                    String name = v.getName() != null ? v.getName().toLowerCase(Locale.ROOT) : "";
+                    if (name.contains("network") || name.contains("neural") || name.contains("wavenet")) score += 250;
+                    if (v.getQuality() >= Voice.QUALITY_HIGH) score += 150;
+                    if (targetLocale.getCountry().equalsIgnoreCase(v.getLocale().getCountry())) score += 80;
+                    boolean soundsMale = name.contains("mfb") || name.contains("mfk") || name.contains("male") || name.contains("tpd") || name.contains("iom");
+                    if (preferMale && soundsMale) score += 60;
+                    if (!preferMale && !soundsMale) score += 60;
+                    if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) {
+                        score -= 500;
+                    }
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestVoice = v;
+                    }
+                }
+                if (bestVoice != null) {
+                    tts.setVoice(bestVoice);
+                }
+            } catch (Exception ignored) {}
+        }
+
         @Override
         public void onInit(int status) {
             if (status == TextToSpeech.SUCCESS) {
                 ttsReady = true;
-                tts.setLanguage(new Locale("tr", "TR"));
+                Locale trLocale = new Locale("tr", "TR");
+                tts.setLanguage(trLocale);
+                selectBestVoice(trLocale, false);
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override public void onStart(String utteranceId) {}
 
@@ -837,6 +916,12 @@ public class MainActivity extends BridgeActivity {
                         notifyTtsDone(utteranceId);
                     }
                 });
+            } else if (triedGoogleEngine) {
+                triedGoogleEngine = false;
+                try {
+                    if (tts != null) tts.shutdown();
+                } catch (Exception ignored) {}
+                tts = new TextToSpeech(activity.getApplicationContext(), this);
             }
         }
 
@@ -896,9 +981,72 @@ public class MainActivity extends BridgeActivity {
             ActivityCompat.requestPermissions(activity, new String[] { Manifest.permission.RECORD_AUDIO }, REQ_RECORD_AUDIO);
         }
 
+        private void releaseMediaPlayer(boolean notifyPrev) {
+            if (mediaPlayer != null) {
+                try {
+                    if (mediaPlayer.isPlaying()) mediaPlayer.stop();
+                } catch (Exception ignored) {}
+                try {
+                    mediaPlayer.release();
+                } catch (Exception ignored) {}
+                mediaPlayer = null;
+            }
+            if (notifyPrev && !activeMediaCallbackId.isEmpty()) {
+                String cb = activeMediaCallbackId;
+                activeMediaCallbackId = "";
+                notifyTtsDone(cb);
+            } else {
+                activeMediaCallbackId = "";
+            }
+        }
+
+        @JavascriptInterface
+        public void playAudioBase64(String base64Audio, String callbackId) {
+            activity.runOnUiThread(() -> {
+                releaseMediaPlayer(true);
+                if (tts != null) {
+                    try {
+                        tts.stop();
+                    } catch (Exception ignored) {}
+                }
+                if (base64Audio == null || base64Audio.isEmpty()) {
+                    notifyTtsDone(callbackId);
+                    return;
+                }
+                try {
+                    byte[] audioBytes = Base64.decode(base64Audio, Base64.DEFAULT);
+                    File outFile = new File(activity.getCacheDir(), "knowza_gemini_tts.wav");
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(audioBytes);
+                    }
+                    MediaPlayer mp = new MediaPlayer();
+                    mediaPlayer = mp;
+                    activeMediaCallbackId = callbackId != null ? callbackId : "";
+                    mp.setAudioAttributes(
+                        new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    );
+                    mp.setDataSource(outFile.getAbsolutePath());
+                    mp.setOnCompletionListener(player -> releaseMediaPlayer(true));
+                    mp.setOnErrorListener((player, what, extra) -> {
+                        releaseMediaPlayer(true);
+                        return true;
+                    });
+                    mp.prepareAsync();
+                    mp.setOnPreparedListener(MediaPlayer::start);
+                } catch (Exception e) {
+                    releaseMediaPlayer(false);
+                    notifyTtsDone(callbackId);
+                }
+            });
+        }
+
         @JavascriptInterface
         public void speak(String text, String langCode, float pitch, float rate, String callbackId) {
             activity.runOnUiThread(() -> {
+                releaseMediaPlayer(false);
                 if (!ttsReady || tts == null) {
                     notifyTtsDone(callbackId);
                     return;
@@ -908,8 +1056,9 @@ public class MainActivity extends BridgeActivity {
                 if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
                     tts.setLanguage(Locale.getDefault());
                 }
-                tts.setPitch(Math.max(0.6f, Math.min(1.5f, pitch)));
-                tts.setSpeechRate(Math.max(0.75f, Math.min(1.4f, rate)));
+                selectBestVoice(targetLocale, pitch < 0.96f);
+                tts.setPitch(Math.max(0.75f, Math.min(1.25f, pitch)));
+                tts.setSpeechRate(Math.max(0.85f, Math.min(1.18f, rate)));
                 Bundle params = new Bundle();
                 params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, callbackId);
                 tts.speak(text != null ? text : "", TextToSpeech.QUEUE_FLUSH, params, callbackId);
@@ -919,6 +1068,7 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void stopSpeaking() {
             activity.runOnUiThread(() -> {
+                releaseMediaPlayer(true);
                 if (tts != null) {
                     tts.stop();
                 }
@@ -1018,6 +1168,7 @@ public class MainActivity extends BridgeActivity {
 
         public void shutdown() {
             try {
+                releaseMediaPlayer(false);
                 if (tts != null) {
                     tts.stop();
                     tts.shutdown();

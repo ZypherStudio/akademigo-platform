@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { KnowzaCostume, AvatarFrameId, CustomBearConfig, BearPoseId } from '../types';
 import { getFrame } from '../data/framesData';
 import { KnowzaBearModel, BearReaction } from './KnowzaBearModel';
@@ -140,6 +140,7 @@ export const BearAccessoriesLayer: React.FC<{
   config: CustomBearConfig;
   size: number;
 }> = ({ config }) => {
+  const uid = useId().replace(/:/g, '');
   const { headwear, eyewear, outfit, heldItem } = config;
 
   return (
@@ -149,7 +150,7 @@ export const BearAccessoriesLayer: React.FC<{
     >
       <defs>
         {/* Gold Metallic 3D Gradient */}
-        <linearGradient id="accGold3D" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={`${uid}-accGold3D`} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#FFFBEB" />
           <stop offset="35%" stopColor="#FDE047" />
           <stop offset="70%" stopColor="#F59E0B" />
@@ -157,13 +158,13 @@ export const BearAccessoriesLayer: React.FC<{
         </linearGradient>
 
         {/* Ruby Velvet Gradient */}
-        <linearGradient id="accRuby" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id={`${uid}-accRuby`} x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#EF4444" />
           <stop offset="100%" stopColor="#7F1D1D" />
         </linearGradient>
 
         {/* Cyber Neon Gradient */}
-        <linearGradient id="accCyan" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`${uid}-accCyan`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#06B6D4" />
           <stop offset="50%" stopColor="#67E8F9" />
           <stop offset="100%" stopColor="#0891B2" />
@@ -174,11 +175,11 @@ export const BearAccessoriesLayer: React.FC<{
       {outfit === 'royal_cape' && (
         <g>
           {/* Rich Velvet Mantle */}
-          <path d="M22 84 C22 68, 78 68, 78 84 C78 98, 22 98, 22 84 Z" fill="url(#accRuby)" />
+          <path d="M22 84 C22 68, 78 68, 78 84 C78 98, 22 98, 22 84 Z" fill={`url(#${uid}-accRuby)`} />
           {/* Gold Ermine Trim */}
-          <path d="M30 76 Q50 86 70 76" stroke="url(#accGold3D)" strokeWidth="3" fill="none" />
+          <path d="M30 76 Q50 86 70 76" stroke={`url(#${uid}-accGold3D)`} strokeWidth="3" fill="none" />
           {/* Central Ruby Clasp Brooch */}
-          <circle cx="50" cy="80" r="4.5" fill="#EF4444" stroke="url(#accGold3D)" strokeWidth="1.5" />
+          <circle cx="50" cy="80" r="4.5" fill="#EF4444" stroke={`url(#${uid}-accGold3D)`} strokeWidth="1.5" />
           <circle cx="50" cy="80" r="1.5" fill="#FFFFFF" opacity="0.8" />
         </g>
       )}
@@ -198,7 +199,7 @@ export const BearAccessoriesLayer: React.FC<{
           {/* Deep Navy Robe */}
           <path d="M24 84 C24 69, 76 69, 76 84 C76 98, 24 98, 24 84 Z" fill="#1E1B4B" />
           {/* Golden Silk Honor Stole */}
-          <path d="M32 72 L46 94 L54 94 L68 72" stroke="url(#accGold3D)" strokeWidth="3.5" fill="none" />
+          <path d="M32 72 L46 94 L54 94 L68 72" stroke={`url(#${uid}-accGold3D)`} strokeWidth="3.5" fill="none" />
         </g>
       )}
 
@@ -240,9 +241,9 @@ export const BearAccessoriesLayer: React.FC<{
       {eyewear === 'professor' && (
         <g transform="translate(0, -1)">
           {/* Gold Wire Spectacles */}
-          <circle cx="37" cy="44" r="8" fill="none" stroke="url(#accGold3D)" strokeWidth="1.8" />
-          <circle cx="63" cy="44" r="8" fill="none" stroke="url(#accGold3D)" strokeWidth="1.8" />
-          <path d="M45 43 Q50 39 55 43" fill="none" stroke="url(#accGold3D)" strokeWidth="1.8" />
+          <circle cx="37" cy="44" r="8" fill="none" stroke={`url(#${uid}-accGold3D)`} strokeWidth="1.8" />
+          <circle cx="63" cy="44" r="8" fill="none" stroke={`url(#${uid}-accGold3D)`} strokeWidth="1.8" />
+          <path d="M45 43 Q50 39 55 43" fill="none" stroke={`url(#${uid}-accGold3D)`} strokeWidth="1.8" />
           {/* Lens Specular Reflection */}
           <path d="M33 40 A6 6 0 0 1 41 40" fill="none" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.75" />
           <path d="M59 40 A6 6 0 0 1 67 40" fill="none" stroke="#FFFFFF" strokeWidth="1.2" opacity="0.75" />
@@ -273,7 +274,7 @@ export const BearAccessoriesLayer: React.FC<{
           {/* 3D Gold Imperial Crown */}
           <polygon
             points="28,26 24,12 38,19 50,7 62,19 76,12 72,26"
-            fill="url(#accGold3D)"
+            fill={`url(#${uid}-accGold3D)`}
             stroke="#B45309"
             strokeWidth="1.2"
           />
@@ -290,7 +291,7 @@ export const BearAccessoriesLayer: React.FC<{
       {headwear === 'cyber_visor' && (
         <g transform="translate(0, -6)">
           {/* High-tech Headband & Neon Earphones */}
-          <path d="M20 32 C20 12, 80 12, 80 32" stroke="url(#accCyan)" strokeWidth="3.5" fill="none" />
+          <path d="M20 32 C20 12, 80 12, 80 32" stroke={`url(#${uid}-accCyan)`} strokeWidth="3.5" fill="none" />
           <rect x="15" y="26" width="9" height="14" rx="3.5" fill="#0891B2" stroke="#22D3EE" strokeWidth="1.2" />
           <rect x="76" y="26" width="9" height="14" rx="3.5" fill="#0891B2" stroke="#22D3EE" strokeWidth="1.2" />
           <circle cx="19.5" cy="33" r="1.8" fill="#A5F3FC" />
@@ -339,7 +340,7 @@ export const BearAccessoriesLayer: React.FC<{
       {heldItem === 'trophy' && (
         <g transform="translate(64, 62)">
           {/* Gold Championship Trophy */}
-          <path d="M3 3 L17 3 L15 12 Q10 17 10 19 L15 21 L5 21 L10 19 Q10 17 5 12 Z" fill="url(#accGold3D)" stroke="#B45309" strokeWidth="1" />
+          <path d="M3 3 L17 3 L15 12 Q10 17 10 19 L15 21 L5 21 L10 19 Q10 17 5 12 Z" fill={`url(#${uid}-accGold3D)`} stroke="#B45309" strokeWidth="1" />
           <circle cx="10" cy="8" r="2.5" fill="#EF4444" />
           <circle cx="10" cy="8" r="0.8" fill="#FFFFFF" />
         </g>
@@ -393,6 +394,7 @@ export const AvatarFrameOverlay: React.FC<{
   frameId: AvatarFrameId;
   size: number;
 }> = ({ frameId }) => {
+  const uid = useId().replace(/:/g, '');
   if (frameId === 'none') return null;
 
   /* ── 1. Hilal Rüyaları (Ay Kurdu) ── */
@@ -401,17 +403,17 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           <defs>
-            <linearGradient id="mrGoldMoon" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={`${uid}-mrGoldMoon`} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#FFFBEB" />
               <stop offset="50%" stopColor="#FDE047" />
               <stop offset="100%" stopColor="#D97706" />
             </linearGradient>
-            <linearGradient id="mrCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="60%" stopColor="#E9D5FF" />
-              <stop offset="100%" stopColor="#C084FC" />
+            <linearGradient id={`${uid}-mrCloudGrad`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#F5F3FF" />
+              <stop offset="60%" stopColor="#DDD6FE" />
+              <stop offset="100%" stopColor="#A78BFA" />
             </linearGradient>
-            <radialGradient id="mrCosmicRing" cx="50%" cy="50%" r="50%">
+            <radialGradient id={`${uid}-mrCosmicRing`} cx="50%" cy="50%" r="50%">
               <stop offset="70%" stopColor="transparent" />
               <stop offset="90%" stopColor="#C084FC" />
               <stop offset="100%" stopColor="#818CF8" />
@@ -424,7 +426,7 @@ export const AvatarFrameOverlay: React.FC<{
             cy="60"
             r="42"
             fill="none"
-            stroke="url(#mrCosmicRing)"
+            stroke={`url(#${uid}-mrCosmicRing)`}
             strokeWidth="3.5"
             className="animate-pulse-aura"
           />
@@ -433,7 +435,7 @@ export const AvatarFrameOverlay: React.FC<{
           <g className="animate-bounceSubtle origin-[34px_24px]">
             <path
               d="M36 12 C28 16, 22 24, 23 35 C24 44, 30 50, 40 52 C32 50, 26 44, 24 37 C22 28, 25 17, 34 13 C35 12, 35.5 12, 36 12 Z"
-              fill="url(#mrGoldMoon)"
+              fill={`url(#${uid}-mrGoldMoon)`}
               stroke="#B45309"
               strokeWidth="1.2"
             />
@@ -453,7 +455,7 @@ export const AvatarFrameOverlay: React.FC<{
           <g className="animate-cloud-float origin-[60px_100px]">
             <path
               d="M30 96 C30 88, 42 86, 50 91 C56 84, 70 85, 76 91 C84 87, 94 90, 94 98 C98 100, 98 106, 92 108 C86 110, 28 110, 26 102 C24 97, 28 95, 30 96 Z"
-              fill="url(#mrCloudGrad)"
+              fill={`url(#${uid}-mrCloudGrad)`}
               opacity="0.95"
             />
           </g>
@@ -468,7 +470,7 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           <defs>
-            <linearGradient id="dhArmorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={`${uid}-dhArmorGrad`} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#EF4444" />
               <stop offset="50%" stopColor="#DC2626" />
               <stop offset="100%" stopColor="#991B1B" />
@@ -483,7 +485,7 @@ export const AvatarFrameOverlay: React.FC<{
             height="84"
             rx="28"
             fill="none"
-            stroke="url(#dhArmorGrad)"
+            stroke={`url(#${uid}-dhArmorGrad)`}
             strokeWidth="4.5"
           />
           {/* Inner Carbon Trim */}
@@ -579,7 +581,7 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           <defs>
-            <linearGradient id="rcCrownGold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={`${uid}-rcCrownGold`} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#FFFBEB" />
               <stop offset="35%" stopColor="#FDE047" />
               <stop offset="70%" stopColor="#F59E0B" />
@@ -593,7 +595,7 @@ export const AvatarFrameOverlay: React.FC<{
             cy="60"
             r="42"
             fill="none"
-            stroke="url(#rcCrownGold)"
+            stroke={`url(#${uid}-rcCrownGold)`}
             strokeWidth="3.5"
             className="animate-pulse-aura"
           />
@@ -602,7 +604,7 @@ export const AvatarFrameOverlay: React.FC<{
           <g className="animate-crown-gleam origin-[60px_16px]">
             <path
               d="M36 26 L32 12 L46 19 L60 6 L74 19 L88 12 L84 26 Z"
-              fill="url(#rcCrownGold)"
+              fill={`url(#${uid}-rcCrownGold)`}
               stroke="#B45309"
               strokeWidth="1.4"
             />
@@ -618,7 +620,7 @@ export const AvatarFrameOverlay: React.FC<{
           <path
             d="M26 80 Q34 100 60 102 Q86 100 94 80"
             fill="none"
-            stroke="url(#rcCrownGold)"
+            stroke={`url(#${uid}-rcCrownGold)`}
             strokeWidth="2.5"
             strokeLinecap="round"
           />
@@ -639,7 +641,7 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           <defs>
-            <linearGradient id="dfFireGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+            <linearGradient id={`${uid}-dfFireGrad`} x1="0%" y1="100%" x2="0%" y2="0%">
               <stop offset="0%" stopColor="#DC2626" />
               <stop offset="50%" stopColor="#F97316" />
               <stop offset="100%" stopColor="#FDE047" />
@@ -652,7 +654,7 @@ export const AvatarFrameOverlay: React.FC<{
             cy="60"
             r="42"
             fill="none"
-            stroke="url(#dfFireGrad)"
+            stroke={`url(#${uid}-dfFireGrad)`}
             strokeWidth="4"
             className="animate-dragon-flame origin-[60px_60px]"
           />
@@ -674,7 +676,7 @@ export const AvatarFrameOverlay: React.FC<{
 
           {/* Surging Flame Ribbons at Bottom */}
           <g className="animate-dragon-flame origin-[60px_100px]">
-            <path d="M40 102 Q48 88 54 102 Q60 84 66 102 Q72 88 80 102" fill="none" stroke="url(#dfFireGrad)" strokeWidth="3.5" strokeLinecap="round" />
+            <path d="M40 102 Q48 88 54 102 Q60 84 66 102 Q72 88 80 102" fill="none" stroke={`url(#${uid}-dfFireGrad)`} strokeWidth="3.5" strokeLinecap="round" />
           </g>
         </svg>
       </div>
@@ -748,7 +750,7 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[22%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           <defs>
-            <linearGradient id="csGalaxyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={`${uid}-csGalaxyGrad`} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#38BDF8" />
               <stop offset="50%" stopColor="#818CF8" />
               <stop offset="100%" stopColor="#C084FC" />
@@ -763,7 +765,7 @@ export const AvatarFrameOverlay: React.FC<{
             ry="24"
             transform="rotate(-26 60 60)"
             fill="none"
-            stroke="url(#csGalaxyGrad)"
+            stroke={`url(#${uid}-csGalaxyGrad)`}
             strokeWidth="4"
           />
 
@@ -914,12 +916,12 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[24%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           <defs>
-            <linearGradient id="wolvYellow" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={`${uid}-wolvYellow`} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#FEF08A" />
               <stop offset="50%" stopColor="#FACC15" />
               <stop offset="100%" stopColor="#CA8A04" />
             </linearGradient>
-            <linearGradient id="wolvSteel" x1="0%" y1="0%" x2="100%" y2="100%">
+            <linearGradient id={`${uid}-wolvSteel`} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor="#F8FAFC" />
               <stop offset="50%" stopColor="#94A3B8" />
               <stop offset="100%" stopColor="#475569" />
@@ -932,7 +934,7 @@ export const AvatarFrameOverlay: React.FC<{
             cy="60"
             r="43"
             fill="none"
-            stroke="url(#wolvYellow)"
+            stroke={`url(#${uid}-wolvYellow)`}
             strokeWidth="4.5"
             className="animate-pulse-aura origin-[60px_60px]"
           />
@@ -941,14 +943,14 @@ export const AvatarFrameOverlay: React.FC<{
           <path
             d="M28 42 L10 10 L38 25 Z"
             fill="#18181B"
-            stroke="url(#wolvYellow)"
+            stroke={`url(#${uid}-wolvYellow)`}
             strokeWidth="2.2"
             strokeLinejoin="round"
           />
           <path
             d="M92 42 L110 10 L82 25 Z"
             fill="#18181B"
-            stroke="url(#wolvYellow)"
+            stroke={`url(#${uid}-wolvYellow)`}
             strokeWidth="2.2"
             strokeLinejoin="round"
           />
@@ -959,9 +961,9 @@ export const AvatarFrameOverlay: React.FC<{
 
           {/* Triple Adamantium Claw Slash at Bottom-Right */}
           <g className="animate-bounceSubtle origin-[90px_90px]">
-            <path d="M78 106 L96 82 L90 108 Z" fill="url(#wolvSteel)" stroke="#0F172A" strokeWidth="0.8" />
-            <path d="M88 108 L106 84 L100 110 Z" fill="url(#wolvSteel)" stroke="#0F172A" strokeWidth="0.8" />
-            <path d="M98 110 L114 88 L108 112 Z" fill="url(#wolvSteel)" stroke="#0F172A" strokeWidth="0.8" />
+            <path d="M78 106 L96 82 L90 108 Z" fill={`url(#${uid}-wolvSteel)`} stroke="#0F172A" strokeWidth="0.8" />
+            <path d="M88 108 L106 84 L100 110 Z" fill={`url(#${uid}-wolvSteel)`} stroke="#0F172A" strokeWidth="0.8" />
+            <path d="M98 110 L114 88 L108 112 Z" fill={`url(#${uid}-wolvSteel)`} stroke="#0F172A" strokeWidth="0.8" />
           </g>
         </svg>
       </div>
@@ -974,7 +976,7 @@ export const AvatarFrameOverlay: React.FC<{
       <div className="absolute -inset-[24%] pointer-events-none z-20 flex items-center justify-center">
         <svg viewBox="0 0 120 120" className="w-full h-full overflow-visible">
           <defs>
-            <radialGradient id="dmMist" cx="50%" cy="50%" r="50%">
+            <radialGradient id={`${uid}-dmMist`} cx="50%" cy="50%" r="50%">
               <stop offset="65%" stopColor="transparent" />
               <stop offset="88%" stopColor="#4F46E5" stopOpacity="0.65" />
               <stop offset="100%" stopColor="#0F172A" stopOpacity="0.9" />
@@ -1109,6 +1111,11 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
   const isDarkMoon = frameId === 'dark_moon_crows' || frameId === 'moon_reverie' || costume === 'shadow_raven' || costume === 'moon_wolf' || bearConfig.auraColor === 'moon';
   const isCrimson = frameId === 'deadpool_hearts' || frameId === 'blood_web' || costume === 'crimson_samurai' || bearConfig.auraColor === 'crimson';
   const isEmerald = bearConfig.auraColor === 'emerald';
+  const isPolarOrSpace =
+    bearConfig.furColor === 'kar_beyazi' ||
+    bearConfig.headwear === 'astronaut_helmet' ||
+    costume === 'astronaut' ||
+    costume === 'graduate';
 
   const stageBgClass = isDarkMoon
     ? 'bg-gradient-to-br from-indigo-950 via-purple-900/90 to-slate-950'
@@ -1118,6 +1125,8 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
     ? 'bg-gradient-to-br from-slate-900 via-cyan-950/90 to-slate-950'
     : isEmerald
     ? 'bg-gradient-to-br from-emerald-900 via-teal-800/80 to-slate-950'
+    : isPolarOrSpace
+    ? 'bg-gradient-to-br from-slate-900 via-indigo-950 to-sky-950 border border-sky-400/50'
     : isKing
     ? 'bg-gradient-to-br from-amber-900/85 via-amber-700/65 to-slate-950/95'
     : 'bg-[radial-gradient(circle_at_35%_25%,#FFFBEB_0%,#FDE68A_55%,#F59E0B_100%)] border border-amber-300/80';
@@ -1139,8 +1148,7 @@ export const KnowzaAvatar: React.FC<KnowzaAvatarProps> = ({
       <div
         className={`w-full h-full rounded-full overflow-hidden flex items-center justify-center relative ${stageBgClass}`}
         style={{
-          boxShadow:
-            'inset 0 2px 8px rgba(255,255,255,0.28), inset 0 -5px 12px rgba(0,0,0,0.42)',
+          boxShadow: 'inset 0 -5px 12px rgba(0,0,0,0.38)',
         }}
       >
         {staticFaceOnly ? (

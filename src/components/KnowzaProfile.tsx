@@ -160,7 +160,7 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
             )}
           </div>
 
-          {/* Static Clean 3D Bear Face Portrait */}
+          {/* Live 3D Customized Bear Avatar */}
           <div className="relative mb-2 flex flex-col items-center">
             <div
               className="relative flex items-center justify-center rounded-full p-2"
@@ -171,11 +171,11 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                 costume={stats.selectedCostume}
                 customBear={stats.customBear}
                 frameId={stats.equippedAvatarFrame ?? 'none'}
-                animate={false}
-                staticFaceOnly={true}
+                pose={stats.activeBearPose || 'dance'}
+                showFrameGlow={true}
               />
               {/* Verified badge */}
-              <div className="absolute bottom-1 right-1 w-8 h-8 rounded-full bg-[#FFB800] border-2 border-white flex items-center justify-center shadow-md pointer-events-none">
+              <div className="absolute bottom-1 right-1 z-30 w-8 h-8 rounded-full bg-[#FFB800] border-2 border-white flex items-center justify-center shadow-md pointer-events-none">
                 <Check className="w-4 h-4 text-slate-900 stroke-[3]" />
               </div>
             </div>

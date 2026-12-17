@@ -60,6 +60,7 @@ export const Shop: React.FC = () => {
     purchasePackage,
     purchaseGemPack,
     setActiveVipTheme,
+    setActiveBearPose,
     applyRestoredPlayProducts,
     buyCostumeDirect,
     buyFrameDirect,
@@ -75,6 +76,7 @@ export const Shop: React.FC = () => {
   const [watchingAd, setWatchingAd] = useState<{ active: boolean; secondsLeft: number; rewardType: 'gems' | 'heart' } | null>(null);
   const [playPrices, setPlayPrices] = useState<Record<string, string>>({});
   const [restoringPlay, setRestoringPlay] = useState(false);
+  const [purchasingSku, setPurchasingSku] = useState<string | null>(null);
   const [pendingPlayPreview, setPendingPlayPreview] = useState<{
     sku: string;
     title: string;
@@ -92,6 +94,16 @@ export const Shop: React.FC = () => {
   const [bearDraft, setBearDraft] = useState<CustomBearConfig>(defaultBear);
   const [bearStudioTab, setBearStudioTab] = useState<'fur' | 'headwear' | 'eyewear' | 'outfit' | 'heldItem' | 'aura'>('fur');
   const [bearStudioPose, setBearStudioPose] = useState<BearPoseId>(stats.activeBearPose || 'dance');
+
+  useEffect(() => {
+    setBearDraft(getBearConfigFromCostume(stats.selectedCostume, stats.customBear));
+  }, [stats.selectedCostume, stats.customBear]);
+
+  useEffect(() => {
+    if (stats.activeBearPose) {
+      setBearStudioPose(stats.activeBearPose);
+    }
+  }, [stats.activeBearPose]);
 
   useEffect(() => {
     const skuRequests = [
@@ -127,69 +139,81 @@ export const Shop: React.FC = () => {
   };
 
   const handleBuyStorePackage = async (pkg: StorePackageItem) => {
+    if (purchasingSku) return;
     sound.playClick();
-    const priceLabel = `${resolvePackagePrice(pkg)}${pkg.periodLabel || ''}`;
-    const res = await launchPlayStorePurchase(pkg.playProductId, pkg.productType, false);
-    if (res.status === 'PURCHASED') {
-      completePackageGrant(pkg, res.purchaseToken);
-      return;
+    setPurchasingSku(pkg.playProductId);
+    try {
+      const priceLabel = `${resolvePackagePrice(pkg)}${pkg.periodLabel || ''}`;
+      const res = await launchPlayStorePurchase(pkg.playProductId, pkg.productType, false);
+      if (res.status === 'PURCHASED') {
+        completePackageGrant(pkg, res.purchaseToken);
+        return;
+      }
+      if (res.status === 'CANCELED') {
+        showToast('Satın alma kullanıcı tarafından iptal edildi.');
+        return;
+      }
+      if (res.status === 'UNAVAILABLE') {
+        setPendingPlayPreview({
+          sku: pkg.playProductId,
+          title: pkg.titleTr,
+          priceLabel,
+          description: pkg.taglineTr,
+          detail: res.message,
+          onConfirmPreview: () => completePackageGrant(pkg, 'preview_alpha_token'),
+        });
+        return;
+      }
+      showToast(`⚠️ Play Ödeme Hatası: ${res.message}`);
+    } finally {
+      setPurchasingSku(null);
     }
-    if (res.status === 'CANCELED') {
-      showToast('Satın alma kullanıcı tarafından iptal edildi.');
-      return;
-    }
-    if (res.status === 'UNAVAILABLE') {
-      setPendingPlayPreview({
-        sku: pkg.playProductId,
-        title: pkg.titleTr,
-        priceLabel,
-        description: pkg.taglineTr,
-        detail: res.message,
-        onConfirmPreview: () => completePackageGrant(pkg, 'preview_alpha_token'),
-      });
-      return;
-    }
-    showToast(`⚠️ Play Ödeme Hatası: ${res.message}`);
   };
 
   const handleBuyGemPack = async (pack: GemPackItem) => {
+    if (purchasingSku) return;
     sound.playClick();
-    const priceLabel = resolveGemPackPrice(pack);
-    const res = await launchPlayStorePurchase(pack.playProductId, 'inapp', true);
-    if (res.status === 'PURCHASED') {
-      purchaseGemPack(pack.id, res.purchaseToken);
-      setBearNotice({
-        kind: 'purchased',
-        rewardBadge: `💎 +${pack.gems} ELMAS EKLENDİ`,
-        title: `${pack.titleTr} Açıldı! 💎`,
-        message: `${pack.gems} Elmas Google Play üzerinden hesabına yüklendi!`,
-      });
-      return;
+    setPurchasingSku(pack.playProductId);
+    try {
+      const priceLabel = resolveGemPackPrice(pack);
+      const res = await launchPlayStorePurchase(pack.playProductId, 'inapp', true);
+      if (res.status === 'PURCHASED') {
+        purchaseGemPack(pack.id, res.purchaseToken);
+        setBearNotice({
+          kind: 'purchased',
+          rewardBadge: `💎 +${pack.gems} ELMAS EKLENDİ`,
+          title: `${pack.titleTr} Açıldı! 💎`,
+          message: `${pack.gems} Elmas Google Play üzerinden hesabına yüklendi!`,
+        });
+        return;
+      }
+      if (res.status === 'CANCELED') {
+        showToast('Satın alma iptal edildi.');
+        return;
+      }
+      if (res.status === 'UNAVAILABLE') {
+        setPendingPlayPreview({
+          sku: pack.playProductId,
+          title: `${pack.gems} 💎 ${pack.titleTr}`,
+          priceLabel,
+          description: `Anında +${pack.gems} Elmas hesabına eklenir.`,
+          detail: res.message,
+          onConfirmPreview: () => {
+            purchaseGemPack(pack.id, 'preview_alpha_token');
+            setBearNotice({
+              kind: 'purchased',
+              rewardBadge: `💎 +${pack.gems} ELMAS EKLENDİ`,
+              title: `${pack.titleTr} Açıldı! 💎`,
+              message: `${pack.gems} Elmas hesabına eklendi!`,
+            });
+          },
+        });
+        return;
+      }
+      showToast(`⚠️ Play Ödeme Hatası: ${res.message}`);
+    } finally {
+      setPurchasingSku(null);
     }
-    if (res.status === 'CANCELED') {
-      showToast('Satın alma iptal edildi.');
-      return;
-    }
-    if (res.status === 'UNAVAILABLE') {
-      setPendingPlayPreview({
-        sku: pack.playProductId,
-        title: `${pack.gems} 💎 ${pack.titleTr}`,
-        priceLabel,
-        description: `Anında +${pack.gems} Elmas hesabına eklenir.`,
-        detail: res.message,
-        onConfirmPreview: () => {
-          purchaseGemPack(pack.id, 'preview_alpha_token');
-          setBearNotice({
-            kind: 'purchased',
-            rewardBadge: `💎 +${pack.gems} ELMAS EKLENDİ`,
-            title: `${pack.titleTr} Açıldı! 💎`,
-            message: `${pack.gems} Elmas hesabına eklendi!`,
-          });
-        },
-      });
-      return;
-    }
-    showToast(`⚠️ Play Ödeme Hatası: ${res.message}`);
   };
 
   const handleRestorePlay = async () => {
@@ -252,12 +276,29 @@ export const Shop: React.FC = () => {
     }, 1000);
   };
 
+  const goToGemTopUp = () => {
+    setActiveTab('pro');
+    window.setTimeout(() => {
+      document.getElementById('knowza-gem-vaults')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
+  };
+
   const handleBuyBooster = (item: 'refill' | 'freeze' | 'double', cost: number) => {
-    if (stats.gems < cost) {
+    if (item === 'refill' && (stats.isPro || stats.isFounder)) {
+      showToast('👑 Sınırsız canın zaten aktif!');
+      return;
+    }
+    if (item === 'refill' && stats.hearts >= stats.maxHearts) {
+      showToast('❤️ Canların zaten tamamen dolu!');
+      return;
+    }
+    if ((stats.gems || 0) < cost) {
       setBearNotice({
         kind: 'no_gems',
         title: 'Elmasın Yetersiz! 💎',
-        message: 'Bu güçlendirici için yeterli elmasın yok. Ders çözerek veya ödüllü reklam izleyerek hemen elmas kazanabilirsin!',
+        message: 'Bu güçlendirici için yeterli elmasın yok. Elmas Kasası alabilir veya ödüllü reklam izleyerek hemen +50 elmas kazanabilirsin!',
+        ctaLabel: '💎 Elmas Kasasına Git',
+        onCta: goToGemTopUp,
       });
       return;
     }
@@ -275,12 +316,13 @@ export const Shop: React.FC = () => {
         message: 'Seçtiğin güçlendirici hesabına tanımlandı, başarılar şampiyon!',
       });
     } else {
-      showToast('⚠️ Canların zaten dolu veya işlem gerçekleştirilemedi.');
+      showToast('⚠️ İşlem gerçekleştirilemedi, lütfen tekrar dene.');
     }
   };
 
   const handleCostumeAction = (costume: typeof KNOWZA_COSTUMES[0]) => {
-    const isUnlocked = stats.isFounder || stats.unlockedCostumes.includes(costume.id);
+    const ownedList = stats.unlockedCostumes ?? ['classic'];
+    const isUnlocked = stats.isFounder || ownedList.includes(costume.id);
 
     if (isUnlocked) {
       selectCostume(costume.id);
@@ -288,11 +330,13 @@ export const Shop: React.FC = () => {
       return;
     }
 
-    if (stats.gems < costume.priceGems) {
+    if ((stats.gems || 0) < costume.priceGems) {
       setBearNotice({
         kind: 'no_gems',
         title: `${costume.priceGems} Elmas Gerekli 💎`,
-        message: `Elmasın eksik ama istersen hemen altındaki "${pricing.avatarLabel}" seçeneğiyle doğrudan açabilir veya test çözüp elmas biriktirebilirsin!`,
+        message: `Bu kostüm için ${costume.priceGems - (stats.gems || 0)} Elmas daha gerekiyor. Elmas Kasası ile hemen yükleyebilir veya test çözebilirsin!`,
+        ctaLabel: '💎 Elmas Yükle',
+        onCta: goToGemTopUp,
       });
       return;
     }
@@ -311,9 +355,10 @@ export const Shop: React.FC = () => {
 
   const handleSaveBearStudio = () => {
     updateCustomBear(bearDraft);
+    setActiveBearPose(bearStudioPose);
     sound.playVictory();
     confetti({ particleCount: 70, spread: 60 });
-    showToast('✨ Özel Ayıcık Modelin başarıyla kaydedildi ve kuşandı!');
+    showToast('✨ Özel Ayıcık Tasarımın kaydedildi — Profilinde aktif!');
   };
 
   return (
@@ -321,7 +366,7 @@ export const Shop: React.FC = () => {
       <KnowzaBearNotice notice={bearNotice} onClose={() => setBearNotice(null)} />
       {/* Toast Notification */}
       {feedback && (
-        <div className="fixed top-4 inset-x-4 max-w-sm mx-auto z-50 bg-[#2A1E00] text-amber-300 font-black text-xs px-4 py-2.5 rounded-full shadow-2xl border border-amber-400/50 animate-bounceSubtle flex items-center justify-center gap-2 text-center">
+        <div className="fixed top-4 inset-x-4 max-w-sm mx-auto z-[150] bg-[#2A1E00] text-amber-300 font-black text-xs px-4 py-2.5 rounded-full shadow-2xl border border-amber-400/50 animate-bounceSubtle flex items-center justify-center gap-2 text-center">
           <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
           <span>{feedback}</span>
         </div>
@@ -583,10 +628,13 @@ export const Shop: React.FC = () => {
                 {!isSubOwned ? (
                   <button
                     onClick={() => handleBuyStorePackage(subPkg)}
-                    className={`w-full py-3.5 rounded-2xl bg-gradient-to-r ${subPkg.ctaClass} font-black text-sm shadow-lg active:scale-95 transition flex items-center justify-center gap-2 relative z-10`}
+                    disabled={purchasingSku !== null}
+                    className={`w-full py-3.5 rounded-2xl bg-gradient-to-r ${subPkg.ctaClass} font-black text-sm shadow-lg active:scale-95 transition flex items-center justify-center gap-2 relative z-10 disabled:opacity-70`}
                   >
                     <span>
-                      Google Play ile Başla ({resolvePackagePrice(subPkg)} {subPkg.periodLabel})
+                      {purchasingSku === subPkg.playProductId
+                        ? 'Google Play Açılıyor...'
+                        : `Google Play ile Başla (${resolvePackagePrice(subPkg)} ${subPkg.periodLabel})`}
                     </span>
                     <ArrowRight className="w-4 h-4 stroke-[3]" />
                   </button>
@@ -649,7 +697,13 @@ export const Shop: React.FC = () => {
                             message: 'Tüm VIP satranç tahtaları, Büyükusta teması ve +250 XP hesabına eklendi!',
                           });
                         } else {
-                          showToast('💎 Bu paket için 450 Elmas gerekli (şu an ' + (stats.gems || 0) + ' 💎).');
+                          setBearNotice({
+                            kind: 'no_gems',
+                            title: '450 Elmas Gerekli 💎',
+                            message: `Satranç Büyükustası paketi için ${450 - (stats.gems || 0)} Elmas daha gerekiyor (şu an ${stats.gems || 0} 💎). Hemen elmas yükleyebilirsin!`,
+                            ctaLabel: '💎 Elmas Kasasına Git',
+                            onCta: goToGemTopUp,
+                          });
                         }
                       }}
                       className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs shadow-md active:scale-95 transition"
@@ -798,10 +852,15 @@ export const Shop: React.FC = () => {
                     {!isOwned ? (
                       <button
                         onClick={() => handleBuyStorePackage(pkg)}
-                        className={`flex-1 py-2.5 rounded-2xl bg-gradient-to-r ${pkg.ctaClass} font-black text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-1.5`}
+                        disabled={purchasingSku !== null}
+                        className={`flex-1 py-2.5 rounded-2xl bg-gradient-to-r ${pkg.ctaClass} font-black text-xs shadow-md active:scale-95 transition flex items-center justify-center gap-1.5 disabled:opacity-70`}
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
-                        <span>Satın Al ({resolvePackagePrice(pkg)})</span>
+                        <span>
+                          {purchasingSku === pkg.playProductId
+                            ? 'Play Açılıyor...'
+                            : `Satın Al (${resolvePackagePrice(pkg)})`}
+                        </span>
                       </button>
                     ) : (
                       <button
@@ -826,7 +885,7 @@ export const Shop: React.FC = () => {
           </div>
 
           {/* Gem Top-Up Packs (Play Store Consumables) */}
-          <div className="space-y-2.5 pt-2">
+          <div id="knowza-gem-vaults" className="space-y-2.5 pt-2">
             <h4 className="text-xs font-black uppercase text-slate-600 tracking-wider px-1 flex items-center gap-1.5">
               <Gem className="w-3.5 h-3.5 text-sky-600" />
               <span>Elmas Kasaları (Google Play Anında Yükleme)</span>
@@ -838,7 +897,8 @@ export const Shop: React.FC = () => {
                   <button
                     key={pack.id}
                     onClick={() => handleBuyGemPack(pack)}
-                    className={`rounded-3xl p-3 border-2 bg-gradient-to-b ${pack.gradient} flex flex-col items-center justify-between text-center gap-1.5 shadow-sm active:scale-95 transition relative overflow-hidden`}
+                    disabled={purchasingSku !== null}
+                    className={`rounded-3xl p-3 border-2 bg-gradient-to-b ${pack.gradient} flex flex-col items-center justify-between text-center gap-1.5 shadow-sm active:scale-95 transition relative overflow-hidden disabled:opacity-70`}
                   >
                     {pack.badge && (
                       <span className="text-[8px] font-black uppercase px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950">
@@ -1288,8 +1348,25 @@ export const Shop: React.FC = () => {
                       if (isOwned) {
                         equipFrame(frame.id as AvatarFrameId);
                         showToast(`✨ "${frame.name}" çerçevesi kuşandı!`);
+                      } else if ((stats.gems || 0) >= frame.priceGems) {
+                        const ok = buyFrameWithGems(frame.id as AvatarFrameId);
+                        if (ok) {
+                          setBearNotice({
+                            kind: 'purchased',
+                            frameId: frame.id as AvatarFrameId,
+                            rewardBadge: '✨ YENİ VIP ÇERÇEVE KUŞANILDI',
+                            title: `${frame.name} Alındı! 👑`,
+                            message: 'Özel animasyonlu Discord profil çerçeven kalıcı olarak açıldı ve kuşandı!',
+                          });
+                        }
                       } else {
-                        setPreviewFrame(frame);
+                        setBearNotice({
+                          kind: 'no_gems',
+                          title: `${frame.priceGems} Elmas Gerekli 💎`,
+                          message: `"${frame.name}" çerçevesi için ${frame.priceGems - (stats.gems || 0)} Elmas daha gerekiyor.`,
+                          ctaLabel: '💎 Elmas Kasasına Git',
+                          onCta: goToGemTopUp,
+                        });
                       }
                     }}
                     className={`w-full py-2 rounded-xl font-black text-xs transition ${
@@ -1304,34 +1381,14 @@ export const Shop: React.FC = () => {
                   </button>
                   {!isOwned && (
                     <button
-                      onClick={async (e) => {
+                      onClick={(e) => {
                         e.stopPropagation();
-                        const res = await launchPlayStorePurchase(`knowza_frame_${frame.id}`, 'inapp', false);
-                        const activateFrame = () => {
-                          buyFrameDirect(frame.id as AvatarFrameId);
-                          setBearNotice({
-                            kind: 'purchased',
-                            frameId: frame.id as AvatarFrameId,
-                            rewardBadge: '✨ YENİ VIP ÇERÇEVE KUŞANILDI',
-                            title: `${frame.name} Açıldı! 🎉`,
-                            message: 'Özel animasyonlu Discord profil çerçeven kalıcı olarak açıldı ve kuşandı!',
-                          });
-                        };
-                        if (res.status === 'PURCHASED') {
-                          activateFrame();
-                        } else if (res.status === 'UNAVAILABLE') {
-                          setPendingPlayPreview({
-                            sku: `knowza_frame_${frame.id}`,
-                            title: frame.name,
-                            priceLabel: pricing.avatarLabel,
-                            description: 'Özel Discord Nitro tarzı animasyonlu profil çerçevesi',
-                            onConfirmPreview: activateFrame,
-                          });
-                        }
+                        sound.playClick();
+                        goToGemTopUp();
                       }}
                       className="w-full py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-[11px] transition"
                     >
-                      {t(appLang, 'shop_buy_direct')} ({pricing.avatarLabel})
+                      💎 Elmas Kasası / Reklam ile Aç
                     </button>
                   )}
                 </div>
@@ -1345,7 +1402,7 @@ export const Shop: React.FC = () => {
       {activeTab === 'costumes' && (
         <div className="grid grid-cols-2 gap-3 animate-fade">
           {KNOWZA_COSTUMES.map((costume) => {
-            const isUnlocked = stats.isFounder || stats.unlockedCostumes.includes(costume.id);
+            const isUnlocked = stats.isFounder || (stats.unlockedCostumes ?? ['classic']).includes(costume.id);
             const isSelected = stats.selectedCostume === costume.id;
 
             return (
@@ -1396,33 +1453,13 @@ export const Shop: React.FC = () => {
                 </button>
                 {!isUnlocked && (
                   <button
-                    onClick={async () => {
-                      const res = await launchPlayStorePurchase(`knowza_costume_${costume.id}`, 'inapp', false);
-                      const activateCostume = () => {
-                        buyCostumeDirect(costume.id);
-                        setBearNotice({
-                          kind: 'purchased',
-                          costume: costume.id,
-                          rewardBadge: '🐻 YENİ 3D KOSTÜM KUŞANILDI',
-                          title: `${costume.name} Açıldı! 🎉`,
-                          message: 'Yeni 3D kostümün kalıcı olarak açıldı ve ayıcığına giydirildi!',
-                        });
-                      };
-                      if (res.status === 'PURCHASED') {
-                        activateCostume();
-                      } else if (res.status === 'UNAVAILABLE') {
-                        setPendingPlayPreview({
-                          sku: `knowza_costume_${costume.id}`,
-                          title: costume.name,
-                          priceLabel: pricing.avatarLabel,
-                          description: costume.description,
-                          onConfirmPreview: activateCostume,
-                        });
-                      }
+                    onClick={() => {
+                      sound.playClick();
+                      goToGemTopUp();
                     }}
                     className="w-full py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-[11px] transition"
                   >
-                    {t(appLang, 'shop_buy_direct')} ({pricing.avatarLabel})
+                    💎 Elmas Kasası ile Hemen Aç
                   </button>
                 )}
               </div>
@@ -1669,7 +1706,14 @@ export const Shop: React.FC = () => {
                         message: 'Özel animasyonlu Discord profil çerçeven kalıcı olarak açıldı ve kuşandı!',
                       });
                     } else {
-                      showToast(`❌ Yetersiz elmas! (${targetFrame.priceGems} Elmas gerekli)`);
+                      setPreviewFrame(null);
+                      setBearNotice({
+                        kind: 'no_gems',
+                        title: `${targetFrame.priceGems} Elmas Gerekli 💎`,
+                        message: `"${targetFrame.name}" çerçevesi için ${targetFrame.priceGems - (stats.gems || 0)} Elmas daha gerekiyor.`,
+                        ctaLabel: '💎 Elmas Kasasına Git',
+                        onCta: goToGemTopUp,
+                      });
                     }
                   }}
                   className="w-full py-3 bg-gradient-to-r from-amber-400 to-[#FFB800] text-slate-950 font-black text-sm rounded-2xl shadow-lg transition active:scale-95 flex items-center justify-center gap-2"

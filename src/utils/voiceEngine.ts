@@ -1,5 +1,5 @@
-// Unified Voice Engine: Gemini 3.8 TTS + Native Android SpeechRecognizer/TextToSpeech + Web Speech Fallback
-import { generateGeminiTtsAudio } from './geminiService';
+// Unified Voice Engine: Gemini 3.8 TTS (Firebase AI + GenAI SDK) + Native Android Google/MediaPlayer Bridge + Web Audio Fallback
+import { generateGeminiTtsAudioData } from './geminiService';
 
 export type VoiceGender = 'female' | 'male';
 
@@ -9,6 +9,7 @@ interface NativeVoiceBridge {
   hasMicPermission?: () => boolean;
   ensureMicPermission?: () => void;
   speak?: (text: string, langCode: string, pitch: number, rate: number, callbackId: string) => void;
+  playAudioBase64?: (base64Audio: string, callbackId: string) => void;
   stopSpeaking?: () => void;
   startListening?: (langTag: string, callbackId: string) => void;
   stopListening?: () => void;
@@ -26,8 +27,11 @@ declare global {
 
 let activeAudioEl: HTMLAudioElement | null = null;
 let activeAudioUrl: string | null = null;
+let sharedAudioCtx: AudioContext | null = null;
+let activeCtxSource: AudioBufferSourceNode | null = null;
 let activeTtsCallbackId = '';
 let activeWebRecognition: any = null;
+const ttsMemoryCache = new Map<string, { base64: string; mimeType: string }>();
 const pendingTtsDone = new Map<string, () => void>();
 const pendingVoiceHandlers = new Map<
   string,
@@ -81,6 +85,15 @@ export function stopAllCoachSpeech(): void {
   }
   activeTtsCallbackId = '';
 
+  if (activeCtxSource) {
+    try {
+      activeCtxSource.stop();
+      activeCtxSource.disconnect();
+    } catch {
+      // ignore
+    }
+    activeCtxSource = null;
+  }
   if (activeAudioEl) {
     activeAudioEl.pause();
     activeAudioEl.currentTime = 0;
@@ -116,6 +129,86 @@ export async function speakCoachText(options: {
 
   options.onStart?.();
 
+  // Pre-unlock Web AudioContext synchronously on user tap before async network call
+  if (typeof window !== 'undefined') {
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      try {
+        if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+          sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === 'suspended') {
+          void sharedAudioCtx.resume();
+        }
+      } catch {
+        // ignore audio context unlock errors
+      }
+    }
+  }
+
+  const playBase64ViaNative = (base64: string): Promise<boolean> => {
+    const bridge = typeof window !== 'undefined' ? window.KnowzaNativeVoice : undefined;
+    if (!bridge?.playAudioBase64) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const cbId = `gem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      activeTtsCallbackId = cbId;
+      let settled = false;
+      const done = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        pendingTtsDone.delete(cbId);
+        if (activeTtsCallbackId === cbId) activeTtsCallbackId = '';
+        resolve(ok);
+      };
+      const safetyTimer = window.setTimeout(() => done(true), 45000);
+      pendingTtsDone.set(cbId, () => {
+        window.clearTimeout(safetyTimer);
+        done(true);
+      });
+      try {
+        bridge.playAudioBase64!(base64, cbId);
+      } catch {
+        window.clearTimeout(safetyTimer);
+        done(false);
+      }
+    });
+  };
+
+  const playBase64ViaWebAudio = async (base64: string, mimeType: string): Promise<boolean> => {
+    try {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+      if (sharedAudioCtx && sharedAudioCtx.state !== 'closed') {
+        try {
+          if (sharedAudioCtx.state === 'suspended') await sharedAudioCtx.resume();
+          const copyBuf = bytes.buffer.slice(0);
+          const decoded = await sharedAudioCtx.decodeAudioData(copyBuf);
+          return await new Promise<boolean>((resolve) => {
+            const src = sharedAudioCtx!.createBufferSource();
+            src.buffer = decoded;
+            src.connect(sharedAudioCtx!.destination);
+            activeCtxSource = src;
+            src.onended = () => {
+              if (activeCtxSource === src) activeCtxSource = null;
+              resolve(true);
+            };
+            src.start(0);
+          });
+        } catch {
+          // fall through to <audio> element
+        }
+      }
+
+      const blob = new Blob([bytes], { type: mimeType || 'audio/wav' });
+      return await playBlobAudio(blob);
+    } catch {
+      return false;
+    }
+  };
+
   const playBlobAudio = (blob: Blob): Promise<boolean> =>
     new Promise((resolve) => {
       if (!blob || blob.size < 100) {
@@ -139,15 +232,32 @@ export async function speakCoachText(options: {
       audio.play().catch(() => finish(false));
     });
 
-  // 1. Gemini 3.8 TTS (if Gemini API key configured)
+  // 1. Gemini 3.8 Studio Human Voice (`gemini-3.8-flash-lite-tts` via Firebase AI or API key)
   try {
-    const geminiWavBlob = await generateGeminiTtsAudio(cleanText, options.voiceGender);
-    if (geminiWavBlob && (await playBlobAudio(geminiWavBlob))) {
-      options.onEnd?.();
-      return;
+    const cacheKey = `${options.voiceGender}|${options.lang}|${cleanText}`;
+    let audioData = ttsMemoryCache.get(cacheKey) || null;
+    if (!audioData) {
+      audioData = await generateGeminiTtsAudioData(cleanText, options.voiceGender, options.lang);
+      if (audioData) {
+        if (ttsMemoryCache.size >= 16) {
+          const oldestKey = ttsMemoryCache.keys().next().value;
+          if (oldestKey) ttsMemoryCache.delete(oldestKey);
+        }
+        ttsMemoryCache.set(cacheKey, audioData);
+      }
+    }
+    if (audioData) {
+      if (await playBase64ViaNative(audioData.base64)) {
+        options.onEnd?.();
+        return;
+      }
+      if (await playBase64ViaWebAudio(audioData.base64, audioData.mimeType)) {
+        options.onEnd?.();
+        return;
+      }
     }
   } catch {
-    // Fall through cleanly to backend / native TTS
+    // Fall through cleanly to backend / Google neural native TTS
   }
 
   // 2. Optional Node / custom TTS backend (/api/tts)
@@ -178,11 +288,11 @@ export async function speakCoachText(options: {
         }
       }
     } catch {
-      // Fall through to Native Android TTS
+      // Fall through to Native Android Google TTS
     }
   }
 
-  // 3. Native Android TextToSpeech Bridge (works inside Capacitor APK reliably)
+  // 3. Native Android Google Neural TextToSpeech Bridge
   const bridge = typeof window !== 'undefined' ? window.KnowzaNativeVoice : undefined;
   if (bridge?.speak && bridge.isTtsAvailable?.()) {
     await new Promise<void>((resolve) => {
@@ -198,8 +308,8 @@ export async function speakCoachText(options: {
         window.clearTimeout(safetyTimer);
         resolve();
       });
-      const pitch = options.voiceGender === 'female' ? 1.08 : 0.9;
-      bridge.speak!(cleanText, options.lang, pitch, 1.02, cbId);
+      const pitch = options.voiceGender === 'female' ? 1.02 : 0.9;
+      bridge.speak!(cleanText, options.lang, pitch, 0.98, cbId);
     });
     activeTtsCallbackId = '';
     options.onEnd?.();

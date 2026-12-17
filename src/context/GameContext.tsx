@@ -560,13 +560,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const refillHearts = (): boolean => {
-    if (stats.gems < 50 && stats.hearts === stats.maxHearts) return false;
-    if (stats.gems >= 50) {
+    const cur = statsRef.current;
+    if (cur.isPro || cur.isFounder || (cur.hearts || 0) >= (cur.maxHearts || 5)) return false;
+    if ((cur.gems || 0) >= 50) {
       sound.playVictory();
       setStats(prev => ({
         ...prev,
-        gems: prev.gems - 50,
-        hearts: prev.maxHearts,
+        gems: Math.max(0, (prev.gems || 0) - 50),
+        hearts: prev.maxHearts || 5,
         lastHeartRegenAt: undefined,
       }));
       return true;
@@ -816,43 +817,52 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const buyShopItem = (item: 'freeze' | 'refill' | 'double'): boolean => {
     sound.playClick();
+    const cur = statsRef.current;
     if (item === 'refill') {
-      if (stats.gems >= 50 && stats.hearts < stats.maxHearts) {
+      if (!cur.isPro && !cur.isFounder && (cur.gems || 0) >= 50 && (cur.hearts || 0) < (cur.maxHearts || 5)) {
         setStats(prev => ({
           ...prev,
-          gems: prev.gems - 50,
-          hearts: prev.maxHearts
+          gems: Math.max(0, (prev.gems || 0) - 50),
+          hearts: prev.maxHearts || 5,
+          lastHeartRegenAt: undefined,
         }));
         sound.playVictory();
         return true;
       }
     } else if (item === 'freeze') {
-      if (stats.gems >= 100) {
-        setStats(prev => ({
-          ...prev,
-          gems: prev.gems - 100,
-          inventory: {
-            ...prev.inventory,
-            streakFreeze: prev.inventory.streakFreeze + 1
-          }
-        }));
+      if ((cur.gems || 0) >= 100) {
+        setStats(prev => {
+          const inv = prev.inventory || { streakFreeze: 0, doubleXpMinutes: 0 };
+          return {
+            ...prev,
+            gems: Math.max(0, (prev.gems || 0) - 100),
+            inventory: {
+              ...inv,
+              streakFreeze: (inv.streakFreeze || 0) + 1,
+            },
+          };
+        });
         sound.playVictory();
         return true;
       }
     } else if (item === 'double') {
-      if (stats.gems >= 75) {
-        setStats(prev => ({
-          ...prev,
-          gems: prev.gems - 75,
-          inventory: {
-            ...prev.inventory,
-            doubleXpMinutes: prev.inventory.doubleXpMinutes + 30
-          }
-        }));
+      if ((cur.gems || 0) >= 75) {
+        setStats(prev => {
+          const inv = prev.inventory || { streakFreeze: 0, doubleXpMinutes: 0 };
+          return {
+            ...prev,
+            gems: Math.max(0, (prev.gems || 0) - 75),
+            inventory: {
+              ...inv,
+              doubleXpMinutes: (inv.doubleXpMinutes || 0) + 30,
+            },
+          };
+        });
         sound.playVictory();
         return true;
       }
     }
+    sound.playWrong();
     return false;
   };
 
@@ -1148,31 +1158,38 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const buyCostume = (costumeId: KnowzaCostume) => {
     const costume = KNOWZA_COSTUMES.find(c => c.id === costumeId);
     if (!costume) return false;
+    const cur = statsRef.current;
+    const ownedCostumes = cur.unlockedCostumes ?? ['classic'];
 
-    if (stats.unlockedCostumes.includes(costumeId)) {
+    if (cur.isFounder || ownedCostumes.includes(costumeId)) {
       selectCostume(costumeId);
       return true;
     }
 
-    if (stats.gems < costume.priceGems) {
+    if ((cur.gems || 0) < costume.priceGems) {
       sound.playWrong();
       return false;
     }
 
     sound.playVictory();
     confetti({ particleCount: 70, spread: 80 });
-    setStats(prev => ({
-      ...prev,
-      gems: prev.gems - costume.priceGems,
-      unlockedCostumes: [...prev.unlockedCostumes, costumeId],
-      selectedCostume: costumeId,
-      customBear: undefined,
-    }));
+    setStats(prev => {
+      const prevCostumes = prev.unlockedCostumes ?? ['classic'];
+      return {
+        ...prev,
+        gems: Math.max(0, (prev.gems || 0) - costume.priceGems),
+        unlockedCostumes: prevCostumes.includes(costumeId) ? prevCostumes : [...prevCostumes, costumeId],
+        selectedCostume: costumeId,
+        customBear: undefined,
+      };
+    });
     return true;
   };
 
   const selectCostume = (costumeId: KnowzaCostume) => {
-    if (!stats.isFounder && !stats.unlockedCostumes.includes(costumeId)) return;
+    const cur = statsRef.current;
+    const ownedCostumes = cur.unlockedCostumes ?? ['classic'];
+    if (!cur.isFounder && !ownedCostumes.includes(costumeId)) return;
     sound.playClick();
     setStats(prev => ({
       ...prev,
@@ -1183,8 +1200,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   /** Equip an already-unlocked avatar frame */
   const equipFrame = (frameId: AvatarFrameId) => {
-    const unlocked = (stats.unlockedAvatarFrames ?? ['none', 'gold_flame']);
-    if (!stats.isFounder && !unlocked.includes(frameId)) return;
+    const cur = statsRef.current;
+    const unlocked = cur.unlockedAvatarFrames ?? ['none', 'gold_flame'];
+    if (!cur.isFounder && !unlocked.includes(frameId)) return;
     sound.playClick();
     setStats(prev => ({ ...prev, equippedAvatarFrame: frameId }));
   };
@@ -1193,23 +1211,27 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const buyFrameWithGems = (frameId: AvatarFrameId): boolean => {
     const frame = getFrame(frameId);
     if (!frame) return false;
-    const unlocked = (stats.unlockedAvatarFrames ?? ['none', 'gold_flame']);
-    if (unlocked.includes(frameId)) {
+    const cur = statsRef.current;
+    const unlocked = cur.unlockedAvatarFrames ?? ['none', 'gold_flame'];
+    if (cur.isFounder || unlocked.includes(frameId)) {
       equipFrame(frameId);
       return true;
     }
-    if (frame.priceGems <= 0 || stats.gems < frame.priceGems) {
+    if (frame.priceGems <= 0 || (cur.gems || 0) < frame.priceGems) {
       sound.playWrong();
       return false;
     }
     sound.playVictory();
     confetti({ particleCount: 60, spread: 70, colors: [frame.glowColor, '#fbbf24'] });
-    setStats(prev => ({
-      ...prev,
-      gems: prev.gems - frame.priceGems,
-      unlockedAvatarFrames: [...(prev.unlockedAvatarFrames ?? ['none', 'gold_flame']), frameId],
-      equippedAvatarFrame: frameId,
-    }));
+    setStats(prev => {
+      const prevFrames = prev.unlockedAvatarFrames ?? ['none', 'gold_flame'];
+      return {
+        ...prev,
+        gems: Math.max(0, (prev.gems || 0) - frame.priceGems),
+        unlockedAvatarFrames: prevFrames.includes(frameId) ? prevFrames : [...prevFrames, frameId],
+        equippedAvatarFrame: frameId,
+      };
+    });
     return true;
   };
 
@@ -1300,12 +1322,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sound.playVictory();
     confetti({ particleCount: 80, spread: 75 });
     setStats(prev => {
-      const nextFrames = prev.unlockedAvatarFrames.includes('royal_crown')
-        ? prev.unlockedAvatarFrames
-        : [...prev.unlockedAvatarFrames, 'royal_crown' as AvatarFrameId];
-      const nextCostumes = prev.unlockedCostumes.includes('king')
-        ? prev.unlockedCostumes
-        : [...prev.unlockedCostumes, 'king' as KnowzaCostume];
+      const prevFrames = prev.unlockedAvatarFrames ?? ['none', 'gold_flame'];
+      const prevCostumes = prev.unlockedCostumes ?? ['classic'];
+      const nextFrames = prevFrames.includes('royal_crown')
+        ? prevFrames
+        : [...prevFrames, 'royal_crown' as AvatarFrameId];
+      const nextCostumes = prevCostumes.includes('king')
+        ? prevCostumes
+        : [...prevCostumes, 'king' as KnowzaCostume];
       return {
         ...prev,
         isPro: true,
@@ -1315,7 +1339,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         hasAdFree: true,
         hasAiPackage: true,
         streakBonusMultiplier: 2,
-        gems: prev.gems + 1000,
+        gems: (prev.gems || 0) + 1000,
         unlockedAvatarFrames: nextFrames,
         unlockedCostumes: nextCostumes,
         equippedAvatarFrame: 'royal_crown',
@@ -1328,14 +1352,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const applyPackageRewards = (prev: UserStats, pkgId: string, playToken?: string): UserStats => {
     const pkg = STORE_PACKAGES.find((p) => p.id === pkgId);
     if (!pkg) return prev;
+    const prevFrames = prev.unlockedAvatarFrames ?? ['none', 'gold_flame'];
+    const prevCostumes = prev.unlockedCostumes ?? ['classic'];
     const nextFrames =
-      pkg.frameId && !prev.unlockedAvatarFrames.includes(pkg.frameId)
-        ? [...prev.unlockedAvatarFrames, pkg.frameId]
-        : prev.unlockedAvatarFrames;
+      pkg.frameId && !prevFrames.includes(pkg.frameId)
+        ? [...prevFrames, pkg.frameId]
+        : prevFrames;
     const nextCostumes =
-      pkg.costume && !prev.unlockedCostumes.includes(pkg.costume)
-        ? [...prev.unlockedCostumes, pkg.costume]
-        : prev.unlockedCostumes;
+      pkg.costume && !prevCostumes.includes(pkg.costume)
+        ? [...prevCostumes, pkg.costume]
+        : prevCostumes;
     const prevThemes = prev.unlockedVipThemes || ['classic'];
     const nextThemes = prevThemes.includes(pkg.vipTheme)
       ? prevThemes
@@ -1346,6 +1372,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const nextTokens = playToken
       ? { ...(prev.playBillingTokens || {}), [pkg.playProductId]: playToken }
       : prev.playBillingTokens;
+    const prevInv = prev.inventory || { streakFreeze: 0, doubleXpMinutes: 0 };
 
     return {
       ...prev,
@@ -1375,8 +1402,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       xpMultiplierBonus: Math.max(prev.xpMultiplierBonus || 1, pkg.xpMultiplier || 1),
       streakBonusMultiplier: Math.max(prev.streakBonusMultiplier || 1, pkg.xpMultiplier || 1),
       inventory: {
-        ...prev.inventory,
-        streakFreeze: (prev.inventory?.streakFreeze || 0) + (pkg.streakFreezeBonus || 0),
+        ...prevInv,
+        streakFreeze: (prevInv.streakFreeze || 0) + (pkg.streakFreezeBonus || 0),
       },
       unlockedAvatarFrames: nextFrames,
       unlockedCostumes: nextCostumes,
@@ -1387,7 +1414,11 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       purchasedPackages: nextPurchased,
       activeBearPose: pkg.poseReward || prev.activeBearPose || 'dance',
       bannerColor: themeMeta ? themeMeta.cardGradient.replace(' text-white', '') : prev.bannerColor,
-      customBear: undefined,
+      customBear: pkg.costume
+        ? undefined
+        : prev.customBear
+        ? { ...prev.customBear, auraColor: themeMeta?.auraColor || prev.customBear.auraColor }
+        : undefined,
       playBillingTokens: nextTokens,
     };
   };
@@ -1607,21 +1638,24 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const buyCostumeDirect = (costumeId: KnowzaCostume) => {
     sound.playVictory();
     confetti({ particleCount: 60, spread: 60 });
-    setStats(prev => ({
-      ...prev,
-      unlockedCostumes: prev.unlockedCostumes.includes(costumeId)
-        ? prev.unlockedCostumes
-        : [...prev.unlockedCostumes, costumeId],
-      selectedCostume: costumeId,
-      customBear: undefined,
-    }));
+    setStats(prev => {
+      const prevCostumes = prev.unlockedCostumes ?? ['classic'];
+      return {
+        ...prev,
+        unlockedCostumes: prevCostumes.includes(costumeId)
+          ? prevCostumes
+          : [...prevCostumes, costumeId],
+        selectedCostume: costumeId,
+        customBear: undefined,
+      };
+    });
   };
 
   const refillHeartsFromAd = () => {
     sound.playVictory();
     setStats(prev => ({
       ...prev,
-      hearts: prev.maxHearts,
+      hearts: prev.maxHearts || 5,
       lastHeartRegenAt: undefined,
     }));
   };
@@ -1629,13 +1663,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const buyFrameDirect = (frameId: AvatarFrameId) => {
     sound.playVictory();
     confetti({ particleCount: 60, spread: 60 });
-    setStats(prev => ({
-      ...prev,
-      unlockedAvatarFrames: prev.unlockedAvatarFrames.includes(frameId)
-        ? prev.unlockedAvatarFrames
-        : [...prev.unlockedAvatarFrames, frameId],
-      equippedAvatarFrame: frameId,
-    }));
+    setStats(prev => {
+      const prevFrames = prev.unlockedAvatarFrames ?? ['none', 'gold_flame'];
+      return {
+        ...prev,
+        unlockedAvatarFrames: prevFrames.includes(frameId)
+          ? prevFrames
+          : [...prevFrames, frameId],
+        equippedAvatarFrame: frameId,
+      };
+    });
   };
 
   const setRegionAndLang = (region: RegionCode, lang: AppLang) => {

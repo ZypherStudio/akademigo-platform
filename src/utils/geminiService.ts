@@ -1,6 +1,6 @@
 // Knowza Google Gemini 4 + Live AI & Specialized Private Exam Tutor Service
 import { GoogleGenAI } from '@google/genai';
-import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
+import { getAI, getGenerativeModel, GoogleAIBackend, ResponseModality } from 'firebase/ai';
 import { CourseCategory, Lesson, Question } from '../types';
 import { generateSmartCoachReply } from './aiFallbackEngine';
 import { getFirebaseAppInstance } from './firebaseClient';
@@ -12,7 +12,7 @@ export type AiProviderKind = 'gemini_4' | 'oss_llm' | 'firebase_ai' | 'backend_p
 
 const GEMINI_TUTOR_MODEL = 'gemini-2.5-flash';
 const GEMINI_LITE_MODEL = 'gemini-2.5-flash-lite';
-const FIREBASE_AI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'] as const;
+const FIREBASE_AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'] as const;
 const GEMMA_OPEN_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it'] as const;
 const GEMINI_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 const trackInteractionIds: Partial<Record<AiTrackId, string>> = {};
@@ -356,49 +356,108 @@ export function buildSpokenTutorInstruction(track: AiTrackId, lessonFocus: strin
   return `${base}\nOdak Konu: ${lessonFocus || TRACK_AI_PROFILES[track]?.name || 'Genel Tekrar'}.`;
 }
 
-export async function generateGeminiTtsAudio(
+export async function generateGeminiTtsAudioData(
   text: string,
-  voiceGender: 'female' | 'male'
-): Promise<Blob | null> {
+  voiceGender: 'female' | 'male',
+  lang: 'tr' | 'en' = 'tr'
+): Promise<{ base64: string; mimeType: string } | null> {
   const apiKey = resolveGeminiApiKey();
   const cleanText = text.trim().slice(0, 700);
-  if (!apiKey || !cleanText) return null;
+  if (!cleanText) return null;
 
-  try {
-    const client = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
-    const interaction = await client.interactions.create({
-      model: GEMINI_TTS_MODEL as any,
-      input: [
-        {
-          type: 'user_input',
-          content: [
-            {
-              type: 'text',
-              text: cleanText,
-              annotations: [
-                {
-                  type: 'speech_metadata',
-                  style: 'warm, clear, natural private tutor speaking calmly',
-                } as any,
-              ],
-            },
-          ],
+  const voiceName = voiceGender === 'male' ? 'Puck' : 'Aoede';
+
+  // 1. Direct Gemini SDK if user/env API key is present
+  if (apiKey) {
+    try {
+      const client = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
+      const interaction = await client.interactions.create({
+        model: GEMINI_TTS_MODEL as any,
+        input: [
+          {
+            type: 'user_input',
+            content: [
+              {
+                type: 'text',
+                text: cleanText,
+                annotations: [
+                  {
+                    type: 'speech_metadata',
+                    style: 'warm, clear, expressive natural human tutor voice speaking calmly',
+                  } as any,
+                ],
+              },
+            ],
+          },
+        ] as any,
+        response_format: { type: 'audio' } as any,
+        generation_config: {
+          speech_config: [{ voice: voiceName }],
         },
-      ] as any,
-      response_format: { type: 'audio' } as any,
-      generation_config: {
-        speech_config: [{ voice: voiceGender === 'male' ? 'Puck' : 'Kore' }],
-      },
-    } as any);
+      } as any);
 
-    const b64 = (interaction as any)?.output_audio?.data;
-    if (!b64 || typeof b64 !== 'string') return null;
+      const b64 = (interaction as any)?.output_audio?.data;
+      if (b64 && typeof b64 === 'string') {
+        return {
+          base64: b64,
+          mimeType: String((interaction as any)?.output_audio?.mime_type || 'audio/wav'),
+        };
+      }
+    } catch {
+      // Fall through cleanly to Firebase AI Logic TTS
+    }
+  }
 
-    const mime = String((interaction as any)?.output_audio?.mime_type || 'audio/wav');
-    const binary = atob(b64);
+  // 2. Firebase AI Logic (`gemini-3.8-flash-lite-tts`) — natural studio human voice without client API key
+  try {
+    const app = getFirebaseAppInstance();
+    if (app) {
+      const fbAi = getAI(app, { backend: new GoogleAIBackend() });
+      const ttsModel = getGenerativeModel(fbAi, {
+        model: GEMINI_TTS_MODEL,
+        generationConfig: {
+          responseModalities: [ResponseModality.AUDIO],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName },
+            },
+          },
+        },
+      });
+      const prompt =
+        lang === 'en'
+          ? `Read aloud naturally in a warm, expressive, human voice without adding extra words:\n${cleanText}`
+          : `Doğal, sıcak, akıcı ve gerçek bir insan sesi tonuyla başka kelime eklemeden sadece şu metni seslendir:\n${cleanText}`;
+      const result = await ttsModel.generateContent(prompt);
+      const parts = result?.response?.candidates?.[0]?.content?.parts || [];
+      for (const part of parts) {
+        if ('inlineData' in part && part.inlineData?.data) {
+          return {
+            base64: part.inlineData.data,
+            mimeType: part.inlineData.mimeType || 'audio/wav',
+          };
+        }
+      }
+    }
+  } catch {
+    // Fall through cleanly to Google/Android TTS
+  }
+
+  return null;
+}
+
+export async function generateGeminiTtsAudio(
+  text: string,
+  voiceGender: 'female' | 'male',
+  lang: 'tr' | 'en' = 'tr'
+): Promise<Blob | null> {
+  const data = await generateGeminiTtsAudioData(text, voiceGender, lang);
+  if (!data) return null;
+  try {
+    const binary = atob(data.base64);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return new Blob([bytes], { type: mime });
+    return new Blob([bytes], { type: data.mimeType || 'audio/wav' });
   } catch {
     return null;
   }

@@ -299,14 +299,19 @@ export async function startGeminiLiveTutorSession(options: {
       };
     }
 
-    // Fallback: Firebase AI Logic Live Generative Model (`getLiveGenerativeModel`) if enabled in project
+    // Fallback: Firebase AI Logic Live Generative Model (`gemini-3.8-live`) without client secret
     const app = getFirebaseAppInstance();
     if (app) {
       const fbAi = getAI(app, { backend: new GoogleAIBackend() });
       const liveModel = getLiveGenerativeModel(fbAi, {
-        model: 'gemini-live-2.5-flash-preview',
+        model: 'gemini-3.8-live',
         generationConfig: {
           responseModalities: [ResponseModality.AUDIO],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voiceGender === 'male' ? 'Puck' : 'Aoede' },
+            },
+          },
         },
         systemInstruction: systemText,
       });

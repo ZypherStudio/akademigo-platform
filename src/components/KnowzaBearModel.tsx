@@ -284,9 +284,9 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         </linearGradient>
 
         <linearGradient id={`${uid}-domeGlass`} x1="15%" y1="10%" x2="85%" y2="90%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.52" />
-          <stop offset="45%" stopColor="#BAE6FD" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.32" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.16" />
+          <stop offset="45%" stopColor="#BAE6FD" stopOpacity="0.04" />
+          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.18" />
         </linearGradient>
 
       </defs>
@@ -465,8 +465,8 @@ export const KnowzaBearModel: React.FC<KnowzaBearModelProps> = ({
         )}
 
         {/* Soft 3D Forehead & Cheek Rim Specular Highlights */}
-        <ellipse cx="51" cy="30.5" rx="18.5" ry="6.2" fill="#FFFFFF" opacity="0.24" />
-        <path d="M27 46 Q25 55 28 63" fill="none" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" opacity="0.18" />
+        <ellipse cx="51" cy="30.5" rx="16" ry="4.5" fill="#FFFFFF" opacity="0.11" />
+        <path d="M27 46 Q25 55 28 63" fill="none" stroke="#FFFFFF" strokeWidth="1.4" strokeLinecap="round" opacity="0.12" />
 
         {/* Warm Rosy Cheeks (Redder when Angry!) */}
         <ellipse

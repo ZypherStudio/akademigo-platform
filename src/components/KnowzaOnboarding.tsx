@@ -93,6 +93,16 @@ const GOAL_OPTIONS: GoalOption[] = [
     tagColor: 'bg-cyan-100 text-cyan-900 border-cyan-300',
     recommendedTools: ['tests', 'reels', 'aicoach', 'duel'],
   },
+  {
+    id: 'satranc',
+    title: 'Satranç & Strateji',
+    subtitle: 'Eğitim, AI & Online Maç',
+    details: 'Açılışlar, çatal-açmaz taktikleri, AI koç ve 1v1 canlı maçlar',
+    icon: '♟️',
+    badge: 'Büyükusta',
+    tagColor: 'bg-slate-200 text-slate-900 border-slate-400',
+    recommendedTools: ['chess', 'tests', 'aicoach', 'duel'],
+  },
 ];
 
 export const KnowzaOnboarding: React.FC<KnowzaOnboardingProps> = ({ onComplete, onSkip }) => {

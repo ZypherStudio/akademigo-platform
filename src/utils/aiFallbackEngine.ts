@@ -25,6 +25,22 @@ interface TopicRule {
 }
 
 const TOPIC_RULES: TopicRule[] = [
+  // Chess / Satranç
+  {
+    track: 'satranc',
+    keywords: ['satranç', 'santranç', 'santrac', 'satranc', 'açılış', 'italyan', 'sicilya', 'vezir gambiti', 'ruy lopez'],
+    reply: `♟️ **Satranç Açılış & İlkeler Özeti:**\n• **3 Altın Kural:** 1) Merkezi (\`e4, d4, e5, d5\`) piyonlarla kontrol et. 2) Önce hafif taşları (**At ve Fil**) geliştir. 3) İlk 10 hamlede **Rok** atarak Şahı güvene al!\n• **Popüler Açılışlar:** İtalyan Açılışı (\`1.e4 e5 2.Af3 Ac6 3.Fc4\`), Vezir Gambiti (\`1.d4 d5 2.c4\`) ve keskin oyun için Sicilya Savunması (\`1.e4 c5\`).\n• İstersen **Satranç Arena**'ya geçip benimle veya online rakiple canlı maç da atabilirsin!`,
+  },
+  {
+    track: 'satranc',
+    keywords: ['çatal', 'şiş', 'açmaz', 'taktik', 'boğmaca', 'mat', 'çoban matı', 'vezir', 'kale', 'at', 'fil', 'piyon'],
+    reply: `⚔️ **Satrançta Maç Kazandıran Temel Taktikler:**\n• **Çatal (Fork):** Tek taşla (özellikle **At** ile) aynı anda rakibin iki değerli taşına (ör. Şah + Vezir) saldırmak.\n• **Açmaz (Pin):** Değerli bir taşın (Şah/Vezir) önündeki taşı kıpırdayamaz hale getirmek (ör. Fil veya Kale ile).\n• **Şiş (Skewer):** Öndeki değerli taşa (Şah/Vezir) saldırıp kaçınca arkasındaki taşı almak.\n• **Taş Puanları:** Piyon \`1\`, At \`3\`, Fil \`3\`, Kale \`5\`, Vezir \`9\`.`,
+  },
+  {
+    track: 'satranc',
+    keywords: ['rok', 'geçerken', 'terfi', 'pat', 'opozisyon', 'oyun sonu'],
+    reply: `👑 **Özel Kurallar & Oyun Sonu Altın Bilgileri:**\n• **Rok:** Şah ve kale hiç oynamadıysa, araları boşsa, Şah tehdit altında değilse ve geçeceği kareler tehdit görmüyorsa atılır.\n• **Geçerken Alma (En Passant):** Rakip piyon başlangıçtan 2 kare çıkıp yanına geldiğinde hemen bir sonraki hamlede çaprazdan alınabilir.\n• **Pat ≠ Mat:** Sıra gelen tarafın şahı tehdit altında değil ama oynayabileceği **hiç yasal hamlesi yoksa** oyun berabere (PAT) biter!`,
+  },
   // Ehliyet / Traffic / Moto
   {
     track: 'ehliyet',
@@ -138,6 +154,45 @@ interface MiniChatQuestion {
 }
 
 const INTERACTIVE_QUESTION_BANK: Record<AiTrackId, MiniChatQuestion[]> = {
+  genel: [
+    {
+      tag: 'Mantık & Genel Kültür',
+      question: 'Satrançta aynı hamlede hem Şah hem Kalenin hareket ettiği tek özel kuralın adı nedir?',
+      options: ['Geçerken Alma', 'Rok', 'Pat', 'Terfi'],
+      correctLetter: 'B',
+      explanation: 'Rok (Castling), Şahın güvenliği ve Kalenin oyuna girmesi için ikisinin aynı anda hareket ettiği tek hamledir (B).',
+    },
+    {
+      tag: 'Strateji & Bilim',
+      question: 'Verimli çalışma tekniği olan "Pomodoro" standart olarak kaç dakika odaklanma ve kaç dakika mola içerir?',
+      options: ['25 dk odak / 5 dk mola', '10 dk odak / 20 dk mola', '60 dk odak / 30 dk mola', '90 dk odak / 5 dk mola'],
+      correctLetter: 'A',
+      explanation: 'Klasik Pomodoro tekniği 25 dakika kesintisiz odaklanma ve 5 dakika kısa mola döngüsüne dayanır (A).',
+    },
+  ],
+  satranc: [
+    {
+      tag: 'Satranç Kuralları',
+      question: 'Kral (Şah) tehdit altında değilken, sıradaki oyuncunun yapabileceği hiçbir yasal hamle kalmazsa sonuç ne olur?',
+      options: ['Beyaz kazanır', 'Siyah kazanır', 'Pat (Berabere)', 'Rakibe 2 hamle hakkı verilir'],
+      correctLetter: 'C',
+      explanation: 'Şah çekilmediği halde yasal hamle kalmaması durumuna **Pat (Stalemate)** denir ve oyun berabere biter (C).',
+    },
+    {
+      tag: 'Satranç Taktik',
+      question: 'Tek bir taşla (çoğunlukla At veya Piyonla) aynı anda rakibin 2 veya daha fazla taşına saldırma taktiğine ne denir?',
+      options: ['Açmaz (Pin)', 'Çatal (Fork)', 'Şiş (Skewer)', 'Rok'],
+      correctLetter: 'B',
+      explanation: 'Aynı anda iki hedefe yapılan saldırı **Çatal (Fork)** taktiğidir; özellikle At çatalı savunulması en zor taktiklerdendir (B).',
+    },
+    {
+      tag: 'Satranç Puanlama',
+      question: 'Klasik taş değerlerine göre 1 Kale + 1 Piyon toplam kaç puana eşittir?',
+      options: ['4', '6', '8', '10'],
+      correctLetter: 'B',
+      explanation: 'Kale = 5 puan, Piyon = 1 puan olduğundan toplam 6 puan eder (B).',
+    },
+  ],
   yks: [
     {
       tag: 'TYT Matematik',
@@ -244,12 +299,22 @@ const INTERACTIVE_QUESTION_BANK: Record<AiTrackId, MiniChatQuestion[]> = {
 };
 
 const GREETINGS_TR = [
-  'Selam! 🐻🎓 Bugün hangi konuya odaklanıyoruz? İstersen bir matematik sorusu yaz, istersen Ehliyet/YKS/LGS/KPSS sorusu sor!',
-  'Merhaba şampiyon! 🍯 Hangi konuda takıldın? Tarih, kimya, matematik denklemi ya da araba/motor ehliyet kurallarından hemen başlayabiliriz.',
-  'Hoş geldin! ✨ Hazırım — bana çözmem için bir soru sor, terim anlamı iste veya "bana bir soru sor" de!',
+  'Selam! İyiyim, sen nasılsın? 🐻✨ Bugün keyfin nasıl — biraz sohbet mi edelim, satranç/strateji mi konuşalım yoksa aklındaki bir konuyu mu çözelim?',
+  'Merhaba! Hoş geldin 😊 Şu an tamamen serbest sohbet modundayım — ister günlük şeylerden konuş, ister satranç ya da teknoloji sor, ister ders veya ödev getir. Ne var ne yok?',
+  'Aleykümselam / Merhaba! 🍯 Naber, günün nasıl geçiyor? Sadece sohbet etmek istersen de buradayım, zor bir soru getirmek istersen de!',
 ];
 
 const ROTATING_PRACTICE_BY_TRACK: Record<AiTrackId, string[]> = {
+  genel: [
+    '💬 Ne hakkında konuşmak istersin? Bugünün nasıl geçtiğini anlatabilir, satrançta açılış konuşabilir, yazılım/iş fikri tartışabilir ya da aklındaki herhangi bir soruyu doğrudan sorabilirsin!',
+    '🧠 Küçük bir sohbet önerisi: Bana günlük hedefini ya da merak ettiğin rastgele bir konuyu (uzay, satranç, psikoloji, kodlama, tarih...) yaz, üzerine keyifle konuşalım!',
+    '♟️ Eğer kafa dağıtmak istersen **Satranç Arena**da benimle veya online arkadaşınla maç atabiliriz — ya da burada her konuda sohbet edebiliriz!',
+  ],
+  satranc: [
+    '♟️ **Satranç Hızlı İpucu:** Açılışta aynı taşla üst üste gereksiz yere oynama; At ve Filleri çıkarıp erken Rok atmak pozisyonunu %80 güvenceye alır!',
+    '⚔️ **Taktik Hatırlatma:** Her hamleden önce kendi kendine şu 3 soruyu sor: *1) Rakibim bana ne tehdit ediyor? 2) Şah çekme hamlem var mı? 3) Taş alma veya çatal fırsatım var mı?*',
+    '👑 **Oyun Sonu Kuralı:** Oyun sonunda Şah artık saklanan değil, **savaşan** en güçlü taştır — merkeze yürümekten korkma!',
+  ],
   yks: [
     '🔥 **Hızlı YKS Mini Sorusu:**\nBir sayının %20 fazlası ile %10 eksiğinin toplamı 210 olduğuna göre bu sayı kaçtır?\n*(İpucu: Sayıya 100x de -> 120x + 90x = 210x!)*',
     '📘 **TYT Türkçe Kritik Kural:**\nÖSYM cümlede anlatım bozukluğu veya yazım kurallarında **"şey"** kelimesinin her zaman **ayrı** yazıldığını (*her şey, bir şey*), **"pek çok"** ve **"birkaç"** kalıplarının farkını çok sık sorar!',
@@ -482,10 +547,38 @@ export async function generateSmartCoachReply(
     );
   }
 
-  // 2. Check greetings first
-  const greetingWords = ['merhaba', 'selam', 'naber', 'nasılsın', 'sa', 'slm', 'hey', 'hi', 'hello', 'günaydın'];
+  // 2. Check natural greetings & casual conversation BEFORE curriculum / wiki matching
+  const greetingWords = [
+    'merhaba', 'selam', 'naber', 'nasılsın', 'nasilsin', 'sa', 'slm', 'hey', 'hi', 'hello',
+    'günaydın', 'gunaydin', 'iyi akşamlar', 'iyi geceler', 'iyiyim', 'sen nasılsın', 'ne haber',
+  ];
   const tokens = lower.replace(/[!?.,]/g, ' ').split(/\s+/).filter(Boolean);
-  if (tokens.some((t) => greetingWords.includes(t)) && tokens.length <= 5) {
+  const startsWithGreeting = tokens.length > 0 && greetingWords.includes(tokens[0]);
+  const isCasualConvo =
+    /\b(sohbet|konuşalım|konusalim|kimsin|sen kimsin|adın ne|adin ne|ne yapıyorsun|neler biliyorsun|canım sık|canim sik|moralim|dertleş|dostum|kanka|abi|kardeşim|kimya değil|konuya bağlama)\b/i.test(lower);
+
+  if ((startsWithGreeting && tokens.length <= 10 && !/[0-9=+*/]/.test(lower)) || isCasualConvo) {
+    if (/\b(nasılsın|nasilsin|ne haber|naber)\b/i.test(lower)) {
+      return pickNonRepeating([
+        'Çok iyiyim, teşekkürler! 😊 Senin keyfin, günün nasıl gidiyor? Nelerden konuşalım bugün — sohbet mi edelim, satranç mı atalım yoksa başka bir konu mu var?',
+        'Harikayım, enerjim yerinde! 🐻✨ Sen nasılsın? İstediğin her konuda sohbet edebiliriz; ders dayatmak yok, top sende!',
+      ]);
+    }
+    if (/\b(kimsin|adın ne|adin ne|neler biliyorsun|ne yapıyorsun)\b/i.test(lower)) {
+      return pickNonRepeating([
+        'Ben **Knowza AI** 🐻✨ Seninle her konuda sohbet edebilen bilgili yol arkadaşınım! Günlük sohbetten satranç taktiklerine, yazılımdan sınav stratejilerine kadar istediğin her şeyi konuşabiliriz. Sen neden bahsetmek istersin?',
+      ]);
+    }
+    if (/\b(canım sık|canim sik|moralim|sıkıldım|stres)\b/i.test(lower)) {
+      return pickNonRepeating([
+        'Hayrola, ne canını sıktı? Anlatmak istersen dinlerim 😊 İstersen kafanı dağıtmak için biraz sohbet edelim ya da kısa bir **Satranç Arena** maçı atalım, kafa açar!',
+      ]);
+    }
+    if (/\b(sohbet|konuşalım|konusalim|kimya değil)\b/i.test(lower)) {
+      return pickNonRepeating([
+        'Tabii ki! 😄 Haklısın, robot gibi her şeye ders sokmaya gerek yok. Rahat rahat sohbet edelim — bugün gündeminde ne var? Spor, satranç, teknoloji, hayat, ne istersen konuşalım!',
+      ]);
+    }
     return pickNonRepeating(GREETINGS_TR);
   }
 
@@ -526,9 +619,15 @@ export async function generateSmartCoachReply(
     return withTrainingTone(wikiAnswer);
   }
 
-  // 5. Practice Question / Interactive Prompt Pool (never repeats!)
-  const trackPool = ROTATING_PRACTICE_BY_TRACK[track] || ROTATING_PRACTICE_BY_TRACK.yks;
-  const tailoredEcho = `🐻 **"${userText.slice(0, 60)}${userText.length > 60 ? '...' : ''}" için ${options?.trackTitle || track.toUpperCase()} Koçu Önerisi:**\n\n` +
+  // 5. Natural Conversational Fallback (friendly & non-robotic!)
+  if (track === 'genel') {
+    return pickNonRepeating([
+      `Anladım! 😊 "${userText.slice(0, 60)}${userText.length > 60 ? '...' : ''}" üzerine biraz daha açar mısın? Düşünceni veya neyi merak ettiğini yaz, samimi ve detaylı şekilde konuşalım.`,
+      `Güzel nokta! ✨ Bunu biraz daha detaylandıralım — bu konuda nasıl bir fikir veya çözüm arıyorsun?`,
+    ]);
+  }
+  const trackPool = ROTATING_PRACTICE_BY_TRACK[track] || ROTATING_PRACTICE_BY_TRACK.genel;
+  const tailoredEcho = `🐻 **"${userText.slice(0, 60)}${userText.length > 60 ? '...' : ''}" hakkında konuşalım:**\n\n` +
     pickNonRepeating(trackPool);
 
   if (!recentReplies.has(tailoredEcho)) {

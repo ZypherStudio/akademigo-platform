@@ -76,6 +76,7 @@ export const StudyHub: React.FC<{
     { id: 'dil', label: '🇬🇧 İngilizce' },
     { id: 'dil_alm', label: '🇩🇪 Almanca' },
     { id: 'kodlama', label: '💻 Kodlama & SQL' },
+    { id: 'satranc', label: '♟️ Satranç' },
   ];
 
   const visibleGuides = useMemo(() => {

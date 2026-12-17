@@ -116,6 +116,7 @@ function diceSimilarity(a: string, b: string): number {
 }
 
 function mapCourseCategoryToTrack(cat: string): AiTrackId {
+  if (cat === 'satranc') return 'satranc';
   if (cat === 'lgs' || cat === 'kpss' || cat === 'ehliyet' || cat === 'kodlama') return cat;
   if (cat.startsWith('dil')) return 'dil';
   return 'yks';
@@ -166,7 +167,10 @@ function getCurriculumDocs(): CurriculumDoc[] {
 
 /** Open-Source BM25 + Fuzzy Typo-Tolerant Search over Knowza's curated study library. */
 export function searchCurriculumBm25(queryText: string, track: AiTrackId): string | null {
-  const stopWords = new Set(['nedir', 'nasil', 'neden', 'kac', 'olan', 'ile', 've', 'icin', 'bir', 'bu', 'su', 'o', 'mi', 'mu', 'mü', 'mı', 'bana', 'anlat', 'acikla', 'ozetle', 'soru']);
+  const casualChatPattern = /\b(merhaba|selam|naber|nasılsın|nasilsin|slm|sa|sohbet|konuşalım|konusalim|kimsin|canım sık|canim sik|moralim|iyiyim|kötüyüm|napıyorsun|ne haber)\b/i;
+  if (casualChatPattern.test(queryText)) return null;
+
+  const stopWords = new Set(['nedir', 'nasil', 'neden', 'kac', 'olan', 'ile', 've', 'icin', 'bir', 'bu', 'su', 'o', 'mi', 'mu', 'mü', 'mı', 'bana', 'anlat', 'acikla', 'ozetle', 'soru', 'merhaba', 'selam', 'lutfen', 'evet', 'hayir', 'tamam']);
   const qTokens = normalizeTokens(queryText).filter((t) => !stopWords.has(t));
   if (qTokens.length === 0) return null;
 
@@ -175,7 +179,7 @@ export function searchCurriculumBm25(queryText: string, track: AiTrackId): strin
   let bestDoc: CurriculumDoc | null = null;
 
   for (const doc of docs) {
-    let score = doc.track === track ? 0.65 : 0;
+    let score = 0;
     let semanticMatches = 0;
 
     for (const qt of qTokens) {
@@ -189,13 +193,17 @@ export function searchCurriculumBm25(queryText: string, track: AiTrackId): strin
           bestTokMatch = Math.max(bestTokMatch, 0.82);
         } else if (qt.length >= 5) {
           const sim = diceSimilarity(qt, dt);
-          if (sim >= 0.78) bestTokMatch = Math.max(bestTokMatch, sim * 0.8);
+          if (sim >= 0.82) bestTokMatch = Math.max(bestTokMatch, sim * 0.8);
         }
       }
       if (bestTokMatch > 0) {
         semanticMatches++;
         score += bestTokMatch * (qt.length >= 5 ? 1.5 : 1.0);
       }
+    }
+
+    if (semanticMatches > 0 && doc.track === track) {
+      score += 0.45;
     }
 
     if (semanticMatches > 0 && score > bestScore) {
@@ -205,7 +213,7 @@ export function searchCurriculumBm25(queryText: string, track: AiTrackId): strin
   }
 
   // Require meaningful overlap so we never return an unrelated doc
-  if (bestDoc && bestScore >= 2.1) {
+  if (bestDoc && bestScore >= 2.2) {
     return bestDoc.formattedReply;
   }
   return null;

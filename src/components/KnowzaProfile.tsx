@@ -607,7 +607,8 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                       const isUnlocked =
                         themeItem.id === 'classic' ||
                         Boolean(stats.isFounder) ||
-                        Boolean(stats.unlockedVipThemes?.includes(themeItem.id));
+                        Boolean(stats.unlockedVipThemes?.includes(themeItem.id)) ||
+                        (themeItem.id === 'grandmaster_gold' && Boolean(stats.hasChessMasterPack || stats.isPro));
                       const isCurrent = (stats.activeVipTheme || 'classic') === themeItem.id;
                       return (
                         <button

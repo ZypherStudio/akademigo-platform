@@ -142,6 +142,7 @@ const REGIONAL_TRACKS: Record<RegionCode, Record<CourseCategory, LocalizedTrackM
     dil_isp: { title: 'İspanyolca (A1-B2)', subtitle: 'DELE & Pratik', badge: 'ES' },
     dil_bos: { title: 'Boşnakça', subtitle: 'Temel & Orta Seviye', badge: 'BS' },
     kodlama: { title: 'Kodlama & Python', subtitle: 'Algoritma & Yazılım', badge: 'CODE' },
+    satranc: { title: 'Satranç & Strateji', subtitle: 'Açılış, Taktik & Arena', badge: 'GM ♟️' },
   },
   US: {
     yks: { title: 'SAT & ACT Prep', subtitle: 'US College Admissions', badge: 'SAT' },
@@ -154,6 +155,7 @@ const REGIONAL_TRACKS: Record<RegionCode, Record<CourseCategory, LocalizedTrackM
     dil_isp: { title: 'Spanish', subtitle: 'AP & Everyday Fluency', badge: 'ES' },
     dil_bos: { title: 'Bosnian', subtitle: 'Balkan Language Track', badge: 'BS' },
     kodlama: { title: 'Coding & Python', subtitle: 'CS & Algorithms', badge: 'CODE' },
+    satranc: { title: 'Chess & Tactics', subtitle: 'Openings, Puzzles & Online', badge: 'CHESS ♟️' },
   },
   GB: {
     yks: { title: 'A-Level & Oxbridge', subtitle: 'UK University Entry', badge: 'A-LVL' },
@@ -166,6 +168,7 @@ const REGIONAL_TRACKS: Record<RegionCode, Record<CourseCategory, LocalizedTrackM
     dil_isp: { title: 'Spanish', subtitle: 'A1–B2 Practice', badge: 'ES' },
     dil_bos: { title: 'Bosnian', subtitle: 'Core Phrases & Grammar', badge: 'BS' },
     kodlama: { title: 'Computer Science', subtitle: 'Python & Logic', badge: 'CODE' },
+    satranc: { title: 'Chess & Strategy', subtitle: 'Tactics & Live Matches', badge: 'CHESS ♟️' },
   },
   DE: {
     yks: { title: 'Abitur Vorbereitung', subtitle: 'Hochschulreife & Mathe', badge: 'ABI' },
@@ -178,6 +181,7 @@ const REGIONAL_TRACKS: Record<RegionCode, Record<CourseCategory, LocalizedTrackM
     dil_isp: { title: 'Spanisch', subtitle: 'DELE & Praxis', badge: 'ES' },
     dil_bos: { title: 'Bosnisch', subtitle: 'Grundkurs', badge: 'BS' },
     kodlama: { title: 'Informatik & Python', subtitle: 'Algorithmen & Code', badge: 'CODE' },
+    satranc: { title: 'Schach & Taktik', subtitle: 'Eröffnungen & Online', badge: 'SCHACH ♟️' },
   },
   FR: {
     yks: { title: 'Baccalauréat (BAC)', subtitle: 'Préparation Lycée & Maths', badge: 'BAC' },
@@ -190,6 +194,7 @@ const REGIONAL_TRACKS: Record<RegionCode, Record<CourseCategory, LocalizedTrackM
     dil_isp: { title: 'Espagnol', subtitle: 'LV2 & Conversation', badge: 'ES' },
     dil_bos: { title: 'Bosniaque', subtitle: 'Bases & Vocabulaire', badge: 'BS' },
     kodlama: { title: 'NSI & Python', subtitle: 'Algorithmes & Code', badge: 'CODE' },
+    satranc: { title: 'Échecs & Stratégie', subtitle: 'Tactiques & Matchs', badge: 'ÉCHECS ♟️' },
   },
   ES: {
     yks: { title: 'Selectividad (EvAU / EBAU)', subtitle: 'Acceso a la Universidad', badge: 'EvAU' },
@@ -202,6 +207,7 @@ const REGIONAL_TRACKS: Record<RegionCode, Record<CourseCategory, LocalizedTrackM
     dil_isp: { title: 'Español / DELE', subtitle: 'Lengua y Literatura', badge: 'ES' },
     dil_bos: { title: 'Bosnio', subtitle: 'Nivel Básico', badge: 'BS' },
     kodlama: { title: 'Programación & Python', subtitle: 'Lógica y Algoritmos', badge: 'CODE' },
+    satranc: { title: 'Ajedrez & Táctica', subtitle: 'Aperturas y Duelos', badge: 'AJEDREZ ♟️' },
   },
   GLOBAL: {
     yks: { title: 'University Prep (SAT / IB)', subtitle: 'Global Admissions Exam', badge: 'SAT/IB' },
@@ -214,6 +220,7 @@ const REGIONAL_TRACKS: Record<RegionCode, Record<CourseCategory, LocalizedTrackM
     dil_isp: { title: 'Spanish (DELE)', subtitle: 'A1–B2 Fluency', badge: 'ES' },
     dil_bos: { title: 'Bosnian', subtitle: 'Essential Fluency', badge: 'BS' },
     kodlama: { title: 'Coding & Python', subtitle: 'Algorithms & CS', badge: 'CODE' },
+    satranc: { title: 'Chess & Strategy', subtitle: 'Openings, Puzzles & Arena', badge: 'CHESS ♟️' },
   },
 };
 

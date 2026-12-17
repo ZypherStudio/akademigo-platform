@@ -1248,3 +1248,287 @@ export async function leaveFirestoreArenaRoom(pin: string): Promise<void> {
     // ignore cleanup errors
   }
 }
+
+// ── Live Online Chess Match (`chess_rooms`) ──────────────────────────────────
+export interface ChessPlayerMeta {
+  id: string;
+  name: string;
+  elo: number;
+  frameId: string;
+  costume: KnowzaCostume;
+}
+
+export interface LiveChessRoom {
+  code: string;
+  status: 'waiting' | 'active' | 'finished';
+  fen: string;
+  turn: 'w' | 'b';
+  movesSan: string[];
+  lastMove?: { from: string; to: string } | null;
+  timeControlSec: number;
+  whiteClockMs: number;
+  blackClockMs: number;
+  lastMoveAtMs: number;
+  host: ChessPlayerMeta;
+  guest: ChessPlayerMeta | null;
+  winner?: 'w' | 'b' | 'draw' | null;
+  endReason?: string;
+  drawOfferBy?: string | null;
+  isPublicMatch?: boolean;
+  createdAt?: string;
+}
+
+const INITIAL_CHESS_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+export function normalizeChessCode(raw: string): string {
+  const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (!cleaned) return '';
+  if (cleaned.startsWith('CH-')) return cleaned;
+  const digits = cleaned.replace(/^CH/, '').replace(/-/g, '');
+  return digits ? `CH-${digits}` : '';
+}
+
+function generateChessCode(): string {
+  return `CH-${Math.floor(100000 + Math.random() * 900000)}`;
+}
+
+export async function createFirestoreChessRoom(params: {
+  playerId: string;
+  playerName: string;
+  playerElo: number;
+  frameId: string;
+  costume?: KnowzaCostume;
+  timeControlSec: number;
+  isPublicMatch?: boolean;
+  customCode?: string;
+}): Promise<LiveChessRoom | null> {
+  const instances = getFirebaseInstances();
+  if (!instances) return null;
+
+  const authUid = instances.auth.currentUser?.uid;
+  const hostId = authUid || params.playerId;
+  const code = params.customCode ? normalizeChessCode(params.customCode) : generateChessCode();
+  const timeMs = Math.max(60, Math.min(1800, params.timeControlSec)) * 1000;
+
+  const roomData: LiveChessRoom = {
+    code,
+    status: 'waiting',
+    fen: INITIAL_CHESS_FEN,
+    turn: 'w',
+    movesSan: [],
+    lastMove: null,
+    timeControlSec: Math.max(60, Math.min(1800, params.timeControlSec)),
+    whiteClockMs: timeMs,
+    blackClockMs: timeMs,
+    lastMoveAtMs: Date.now(),
+    host: {
+      id: hostId,
+      name: params.playerName.trim().slice(0, 24) || 'Oyuncu',
+      elo: Math.max(400, Math.min(3500, Math.floor(params.playerElo || 1000))),
+      frameId: params.frameId || 'none',
+      costume: params.costume || 'classic',
+    },
+    guest: null,
+    winner: null,
+    endReason: '',
+    drawOfferBy: null,
+    isPublicMatch: Boolean(params.isPublicMatch),
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    await withFirestoreTimeout(
+      setDoc(doc(instances.db, 'chess_rooms', code), roomData),
+      6000,
+      'createChessRoom'
+    );
+    return roomData;
+  } catch (err) {
+    console.warn('[Firestore Chess Create Warning]', err);
+    return null;
+  }
+}
+
+export async function joinFirestoreChessRoom(params: {
+  code: string;
+  playerId: string;
+  playerName: string;
+  playerElo: number;
+  frameId: string;
+  costume?: KnowzaCostume;
+}): Promise<{ room?: LiveChessRoom; error?: string }> {
+  const instances = getFirebaseInstances();
+  if (!instances) return { error: 'Firebase bağlantısı hazır değil.' };
+
+  const cleanCode = normalizeChessCode(params.code);
+  if (!cleanCode) return { error: 'Geçerli bir oda kodu gir (örn: CH-123456).' };
+
+  try {
+    const authUid = instances.auth.currentUser?.uid || params.playerId;
+    const roomRef = doc(instances.db, 'chess_rooms', cleanCode);
+    const snap = await withFirestoreTimeout(getDoc(roomRef), 6000, 'joinChessRoomGet');
+    if (!snap.exists()) {
+      return { error: 'Satranç odası bulunamadı. Kodu kontrol et.' };
+    }
+    const room = snap.data() as LiveChessRoom;
+    if (room.host?.id === authUid || room.host?.id === params.playerId) {
+      return { room };
+    }
+    if (room.guest && room.guest.id !== authUid && room.guest.id !== params.playerId) {
+      return { error: 'Bu satranç odası zaten dolu.' };
+    }
+    if (room.status === 'finished') {
+      return { error: 'Bu maç sona ermiş.' };
+    }
+
+    const guestData: ChessPlayerMeta = {
+      id: authUid,
+      name: params.playerName.trim().slice(0, 24) || 'Rakip',
+      elo: Math.max(400, Math.min(3500, Math.floor(params.playerElo || 1000))),
+      frameId: params.frameId || 'none',
+      costume: params.costume || 'classic',
+    };
+
+    const nowMs = Date.now();
+    await withFirestoreTimeout(
+      updateDoc(roomRef, {
+        guest: guestData,
+        status: 'active',
+        lastMoveAtMs: nowMs,
+      }),
+      6000,
+      'joinChessRoomUpdate'
+    );
+
+    return {
+      room: {
+        ...room,
+        guest: guestData,
+        status: 'active',
+        lastMoveAtMs: nowMs,
+      },
+    };
+  } catch (err) {
+    return { error: (err as { message?: string })?.message || 'Odaya bağlanılamadı.' };
+  }
+}
+
+export async function findOrCreatePublicFirestoreChessMatch(params: {
+  playerId: string;
+  playerName: string;
+  playerElo: number;
+  frameId: string;
+  costume?: KnowzaCostume;
+  timeControlSec: number;
+}): Promise<{ role: 'w' | 'b'; room: LiveChessRoom } | null> {
+  const instances = getFirebaseInstances();
+  if (!instances) return null;
+
+  try {
+    const authUid = instances.auth.currentUser?.uid || params.playerId;
+    const cutoffMs = Date.now() - 4 * 60 * 1000;
+    const snap = await withFirestoreTimeout(
+      getDocs(
+        query(
+          collection(instances.db, 'chess_rooms'),
+          where('status', '==', 'waiting'),
+          where('isPublicMatch', '==', true),
+          limit(20)
+        )
+      ),
+      6000,
+      'chessMatchmakeScan'
+    );
+
+    const candidates: LiveChessRoom[] = [];
+    snap.forEach((d) => {
+      const data = d.data() as LiveChessRoom;
+      if (!data || data.status !== 'waiting' || data.guest || !data.isPublicMatch) return;
+      if (data.host?.id === authUid || data.host?.id === params.playerId) return;
+      const createdMs = data.createdAt ? Date.parse(data.createdAt) : Date.now();
+      if (!Number.isFinite(createdMs) || createdMs >= cutoffMs) {
+        candidates.push(data);
+      }
+    });
+
+    candidates.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+    for (const candidate of candidates) {
+      const joined = await joinFirestoreChessRoom({
+        code: candidate.code,
+        playerId: params.playerId,
+        playerName: params.playerName,
+        playerElo: params.playerElo,
+        frameId: params.frameId,
+        costume: params.costume,
+      });
+      if (joined.room) {
+        return { role: 'b', room: joined.room };
+      }
+    }
+
+    const created = await createFirestoreChessRoom({
+      ...params,
+      isPublicMatch: true,
+    });
+    if (!created) return null;
+    return { role: 'w', room: created };
+  } catch (err) {
+    console.warn('[Firestore Chess Matchmaking Warning]', err);
+    return null;
+  }
+}
+
+export function subscribeFirestoreChessRoom(
+  code: string,
+  onRoom: (room: LiveChessRoom | null) => void
+): (() => void) | null {
+  const instances = getFirebaseInstances();
+  const cleanCode = normalizeChessCode(code);
+  if (!instances || !cleanCode) return null;
+
+  return onSnapshot(doc(instances.db, 'chess_rooms', cleanCode), (snap) => {
+    onRoom(snap.exists() ? (snap.data() as LiveChessRoom) : null);
+  });
+}
+
+export async function pushFirestoreChessMove(
+  code: string,
+  patch: Partial<Pick<
+    LiveChessRoom,
+    'fen' | 'turn' | 'movesSan' | 'lastMove' | 'whiteClockMs' | 'blackClockMs' | 'lastMoveAtMs' | 'status' | 'winner' | 'endReason' | 'drawOfferBy'
+  >>
+): Promise<boolean> {
+  const instances = getFirebaseInstances();
+  const cleanCode = normalizeChessCode(code);
+  if (!instances || !cleanCode) return false;
+
+  try {
+    await withFirestoreTimeout(
+      updateDoc(doc(instances.db, 'chess_rooms', cleanCode), patch as Record<string, any>),
+      5000,
+      'pushChessMove'
+    );
+    return true;
+  } catch (err) {
+    console.warn('[Firestore Chess Move Warning]', err);
+    return false;
+  }
+}
+
+export async function cancelFirestoreChessRoom(code: string): Promise<void> {
+  const instances = getFirebaseInstances();
+  const cleanCode = normalizeChessCode(code);
+  if (!instances || !cleanCode) return;
+
+  try {
+    await withFirestoreTimeout(
+      deleteDoc(doc(instances.db, 'chess_rooms', cleanCode)),
+      4000,
+      'cancelChessRoom'
+    );
+  } catch {
+    // ignore cleanup error
+  }
+}
+

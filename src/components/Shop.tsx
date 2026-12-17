@@ -63,6 +63,7 @@ export const Shop: React.FC = () => {
     buyCostumeDirect,
     buyFrameDirect,
     refillHeartsFromAd,
+    unlockChessMasterPack,
   } = useGame();
   const pricing = getGeoPricing(regionCode, appLang);
 
@@ -607,6 +608,68 @@ export const Shop: React.FC = () => {
                 Tema + XP Çarpanı
               </span>
             </div>
+
+            {/* Dedicated Chess Grandmaster Package (Gem Unlockable) */}
+            {(() => {
+              const chessOwned = Boolean(stats.hasChessMasterPack || stats.isPro || stats.isFounder);
+              const isChessThemeActive = stats.activeVipTheme === 'grandmaster_gold';
+              return (
+                <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950 text-white rounded-3xl p-4 border-2 border-amber-400 shadow-lg space-y-2.5 relative overflow-hidden">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 uppercase">
+                          ♟️ ÖZEL SATRANÇ PAKETİ
+                        </span>
+                        <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-white/15 text-amber-200">
+                          +250 XP
+                        </span>
+                      </div>
+                      <h4 className="font-black text-sm">Satranç Büyükustası Paketi</h4>
+                      <p className="text-[11px] text-white/80 font-medium mt-0.5">
+                        Zümrüt Turnuva, Gece Büyükusta ve Altın İmparator tahtaları + Büyükusta profil teması!
+                      </p>
+                    </div>
+                    <div className="bg-black/35 px-3 py-1.5 rounded-2xl border border-amber-400/30 text-right shrink-0">
+                      <span className="text-sm font-black text-amber-300 block">450 💎</span>
+                      <span className="text-[9px] font-bold text-white/60">Elmas ile Aç</span>
+                    </div>
+                  </div>
+                  {!chessOwned ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ok = unlockChessMasterPack();
+                        if (ok) {
+                          setBearNotice({
+                            kind: 'purchased',
+                            rewardBadge: '♟️ SATRANÇ BÜYÜKUSTASI AKTİF',
+                            title: 'Satranç Paketi Açıldı! 🎉',
+                            message: 'Tüm VIP satranç tahtaları, Büyükusta teması ve +250 XP hesabına eklendi!',
+                          });
+                        } else {
+                          showToast('💎 Bu paket için 450 Elmas gerekli (şu an ' + (stats.gems || 0) + ' 💎).');
+                        }
+                      }}
+                      className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs shadow-md active:scale-95 transition"
+                    >
+                      ♟️ Elmasla Hemen Aç (450 💎)
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveVipTheme('grandmaster_gold');
+                        showToast('♟️ "Satranç Büyükustası Kraliyet" teması aktif edildi!');
+                      }}
+                      className="w-full py-2.5 rounded-2xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-black text-xs"
+                    >
+                      {isChessThemeActive ? '✓ Satranç Paketi & Tema Aktif' : '✓ Sahipsin — Büyükusta Temasını Uygula'}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
 
             {STORE_PACKAGES.filter((p) => p.productType === 'inapp').map((pkg) => {
               const isOwned = Boolean(

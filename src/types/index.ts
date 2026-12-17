@@ -4,6 +4,7 @@ export type CourseCategory =
   | 'kpss'
   | 'ehliyet'
   | 'kodlama'
+  | 'satranc'
   | 'dil'
   | 'dil_alm'
   | 'dil_fra'
@@ -41,7 +42,10 @@ export type VipThemeId =
   | 'moon_aurora'
   | 'cyber_neon'
   | 'crimson_flame'
-  | 'imperial_gold';
+  | 'imperial_gold'
+  | 'grandmaster_gold';
+
+export type ChessBoardThemeId = 'classic_wood' | 'emerald_tournament' | 'midnight_gm' | 'imperial_marble';
 
 export interface CustomBearConfig {
   furColor: 'bal_sarisi' | 'kar_beyazi' | 'cikolata' | 'gece_siyahi' | 'pembe_seker' | 'siber_neon' | 'kraliyet_altini' | 'obsidian_raven' | 'moonlight_wolf' | 'crimson_hero';
@@ -235,6 +239,7 @@ export interface MistakeItem {
 export type QuickToolId =
   | 'tests'
   | 'duel'
+  | 'chess'
   | 'exams'
   | 'aicoach'
   | 'kahoot'
@@ -325,6 +330,11 @@ export interface UserStats {
   hasAiPackage?: boolean;
   hasMoonBundle?: boolean;
   hasCyberBundle?: boolean;
+  hasChessMasterPack?: boolean;
+  chessElo?: number;
+  chessWins?: number;
+  chessLosses?: number;
+  chessBoardTheme?: ChessBoardThemeId;
   lastHeartRegenAt?: number;
   regionCode?: 'TR' | 'US' | 'GB' | 'DE' | 'FR' | 'ES' | 'GLOBAL';
   appLang?: 'tr' | 'en' | 'de' | 'fr' | 'es';

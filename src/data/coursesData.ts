@@ -8727,5 +8727,241 @@ export const COURSES: Course[] = [
       ]
     }
   ]
+},
+{
+  "id": "satranc",
+  "name": "Satranç & Strateji",
+  "subTitle": "Açılış, Taktik, Oyun Sonu & Online Arena",
+  "icon": "♟️",
+  "badge": "Büyükusta",
+  "color": "#0f172a",
+  "accentColor": "#f59e0b",
+  "units": [
+    {
+      "id": "chess-u1",
+      "number": 1,
+      "title": "Satranç Temelleri & Özel Kurallar",
+      "description": "Taşların puanları, Rok, Geçerken Alma (En Passant) ve Pat kuralları",
+      "color": "#0f172a",
+      "lessons": [
+        {
+          "id": "chess-u1-l1",
+          "unitId": "chess-u1",
+          "title": "Taşların Gücü & Özel Kurallar",
+          "description": "Taş puanları, Rok şartları ve Geçerken Alma kuralını öğren.",
+          "xpReward": 25,
+          "gemReward": 6,
+          "type": "lesson",
+          "summaryNotes": [
+            "Taş Puanları: Piyon = 1, At = 3, Fil = 3, Kale = 5, Vezir = 9 puan.",
+            "Rok: Şah ve Kale daha önce oynamamışsa, araları boşsa ve Şah tehdit altından geçmiyorsa yapılabilir.",
+            "Geçerken Alma (En Passant): Rakip piyon 2 kare çıkıp yanına geldiğinde hemen bir sonraki hamlede çaprazdan alınabilir.",
+            "Piyon 8. yataya ulaştığında Şah hariç Vezir, Kale, Fil veya Ata terfi edebilir."
+          ],
+          "questions": [
+            {
+              "id": "ch-q1",
+              "type": "multiple_choice",
+              "prompt": "Satrançta Şah ve Kalenin aynı anda hareket ettiği tek özel hamle hangisidir?",
+              "difficulty": "kolay",
+              "hint": "Şahı köşeye doğru güvenli bir kaleye yaklaştıran hamle.",
+              "explanation": "Rok (Castling), Şahı 2 kare kale yönüne alıp Kaleyi yanından geçiren tek çift-taş hamlesidir.",
+              "options": [
+                { "id": "o1", "text": "Rok (Castling)", "isCorrect": true },
+                { "id": "o2", "text": "Geçerken Alma", "isCorrect": false },
+                { "id": "o3", "text": "Pat", "isCorrect": false },
+                { "id": "o4", "text": "Piyon Terfisi", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "ch-q2",
+              "type": "matching",
+              "prompt": "Satranç taşlarını klasik puan değerleriyle doğru eşleştir:",
+              "difficulty": "kolay",
+              "explanation": "Piyon=1, At/Fil=3, Kale=5, Vezir=9 puan kabul edilir.",
+              "pairs": [
+                { "id": "p1", "left": "♟️ Piyon", "right": "1 Puan" },
+                { "id": "p2", "left": "♞ At / ♝ Fil", "right": "3 Puan" },
+                { "id": "p3", "left": "♜ Kale", "right": "5 Puan" },
+                { "id": "p4", "left": "♛ Vezir", "right": "9 Puan" }
+              ]
+            },
+            {
+              "id": "ch-q3",
+              "type": "true_false",
+              "prompt": "Rok atma kuralı ile ilgili aşağıdaki ifade doğru mu yanlış mı?",
+              "statement": "Şah o anda şah çekilmiş (tehdit altında) durumdayken Rok atarak tehditten kaçabilir.",
+              "correctAnswer": false,
+              "explanation": "Yanlış! Şah çekilmişken, Şahın geçeceği kare tehdit altındayken veya varacağı kare tehdit altındayken Rok atılamaz."
+            },
+            {
+              "id": "ch-q4",
+              "type": "multiple_choice",
+              "prompt": "Sıra gelen oyuncunun Şahı tehdit altında DEĞİLSE ama yapabileceği hiç yasal hamlesi yoksa sonuç ne olur?",
+              "difficulty": "kolay",
+              "explanation": "Bu duruma Pat (Stalemate) denir ve skor farkı ne olursa olsun oyun berabere biter.",
+              "options": [
+                { "id": "o1", "text": "Pat — Oyun berabere biter", "isCorrect": true },
+                { "id": "o2", "text": "Çok taşı olan oyuncu kazanır", "isCorrect": false },
+                { "id": "o3", "text": "Otomatik şah mat sayılır", "isCorrect": false },
+                { "id": "o4", "text": "Hamle hakkı rakibe geçer", "isCorrect": false }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "chess-u1-l2",
+          "unitId": "chess-u1",
+          "title": "Merkez Kontrolü & Açılış İlkeleri",
+          "description": "İlk 10 hamlede neden d4/e4 sürülür, taş gelişimi nasıl yapılır?",
+          "xpReward": 25,
+          "gemReward": 6,
+          "type": "lesson",
+          "summaryNotes": [
+            "Merkez kareleri (e4, d4, e5, d5) kontrol eden oyuncu taşlarını her iki kanada daha hızlı aktarır.",
+            "Açılışta önce Atları ve Filleri geliştir; Veziri erkenden oyuna sokup hedef haline getirme.",
+            "Aynı taşla gereksiz yere arka arkaya oynama ve ilk fırsatta Rok at."
+          ],
+          "questions": [
+            {
+              "id": "ch-q5",
+              "type": "multiple_choice",
+              "prompt": "Satrançta 'Altın Merkez' olarak adlandırılan 4 ana kare hangileridir?",
+              "difficulty": "kolay",
+              "explanation": "e4, d4, e5 ve d5 kareleri tahtanın tam ortasını oluşturur ve tüm taşlar için en yüksek hareket alanı sağlar.",
+              "options": [
+                { "id": "o1", "text": "e4, d4, e5, d5", "isCorrect": true },
+                { "id": "o2", "text": "a1, h1, a8, h8", "isCorrect": false },
+                { "id": "o3", "text": "c3, f3, c6, f6", "isCorrect": false },
+                { "id": "o4", "text": "f2, g2, f7, g7", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "ch-q6",
+              "type": "multiple_choice",
+              "prompt": "1. e4 e5 2. Af3 Ac6 3. Fc4 hamle dizisi hangi ünlü açılışa aittir?",
+              "difficulty": "orta",
+              "explanation": "3. Fc4 ile f7 karesine bakan klasik dizilim İtalyan Açılışı'dır (3. Fb5 olsaydı İspanyol / Ruy Lopez olurdu).",
+              "options": [
+                { "id": "o1", "text": "İtalyan Açılışı (Italian Game)", "isCorrect": true },
+                { "id": "o2", "text": "Sicilya Savunması", "isCorrect": false },
+                { "id": "o3", "text": "Fransız Savunması", "isCorrect": false },
+                { "id": "o4", "text": "Vezir Gambiti", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "ch-q7",
+              "type": "true_false",
+              "prompt": "Açılış stratejisiyle ilgili ifade doğru mu?",
+              "statement": "Oyunun başında 1. e4 e5 2. Vh5 gibi hamlelerle Veziri erkenden saldırmaya çıkarmak genellikle gelişim üstünlüğünü rakibe kaptırır.",
+              "correctAnswer": true,
+              "explanation": "Doğru! Rakip hafif taşlarını (Ac6, Af6 vb.) Vezire saldırarak geliştirir ve tempo kazanır."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chess-u2",
+      "number": 2,
+      "title": "Taktik Motifler & Mat Kalıpları",
+      "description": "Çatal, Açmaz, Şiş, Boğmaca Matı ve Koridor Matı",
+      "color": "#b45309",
+      "lessons": [
+        {
+          "id": "chess-u2-l1",
+          "unitId": "chess-u2",
+          "title": "Çatal, Şiş ve Açmaz Taktikleri",
+          "description": "Tek hamleyle taş kazanmanın 3 temel taktik silahı",
+          "xpReward": 30,
+          "gemReward": 8,
+          "type": "lesson",
+          "summaryNotes": [
+            "Çatal (Fork): Tek taşla aynı anda iki değerli taşa saldırmak.",
+            "Açmaz (Pin): Önündeki taş kaçarsa arkasındaki Şah veya Vezirin düşecek olması.",
+            "Şiş (Skewer): Değerli taşa saldırıp kaçtığında arkasındaki taşı almak."
+          ],
+          "questions": [
+            {
+              "id": "ch-q8",
+              "type": "multiple_choice",
+              "prompt": "Tek bir hamleyle aynı anda hem rakibin Şahına hem Kalesine saldıran bir At hangi taktiği uygulamış olur?",
+              "difficulty": "kolay",
+              "explanation": "Aynı anda iki hedefe saldırma taktiğine Çatal (Fork) denir. Şah çekildiği için rakip Kaleyi kurtaramaz!",
+              "options": [
+                { "id": "o1", "text": "Çatal (Fork)", "isCorrect": true },
+                { "id": "o2", "text": "Açmaz (Pin)", "isCorrect": false },
+                { "id": "o3", "text": "Feda (Sacrifice)", "isCorrect": false },
+                { "id": "o4", "text": "Zugzwang", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "ch-q9",
+              "type": "multiple_choice",
+              "prompt": "Bir Fil, rakibin Atına saldırıyor ve Atın tam arkasında rakip Şah duruyorsa bu pozisyona ne denir?",
+              "difficulty": "orta",
+              "explanation": "Arkadaki Şah açıkta kalacağı için öndeki At yerinden kımıldayamaz; buna Mutlak Açmaz (Absolute Pin) denir.",
+              "options": [
+                { "id": "o1", "text": "Mutlak Açmaz", "isCorrect": true },
+                { "id": "o2", "text": "Çift Şah", "isCorrect": false },
+                { "id": "o3", "text": "Merdiven Matı", "isCorrect": false },
+                { "id": "o4", "text": "Geçerken Alma", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "ch-q10",
+              "type": "matching",
+              "prompt": "Taktik motifleri açıklamalarıyla eşleştir:",
+              "difficulty": "orta",
+              "explanation": "Her taktik motifi farklı bir hizalama veya çoklu saldırı fikrine dayanır.",
+              "pairs": [
+                { "id": "p1", "left": "Çatal", "right": "Aynı anda 2 taşa saldırı" },
+                { "id": "p2", "left": "Açmaz", "right": "Öndeki taşın Şah yüzünden kımıldayamaması" },
+                { "id": "p3", "left": "Şiş", "right": "Öndeki değerli taş kaçınca arkasındakini alma" },
+                { "id": "p4", "left": "Boğmaca Matı", "right": "Köşede kendi taşlarıyla sıkışan Şaha At matı" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "chess-u2-l2",
+          "unitId": "chess-u2",
+          "title": "Oyun Sonu & Piyon Terfisi",
+          "description": "Opozisyon alma, aktif Şah ve geçer piyonlar",
+          "xpReward": 35,
+          "gemReward": 10,
+          "type": "boss",
+          "summaryNotes": [
+            "Oyun sonunda Şah pasif kalmaz; piyonlara eşlik ederek merkeze yürür.",
+            "Karşılıklı Şahların arasında tek kare kalıp hamle sırasını rakibe bırakmaya Opozisyon denir.",
+            "İki Kale veya Vezir+Kale ile 7. ve 8. yatayları sırayla kesmeye Merdiven Matı denir."
+          ],
+          "questions": [
+            {
+              "id": "ch-q11",
+              "type": "multiple_choice",
+              "prompt": "Piyon oyun sonunda iki Şah yüz yüze gelip aralarında tam 1 kare boşluk varken hamle sırasını rakibe bırakma avantajına ne ad verilir?",
+              "difficulty": "zor",
+              "explanation": "Şahların tek kare arayla karşı karşıya gelip hamle sırasına göre alan kazanma tekniği Opozisyon (Opposition) olarak bilinir.",
+              "options": [
+                { "id": "o1", "text": "Opozisyon", "isCorrect": true },
+                { "id": "o2", "text": "Gambit", "isCorrect": false },
+                { "id": "o3", "text": "Fianchetto", "isCorrect": false },
+                { "id": "o4", "text": "Triangulation", "isCorrect": false }
+              ]
+            },
+            {
+              "id": "ch-q12",
+              "type": "true_false",
+              "prompt": "Oyun sonu hakkında verilen bilgi doğru mu?",
+              "statement": "Oyun sonunda yalnızca Şah ve Tek At kalırsa, rakip Şah tek başınayken zorla Şah Mat edilebilir.",
+              "correctAnswer": false,
+              "explanation": "Yanlış! Şah + Tek At veya Şah + Tek Fil ile zorunlu mat yapılamaz; yetersiz materyal nedeniyle oyun berabere biter."
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
 ];

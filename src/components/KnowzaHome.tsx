@@ -94,6 +94,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
   // Available categories with country-localized metadata
   const rawCategories: { id: CourseCategory; icon: string; color: string }[] = [
     { id: 'yks', icon: '🎓', color: 'from-amber-500 to-orange-500' },
+    { id: 'satranc', icon: '♟️', color: 'from-slate-800 to-amber-600' },
     { id: 'ehliyet', icon: '🚗', color: 'from-rose-500 to-red-600' },
     { id: 'dil', icon: '🇬🇧', color: 'from-cyan-500 to-blue-600' },
     { id: 'dil_alm', icon: '🇩🇪', color: 'from-yellow-500 to-amber-600' },
@@ -240,6 +241,8 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
         return primaryLesson ? `${primaryLesson.questions.length} Soru • Hazır` : 'Hemen Başla';
       case 'duel':
         return `${stats.eloRating || 1200} ELO • Canlı`;
+      case 'chess':
+        return `${stats.chessElo || 1000} ELO • Canlı & AI`;
       case 'exams':
         return 'MEB & ÖSYM Simülasyon';
       case 'aicoach':
@@ -790,6 +793,24 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
               <p className="text-[10px] text-white/80 font-bold mt-0.5">Canlı Bilgi Ligi</p>
             </div>
             <span className="text-[10px] font-black self-end bg-black/20 px-2 py-0.5 rounded-md">👑 {stats.eloRating || 1000} ELO</span>
+          </button>
+
+          <button
+            onClick={() => onNavigateTab('chess')}
+            className="col-span-2 bg-gradient-to-r from-slate-900 via-[#1E293B] to-amber-800 rounded-2xl p-3.5 text-white shadow-md text-left flex items-center justify-between gap-3 active:scale-95 transition-all border border-amber-400/30"
+          >
+            <div>
+              <span className="inline-block text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 mb-1">
+                YENİ MOD • EĞİTİM + AI + ONLİNE
+              </span>
+              <h5 className="font-black text-sm leading-tight">Satranç Arena &amp; Eğitim ♟️</h5>
+              <p className="text-[10px] text-slate-300 font-bold mt-0.5">
+                Taktik bulmacalar, AI Büyükusta maçı &amp; 1v1 canlı oda!
+              </p>
+            </div>
+            <span className="text-xs font-black bg-white/15 px-3 py-1.5 rounded-xl border border-white/15 shrink-0">
+              ♟️ {stats.chessElo || 1000} ELO
+            </span>
           </button>
 
           <button

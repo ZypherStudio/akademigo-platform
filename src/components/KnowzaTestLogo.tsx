@@ -7,6 +7,7 @@ export type TestLogoVariant =
   | 'kpss'
   | 'ehliyet'
   | 'coding'
+  | 'satranc'
   | 'english'
   | 'duel'
   | 'reels'
@@ -36,6 +37,7 @@ function normalizeVariant(raw?: string): TestLogoVariant {
   if (v.includes('kahoot') || v.includes('arena')) return 'kahoot';
   if (v.includes('ai') || v.includes('koç') || v.includes('coach')) return 'aicoach';
   if (v.includes('widget')) return 'widget';
+  if (v.includes('satranc') || v.includes('satranç') || v.includes('chess')) return 'satranc';
   if (v.includes('ehliyet') || v.includes('drive') || v.includes('trafik')) return 'ehliyet';
   if (v.includes('kod') || v.includes('code') || v.includes('python') || v.includes('js')) return 'coding';
   if (v.includes('eng') || v.includes('dil') || v.includes('ydt') || v.includes('ielts')) return 'english';
@@ -61,6 +63,7 @@ const PALETTES: Record<
   kpss: { bg1: '#10B981', bg2: '#047857', ring: '#6EE7B7', accent: '#ECFDF5', badge: 'KPSS' },
   ehliyet: { bg1: '#EF4444', bg2: '#B91C1C', ring: '#FCA5A5', accent: '#FEF2F2', badge: 'SRC' },
   coding: { bg1: '#8B5CF6', bg2: '#4C1D95', ring: '#C4B5FD', accent: '#F5F3FF', badge: 'DEV' },
+  satranc: { bg1: '#334155', bg2: '#0F172A', ring: '#FBBF24', accent: '#FFFBEB', badge: '♟️ GM' },
   english: { bg1: '#06B6D4', bg2: '#0E7490', ring: '#67E8F9', accent: '#ECFEFF', badge: 'DİL' },
   duel: { bg1: '#F43F5E', bg2: '#9F1239', ring: '#FDA4AF', accent: '#FFF1F2', badge: '1v1' },
   reels: { bg1: '#F97316', bg2: '#C2410C', ring: '#FDBA74', accent: '#FFF7ED', badge: 'AKIŞ' },

@@ -137,6 +137,23 @@ export const VIP_THEMES: Record<VipThemeId, VipThemeConfig> = {
     auraColor: 'gold',
     unlockPackageId: 'dragon_emperor_pack',
   },
+  grandmaster_gold: {
+    id: 'grandmaster_gold',
+    nameTr: 'Satranç Büyükustası Kraliyet',
+    nameEn: 'Chess Grandmaster Royal',
+    subtitleTr: 'Zümrüt, Gece & Altın Mermer satranç tahtaları + Büyükusta unvanı',
+    badgeLabel: 'BÜYÜKUSTA ♟️',
+    cardGradient: 'from-slate-950 via-slate-900 to-amber-950 text-white',
+    cardBorder: 'border-amber-400',
+    stageGradient: 'from-amber-400/30 via-slate-700/25 to-slate-950/80',
+    accentPillBg: 'bg-amber-400 text-slate-950',
+    accentButtonBg: 'from-amber-400 via-yellow-400 to-orange-500 text-slate-950',
+    bearGlowColor: 'rgba(245, 158, 11, 0.72)',
+    particleColor: 'bg-amber-300',
+    furRecommendation: 'bal_sarisi',
+    auraColor: 'gold',
+    unlockPackageId: 'chess_master_pack',
+  },
 };
 
 export interface StorePackageItem {

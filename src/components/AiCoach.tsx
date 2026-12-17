@@ -51,7 +51,6 @@ import {
   generateSmartStudyPlan,
   getAiEngineStatusLabel,
   loadAiTrainingSettings,
-  normalizeAiTrack,
   resetTrackInteractionId,
   saveAiTrainingSettings,
   TRACK_AI_PROFILES,
@@ -122,19 +121,21 @@ function renderRichCoachText(text: string): React.ReactNode {
 
 type StudioSubTab = 'live_tutor' | 'chat' | 'notes_quiz' | 'study_plan' | 'train_ai';
 
-const TRACK_ORDER: AiTrackId[] = ['yks', 'lgs', 'kpss', 'ehliyet', 'dil', 'kodlama'];
+const TRACK_ORDER: AiTrackId[] = ['genel', 'satranc', 'yks', 'lgs', 'kpss', 'ehliyet', 'dil', 'kodlama'];
 
 export const AiCoach: React.FC = () => {
   const { stats, selectedCourseId, addXpAndGems, regionCode, appLang } = useGame();
-  const initialTrack = normalizeAiTrack(selectedCourseId);
+  const initialTrack: AiTrackId = selectedCourseId === 'satranc' ? 'satranc' : 'genel';
 
   const buildWelcomeMessage = (tr: AiTrackId): AiChatMessage => ({
     id: `msg-init-${Date.now()}`,
     sender: 'knowza',
     text:
       appLang === 'tr'
-        ? `Merhaba! Ben ${TRACK_AI_PROFILES[tr].expertTitle} modundaki Knowza Ayıcık Koçun 🐻🎓\n\nTakıldığın ödev sorusunun fotoğrafını 📷 yükleyebilir, kod/cümle hatası yakalatabilir, sesli sorabilir veya sohbet geçmişinden kaldığın derse dönebilirsin!`
-        : `Hi! I'm your Knowza AI Bear Coach (${regionCode} • ${TRACK_AI_PROFILES[tr].badge}) 🐻🎓\n\nUpload a photo 📷, check grammar/code mistakes, or continue any past study session!`,
+        ? tr === 'genel'
+          ? `Merhaba! Ben Knowza AI 🐻✨ İster normal sohbet edelim, ister satranç/strateji ya da aklındaki herhangi bir konuyu konuşalım. Bugün nasılsın?`
+          : `Merhaba! Ben ${TRACK_AI_PROFILES[tr].expertTitle} modundaki Knowza AI Koçun 🐻🎓\n\nNormal sohbet edebilir, fotoğraf 📷 atabilir, sesli konuşabilir veya doğrudan sorunu sorabilirsin!`
+        : `Hi! I'm your Knowza AI Companion (${regionCode} • ${TRACK_AI_PROFILES[tr].badge}) 🐻🎓\n\nChat naturally about anything, upload a photo 📷, or ask any question!`,
     timestamp: appLang === 'tr' ? 'Şimdi' : 'Now',
     cardTip: `💡 ${regionCode} • ${TRACK_AI_PROFILES[tr].badge}`,
   });
@@ -146,6 +147,7 @@ export const AiCoach: React.FC = () => {
     if (matched) {
       return { sessions: saved, active: matched };
     }
+    // Never force stale rigid exam track on brand-new launch; start warm in Serbest Sohbet or Satranç
     const fresh: AiChatSession = {
       id: `chat-${Date.now()}`,
       track: initialTrack,
@@ -1143,12 +1145,16 @@ export const AiCoach: React.FC = () => {
                     ? 'if x = 5: print(x)'
                     : activeTrack === 'dil'
                       ? "She don't like coffee and she has went home."
-                      : '2x + 3 = 11 ise x = 5 mi?'
+                      : activeTrack === 'satranc'
+                        ? 'Satrançta İtalyan açılışında beyaz 3. hamlede ne oynar?'
+                        : activeTrack === 'genel'
+                          ? 'Bugün biraz sohbet edelim mi, nasılsın?'
+                          : '2x + 3 = 11 ise x = 5 mi?'
                 );
               }}
               className="flex-shrink-0 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[10px] font-black px-3 py-1.5 rounded-full shadow-2xs transition active:scale-95"
             >
-              🔍 Hata Yakala Testi
+              {activeTrack === 'genel' ? '💬 Sohbet Başlat' : activeTrack === 'satranc' ? '♟️ Açılış Sor' : '🔍 Hata Yakala Testi'}
             </button>
             {profile.quickPrompts.map((q, idx) => (
               <button
@@ -1165,7 +1171,7 @@ export const AiCoach: React.FC = () => {
           <div className="bg-white rounded-3xl border border-[#F2E8D5] shadow-sm flex flex-col h-[52dvh] min-h-[340px] max-h-[460px] overflow-hidden">
             {/* Sub-header with Chat History & New Chat controls */}
             <div className="px-3 py-2 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between gap-2 text-[10px] font-black text-amber-900">
-              <span className="truncate">{profile.shortName} • Ödev &amp; Hata Asistanı</span>
+              <span className="truncate">{profile.shortName} • Sohbet &amp; Akıllı Koç</span>
               <div className="flex items-center gap-1.5 flex-shrink-0">
                 <button
                   type="button"

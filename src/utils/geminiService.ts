@@ -7,7 +7,7 @@ import { getFirebaseAppInstance } from './firebaseClient';
 import { askOpenSourceEndpoint, getOpenSourceLlmConfig, recognizeHomeworkTextFromImage } from './openSourceAi';
 
 export type AiTeachingStyle = 'socratic_tutor' | 'step_by_step' | 'fast_tactic' | 'strict_coach';
-export type AiTrackId = 'yks' | 'lgs' | 'kpss' | 'ehliyet' | 'dil' | 'kodlama';
+export type AiTrackId = 'genel' | 'satranc' | 'yks' | 'lgs' | 'kpss' | 'ehliyet' | 'dil' | 'kodlama';
 export type AiProviderKind = 'gemini_4' | 'oss_llm' | 'firebase_ai' | 'backend_proxy' | 'local_tutor';
 
 const GEMINI_TUTOR_MODEL = 'gemini-2.5-flash';
@@ -51,7 +51,8 @@ export function getAiEngineStatusLabel(): { provider: AiProviderKind; label: str
 }
 
 export function normalizeAiTrack(courseId?: CourseCategory): AiTrackId {
-  if (!courseId) return 'yks';
+  if (!courseId) return 'genel';
+  if (courseId === 'satranc') return 'satranc';
   if (courseId === 'lgs' || courseId === 'kpss' || courseId === 'kodlama' || courseId === 'ehliyet') return courseId;
   if (courseId.startsWith('dil')) return 'dil';
   return 'yks';
@@ -133,6 +134,49 @@ export interface TrackAiProfile {
 }
 
 export const TRACK_AI_PROFILES: Record<AiTrackId, TrackAiProfile> = {
+  genel: {
+    id: 'genel',
+    name: 'Serbest Sohbet & Genel Mentor',
+    shortName: 'Sohbet 💬',
+    badge: 'Akıllı Dost & Koç 🐻',
+    expertTitle: 'Bilgili Sohbet & Çok Yönlü Asistan',
+    accentGradient: 'from-amber-500 via-orange-500 to-rose-500',
+    systemPrompt: `Sen Knowza'nın zeki, bilgili, esprili ve halden anlayan sohbet arkadaşı ve genel mentorüsün.
+- Kullanıcı seninle günlük sohbet edebilir, hal hatır sorabilir, dertleşebilir, satranç/teknoloji/tarih/bilim/yazılım/sınav stratejisi veya herhangi bir genel kültür konusunda konuşabilir.
+- KULLANICI SANA "MERHABA", "NABER", "SOHBET EDELİM" DEDİĞİNDE ASLA KONUYU ZORLA KİMYA/MATEMATİK VEYA TEST SORUSUNA ÇEKME! Önce normal, sıcak ve samimi bir insan gibi karşılık ver, sohbeti akışında sürdür.
+- Kullanıcı senden bilgi, fikir, tavsiye, kod, satranç hamlesi ya da ders yardımı isterse derin bilginle net ve anlaşılır şekilde yardım et.`,
+    quickPrompts: [
+      'Merhaba! Nasılsın, biraz sohbet edelim mi?',
+      'Bugün odaklanmam için bana 3 pratik tavsiye ver',
+      'Satrançta rakibimi en hızlı nasıl mat ederim?',
+      'Bana ilginç bir genel kültür bilgisi anlat!',
+    ],
+    sampleNoteTitle: 'Verimli Çalışma & Odaklanma Özeti',
+    sampleNoteText:
+      'Beyin bilgiyi aralıklı tekrarla (1. gün, 3. gün, 7. gün) kalıcı hafızaya alır. Günde 45 dakika odak + 10 dakika mola rutini yorgunluğu azaltır. Zihni açmak için aralarda kısa satranç taktiği veya nefes molası vermek dikkat süresini artırır.',
+    subjects: ['Serbest Sohbet', 'Günlük Plan & Motivasyon', 'Satranç & Strateji', 'Genel Kültür'],
+  },
+  satranc: {
+    id: 'satranc',
+    name: 'Satranç & Büyükusta Koçu',
+    shortName: 'Satranç ♟️',
+    badge: 'Büyükusta AI ♟️',
+    expertTitle: 'Açılış, Taktik & Oyun Sonu Koçu',
+    accentGradient: 'from-slate-800 via-amber-800 to-yellow-700',
+    systemPrompt: `Sen Knowza'nın Büyükusta (GM) seviyesindeki Satranç Koçu ve strateji partnerisin.
+- Açılış prensipleri (merkez kontrolü e4/d4/c4, taş gelişimi, erken rok), temel ve ileri taktikler (çatal, şiş, açmaz, açarak şah, saptırma, boğmaca matı), orta oyun planları ve oyun sonu tekniklerini (opozisyon, piyon kare kuralı, kale oyun sonu) sade, akıcı ve öğretici anlat.
+- Kullanıcı hamle veya FEN paylaşırsa ya da sadece satranç hakkında sohbet etmek isterse doğrudan satranç üzerinden sohbet et; asla alakasız okul derslerine kayma.`,
+    quickPrompts: [
+      'Satrançta en sağlam açılışlar (İtalyan / Vezir Gambiti) hangileri?',
+      'Çatal, Şiş ve Açmaz taktiklerini örneklerle anlat',
+      'Oyun sonunda piyonu vezire nasıl güvenle terfi ettiririm?',
+      'Bana 1 adet satranç taktik sorusu sor!',
+    ],
+    sampleNoteTitle: 'Satranç Açılış & Taktik Altın Kuralları',
+    sampleNoteText:
+      'Açılışta 3 Altın Kural: 1) Merkeze (e4, d4, e5, d5) piyon yerleştir. 2) Önce hafif taşları (At ve Fil) geliştir, aynı taşla gereksiz yere iki kez oynama. 3) İlk 10 hamlede rok atarak Şahı güvene al! Taktiklerde Çatal (tek taşla iki hedefe saldırı), Açmaz (arkadaki değerli taş yüzünden önündeki taşın kıpırdayamaması) ve Şiş en sık maç kazandıran motiflerdir.',
+    subjects: ['Açılışlar (İtalyan / Sicilya)', 'Taktikler (Çatal / Açmaz)', 'Mat Kalıpları', 'Oyun Sonu & Piyon'],
+  },
   yks: {
     id: 'yks',
     name: 'YKS (TYT - AYT)',
@@ -140,10 +184,9 @@ export const TRACK_AI_PROFILES: Record<AiTrackId, TrackAiProfile> = {
     badge: 'ÖSYM Uzmanı 🎯',
     expertTitle: 'TYT & AYT Net Artırma Koçu',
     accentGradient: 'from-amber-500 to-orange-600',
-    systemPrompt: `Sen Knowza'nın ÖSYM (YKS / TYT-AYT) konusunda uzmanlaşmış 3D Maskot AI Koçusun.
-- TYT'de hız, paragraf stratejisi, yeni nesil problem kurgulama ve temel kavram tuzaklarına odaklan.
-- AYT'de derin konu mantığı, türev/integral/organik kimya/edebiyat dönem analizleri ve formül türetme öğret.
-- LGS veya KPSS gibi basit/farklı sınav formatlarına kayma; doğrudan ÖSYM soru kalıplarına göre çözüm yap.`,
+    systemPrompt: `Sen Knowza'nın hem samimi sohbet edebilen hem de YKS (TYT-AYT) konusunda uzman 3D Maskot AI Koçusun.
+- Kullanıcı sadece selamlaşıyor veya sohbet ediyorsa önce doğal, sıcak ve dostça sohbet et; zorla bir derse veya kimya sorusuna bağlama.
+- Konu veya soru sorduğunda ise TYT'de hız, paragraf stratejisi, problem kurgulama; AYT'de ise net konu mantığı ve formül türetme ile nokta atışı öğret.`,
     quickPrompts: [
       'TYT Paragrafta 40 soruda 35+ net için süre taktiği ver',
       'TYT Matematik yeni nesil problem nasıl denkleme dökülür?',
@@ -292,14 +335,18 @@ function buildSystemInstruction(
 
   return `${profile.systemPrompt}
 
-KESİN DOĞRULUK VE ÖĞRETMENLİK KURALI:
-- Matematik, fizik, kimya, tarih ve dil bilgisi sorularını çözerken işlemin sağlamasını mutlaka yap; emin olmadığın bilgiyi asla uydurma.
-- Şıklı sorularda doğru şıkkı bulduktan sonra çeldirici şıkların neden yanlış olduğunu 1 cümleyle açıkla.
-- Eğer kullanıcı "ikiz soru sor" derse, az önce konuşulan konuyla birebir aynı kazanımı ölçen yeni bir A) B) C) D) şıklı soru üret ve sonunda "Cevabını **A, B, C veya D** olarak yaz, anında kontrol edeyim!" de (cevabı önceden söyleme).
+DOĞAL SOHBET VE KULLANICIYI ANLAMA KURALI (EN ÖNEMLİ):
+- Kullanıcının mesajının tonunu ve niyetini oku! Eğer kullanıcı seninle günlük sohbet ediyor, selam veriyor ("merhaba", "selam", "naber", "nasılsın"), dertleşiyor ya da başka bir konudan (ör. satranç, hayat, motivasyon, genel kültür, teknoloji) bahsediyorsa ZORLA kimya, matematik veya test sorusu sorma. Bilgili, esprili, sıcak ve samimi bir insan gibi sohbet et!
+- Yalnızca kullanıcı açıkça bir ders sorusu, sınav konusu, kod/yazım hatası veya satranç sorusu sorduğunda eğitmen moduna geç.
+
+DOĞRULUK VE ÖĞRETMENLİK KURALI:
+- Sayısal, sözel, kodlama veya satranç sorularını çözerken cevabın sağlamasını yap; emin olmadığın bilgiyi uydurma.
+- Şıklı sorularda doğru şıkkı bulduktan sonra çeldirici şıkların neden yanlış olduğunu kısaca açıkla.
+- Eğer kullanıcı "ikiz soru sor" derse, yeni bir A) B) C) D) şıklı soru üret ve sonunda "Cevabını **A, B, C veya D** olarak yaz, anında kontrol edeyim!" de (cevabı önceden söyleme).
 
 ${styleMap[settings.teachingStyle] || styleMap.socratic_tutor}
-${settings.includeFormulas ? 'Gerekli yerlerde formül, kural veya hafıza kodlamasını mutlaka vurgula.' : ''}
-${settings.askFollowUpQuestion ? 'Cevabının sonunda öğrencinin konuyu anlayıp anlamadığını ölçen kısa 1 kontrol sorusu veya sonraki adım önerisi ekle.' : ''}${spokenRule}
+${settings.includeFormulas ? 'Ders veya teknik bir kavram anlatıyorsan formül, kural veya hafıza kodlamasını vurgula (normal sohbette formül dayatma).' : ''}
+${settings.askFollowUpQuestion ? 'Eğer kullanıcı bir ders, sınav veya satranç konusu çalışıyorsa sonunda pekiştirici 1 kısa soru veya öneri sun; selamlaşma ve günlük sohbette ise soru dayatmadan sohbete doğal devam et.' : ''}${spokenRule}
 ${settings.customInstructions.trim() ? `\nKullanıcının Özel Eğitme Talimatı:\n${settings.customInstructions.trim()}` : ''}`;
 }
 
@@ -791,6 +838,31 @@ ${noteText.slice(0, 3500)}`;
         explanation: 'range(3) değerleri 0, 1, 2 üretir; her biri 2 ile çarpılınca [0, 2, 4] elde edilir.',
       },
     ],
+    satranc: [
+      {
+        id: 'chs-q1',
+        question: 'Satrançta Şahı güvene alıp Kaleyi oyuna sokan tek çift-taş hamlesi hangisidir?',
+        options: ['Geçerken Alma', 'Rok (Castling)', 'Pat', 'Terfi'],
+        correctIndex: 1,
+        explanation: 'Rok hamlesi Şahı 2 kare kale yönüne kaydırıp Kaleyi yanından geçirir.',
+      },
+      {
+        id: 'chs-q2',
+        question: 'Aynı anda tek taşla rakibin 2 veya daha fazla değerli taşına saldırma taktiğine ne denir?',
+        options: ['Açmaz', 'Çatal (Fork)', 'Şiş', 'Zugzwang'],
+        correctIndex: 1,
+        explanation: 'Tek taşla iki hedefe aynı anda saldırmaya Çatal (Fork) denir.',
+      },
+    ],
+    genel: [
+      {
+        id: 'gen-q1',
+        question: 'Kalıcı hafıza için en etkili tekrar stratejisi hangisidir?',
+        options: ['Sadece sınav gecesi okumak', 'Aralıklı tekrar (1-3-7. gün)', 'Hiç not tutmamak', 'Mola vermeden 6 saat çalışmak'],
+        correctIndex: 1,
+        explanation: 'Aralıklı tekrar (Spaced Repetition) bilginin uzun süreli belleğe yerleşmesini hızlandırır.',
+      },
+    ],
   };
 
   return {
@@ -990,6 +1062,65 @@ export function generateSmartStudyPlan(
     ];
   }
 
+  if (track === 'satranc') {
+    return [
+      {
+        id: 'plan-chess-1',
+        subject: subj,
+        title: '5 Adet Taktik Bulmaca (Çatal, Açmaz ve Mat Kalıpları)',
+        durationMin: 15,
+        xpReward: 40,
+        completed: false,
+        tag: 'Taktik',
+      },
+      {
+        id: 'plan-chess-2',
+        subject: 'Canlı & AI Maç',
+        title: 'Satranç Arenada AI veya Online Rakibe Karşı 1 Tam Maç Oyna',
+        durationMin: 20,
+        xpReward: 60,
+        completed: false,
+        tag: 'Arena ♟️',
+      },
+      ...(dailyHours >= 2
+        ? [
+            {
+              id: 'plan-chess-3',
+              subject: 'Açılış & Oyun Sonu',
+              title: 'İtalyan Açılışı, Rok Güvenliği ve Piyon Terfi Dersi Çöz',
+              durationMin: 20,
+              xpReward: 45,
+              completed: false,
+              tag: 'Büyükusta',
+            },
+          ]
+        : []),
+    ];
+  }
+
+  if (track === 'genel') {
+    return [
+      {
+        id: 'plan-genel-1',
+        subject: 'Hızlı Tekrar',
+        title: 'Seçtiğin Alandan 1 Kısa Konu Testi Çöz (10 dk)',
+        durationMin: 10,
+        xpReward: 30,
+        completed: false,
+        tag: 'Odak',
+      },
+      {
+        id: 'plan-genel-2',
+        subject: 'Strateji & Zihin',
+        title: 'Satranç veya 1v1 Düelloda 1 Hızlı Zihin Antrenmanı Yap',
+        durationMin: 15,
+        xpReward: 45,
+        completed: false,
+        tag: 'Egzersiz',
+      },
+    ];
+  }
+
   // Default: YKS (TYT - AYT)
   const yksBase: StudyPlanTask[] = [
     {
@@ -1060,7 +1191,36 @@ export async function generateDynamicAiLesson(
       const questions: Question[] = rawQuestions.slice(0, 5).map((q: any, idx: number) => {
         const opts: string[] = Array.isArray(q.options) && q.options.length >= 4
           ? q.options.slice(0, 4).map((o: unknown) => String(o || '').trim() || `Seçenek`)
-          : ['Seçenek A', 'Seçenek B', 'Seçenek C', 'Seçenek D'];
+          : track === 'satranc'
+      ? [
+          {
+            id: `ai-dyn-chess-1-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: 'Satrançta Şah ve Kalenin aynı hamlede yer değiştirerek Şahı güvene aldığı özel hamlenin adı nedir?',
+            explanation: 'Rok (Castling), Şahı 2 kare kale yönüne kaydırıp kaleyi yanından geçiren tek çift-taş hamlesidir.',
+            difficulty: 'kolay',
+            options: [
+              { id: 'o1', text: 'Rok (Castling)', isCorrect: true },
+              { id: 'o2', text: 'Geçerken Alma', isCorrect: false },
+              { id: 'o3', text: 'Piyon Terfisi', isCorrect: false },
+              { id: 'o4', text: 'Pat', isCorrect: false },
+            ],
+          },
+          {
+            id: `ai-dyn-chess-2-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: 'Satrançta taşların klasik puan değerlerine göre 1 Kale kaç piyon değerindedir?',
+            explanation: 'Piyon=1, At=3, Fil=3, Kale=5, Vezir=9 puan değerindedir.',
+            difficulty: 'kolay',
+            options: [
+              { id: 'o1', text: '5 Piyon', isCorrect: true },
+              { id: 'o2', text: '3 Piyon', isCorrect: false },
+              { id: 'o3', text: '7 Piyon', isCorrect: false },
+              { id: 'o4', text: '9 Piyon', isCorrect: false },
+            ],
+          },
+        ]
+      : ['Seçenek A', 'Seçenek B', 'Seçenek C', 'Seçenek D'];
         const correctIdx = Math.min(3, Math.max(0, Number(q.correctIndex ?? 0)));
         return {
           id: `ai-q-${Date.now()}-${idx}`,
@@ -1221,6 +1381,35 @@ Sadece geçerli JSON döndür, başka açıklama yazma:
               { id: 'o2', text: `[${a}, ${a * 2}, ${a * 3}]`, isCorrect: false },
               { id: 'o3', text: `[0, 1, 2]`, isCorrect: false },
               { id: 'o4', text: `(${a}, ${a * 2})`, isCorrect: false },
+            ],
+          },
+        ]
+      : track === 'satranc'
+      ? [
+          {
+            id: `ai-dyn-chess-1-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: 'Satrançta Şah ve Kalenin aynı hamlede yer değiştirerek Şahı güvene aldığı özel hamlenin adı nedir?',
+            explanation: 'Rok (Castling), Şahı 2 kare kale yönüne kaydırıp kaleyi yanından geçiren tek çift-taş hamlesidir.',
+            difficulty: 'kolay',
+            options: [
+              { id: 'o1', text: 'Rok (Castling)', isCorrect: true },
+              { id: 'o2', text: 'Geçerken Alma', isCorrect: false },
+              { id: 'o3', text: 'Piyon Terfisi', isCorrect: false },
+              { id: 'o4', text: 'Pat', isCorrect: false },
+            ],
+          },
+          {
+            id: `ai-dyn-chess-2-${Date.now()}`,
+            type: 'multiple_choice',
+            prompt: 'Satrançta taşların klasik puan değerlerine göre 1 Kale kaç piyon değerindedir?',
+            explanation: 'Piyon=1, At=3, Fil=3, Kale=5, Vezir=9 puan değerindedir.',
+            difficulty: 'kolay',
+            options: [
+              { id: 'o1', text: '5 Piyon', isCorrect: true },
+              { id: 'o2', text: '3 Piyon', isCorrect: false },
+              { id: 'o3', text: '7 Piyon', isCorrect: false },
+              { id: 'o4', text: '9 Piyon', isCorrect: false },
             ],
           },
         ]

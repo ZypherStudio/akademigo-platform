@@ -15,7 +15,8 @@ import {
   DuelMatchRecord,
   CustomBearConfig,
   BearPoseId,
-  VipThemeId
+  VipThemeId,
+  ChessBoardThemeId
 } from '../types';
 import { GEM_PACKS, STORE_PACKAGES, VIP_THEMES } from '../data/packagesData';
 import { KNOWZA_COSTUMES } from '../data/costumesData';
@@ -137,6 +138,9 @@ interface GameContextType {
   purchaseGemPack: (packId: string, playToken?: string) => void;
   setActiveVipTheme: (themeId: VipThemeId) => void;
   setActiveBearPose: (pose: BearPoseId) => void;
+  setChessBoardTheme: (themeId: ChessBoardThemeId) => void;
+  unlockChessMasterPack: () => boolean;
+  recordChessResult: (won: boolean, isDraw: boolean) => void;
   applyRestoredPlayProducts: (productIds: string[], tokens: Record<string, string>) => number;
   buyCostumeDirect: (costumeId: KnowzaCostume) => void;
   buyFrameDirect: (frameId: AvatarFrameId) => void;
@@ -233,6 +237,10 @@ const DEFAULT_STATS: UserStats = {
   weeklyLeagueXp: 0,
   leagueDivisionIndex: 0,
   pendingLeagueReward: null,
+  chessElo: 1000,
+  chessWins: 0,
+  chessLosses: 0,
+  chessBoardTheme: 'classic_wood' as ChessBoardThemeId,
 };
 
 const computeWeeklyXpState = (prev: UserStats, gainedXp: number) => {
@@ -1408,6 +1416,69 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }));
   };
 
+  const setChessBoardTheme = (themeId: ChessBoardThemeId) => {
+    sound.playClick();
+    setStats((prev) => ({
+      ...prev,
+      chessBoardTheme: themeId,
+    }));
+  };
+
+  const unlockChessMasterPack = (): boolean => {
+    const current = statsRef.current;
+    if (current.hasChessMasterPack || current.isPro || current.isFounder) {
+      setStats((prev) => ({
+        ...prev,
+        hasChessMasterPack: true,
+        chessBoardTheme: 'imperial_marble',
+        activeVipTheme: 'grandmaster_gold',
+        unlockedVipThemes: (prev.unlockedVipThemes || ['classic']).includes('grandmaster_gold')
+          ? prev.unlockedVipThemes
+          : [...(prev.unlockedVipThemes || ['classic']), 'grandmaster_gold'],
+      }));
+      return true;
+    }
+    const cost = 450;
+    if ((current.gems || 0) < cost) {
+      sound.playWrong();
+      return false;
+    }
+    sound.playVictory();
+    confetti({ particleCount: 85, spread: 75 });
+    setStats((prev) => {
+      const gainedXp = 250;
+      const newXp = (prev.xp || 0) + gainedXp;
+      const prevThemes = prev.unlockedVipThemes || ['classic'];
+      return {
+        ...prev,
+        gems: Math.max(0, (prev.gems || 0) - cost),
+        xp: newXp,
+        ...computeWeeklyXpState(prev, gainedXp),
+        hasChessMasterPack: true,
+        chessBoardTheme: 'imperial_marble',
+        activeVipTheme: 'grandmaster_gold',
+        unlockedVipThemes: prevThemes.includes('grandmaster_gold')
+          ? prevThemes
+          : [...prevThemes, 'grandmaster_gold'],
+        purchasedPackages: (prev.purchasedPackages || []).includes('chess_master_pack')
+          ? prev.purchasedPackages
+          : [...(prev.purchasedPackages || []), 'chess_master_pack'],
+        title: 'Satranç Büyükustası ♟️',
+      };
+    });
+    return true;
+  };
+
+  const recordChessResult = (won: boolean, isDraw: boolean) => {
+    const delta = won ? 18 : isDraw ? 2 : -12;
+    setStats((prev) => ({
+      ...prev,
+      chessElo: Math.max(400, (prev.chessElo || 1000) + delta),
+      chessWins: (prev.chessWins || 0) + (won ? 1 : 0),
+      chessLosses: (prev.chessLosses || 0) + (!won && !isDraw ? 1 : 0),
+    }));
+  };
+
   const applyRestoredPlayProducts = (productIds: string[], tokens: Record<string, string>): number => {
     if (!productIds.length) return 0;
     const current = statsRef.current;
@@ -1650,6 +1721,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       dil_fra: 'Fransızca Hatibi 🇫🇷',
       dil_isp: 'İspanyolca Seyyahı 🇪🇸',
       dil_bos: 'Boşnakça Dostu 🇧🇦',
+      satranc: 'Satranç Büyükustası ♟️',
     };
 
     const defaultToolsByGoal: Record<CourseCategory, QuickToolId[]> = {
@@ -1658,6 +1730,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       kpss: ['tests', 'exams', 'countdown', 'errors'],
       ehliyet: ['tests', 'exams', 'aicoach', 'errors'],
       kodlama: ['tests', 'codelab', 'duel', 'aicoach'],
+      satranc: ['chess', 'tests', 'aicoach', 'duel'],
       dil: ['tests', 'reels', 'aicoach', 'duel'],
       dil_alm: ['tests', 'reels', 'aicoach', 'duel'],
       dil_fra: ['tests', 'reels', 'aicoach', 'duel'],
@@ -1876,6 +1949,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         purchaseGemPack,
         setActiveVipTheme,
         setActiveBearPose,
+        setChessBoardTheme,
+        unlockChessMasterPack,
+        recordChessResult,
         applyRestoredPlayProducts,
         buyCostumeDirect,
         buyFrameDirect,

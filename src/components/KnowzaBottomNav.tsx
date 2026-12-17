@@ -12,6 +12,7 @@ export type KnowzaTab =
   | 'profile'
   | 'kahoot'
   | 'duel'
+  | 'chess'
   | 'reels'
   | 'aicoach'
   | 'exams'

@@ -30,6 +30,15 @@ export const QUICK_TOOLS: QuickToolMeta[] = [
     gradient: 'from-rose-500 to-orange-500',
   },
   {
+    id: 'chess',
+    title: 'Satranç Arena',
+    shortTitle: 'Satranç ♟️',
+    subtitle: 'Eğitim, AI Koç & Online 1v1',
+    emoji: '♟️',
+    badge: 'Canlı 1v1',
+    gradient: 'from-slate-800 to-amber-700',
+  },
+  {
     id: 'exams',
     title: 'Deneme Sınavları',
     shortTitle: 'Denemeler',

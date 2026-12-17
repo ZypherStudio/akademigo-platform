@@ -26,6 +26,7 @@ const CodeLab = lazy(() => import('./components/CodeLab').then((m) => ({ default
 const LearnPath = lazy(() => import('./components/LearnPath').then((m) => ({ default: m.LearnPath })));
 const KahootArena = lazy(() => import('./components/KahootArena').then((m) => ({ default: m.KahootArena })));
 const QuizDuel = lazy(() => import('./components/QuizDuel').then((m) => ({ default: m.QuizDuel })));
+const ChessArena = lazy(() => import('./components/ChessArena').then((m) => ({ default: m.ChessArena })));
 const ReelsQuestions = lazy(() => import('./components/ReelsQuestions').then((m) => ({ default: m.ReelsQuestions })));
 const AiCoach = lazy(() => import('./components/AiCoach').then((m) => ({ default: m.AiCoach })));
 const Shop = lazy(() => import('./components/Shop').then((m) => ({ default: m.Shop })));
@@ -312,6 +313,25 @@ const KnowzaAppContent: React.FC = () => {
               </div>
               <div className="flex-1 pb-24">
                 <QuizDuel />
+              </div>
+            </div>
+          )}
+
+          {currentTab === 'chess' && (
+            <div className="flex-1 flex flex-col">
+              <div className="sticky top-0 z-30 bg-slate-900 px-4 py-3 flex items-center justify-between text-white border-b border-amber-500/30">
+                <button
+                  onClick={() => navigateTab('home')}
+                  className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-full transition whitespace-nowrap shrink-0"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  <span>Ana Sayfa</span>
+                </button>
+                <span className="text-sm font-black tracking-wide">Satranç Arena ♟️</span>
+                <div className="w-12" />
+              </div>
+              <div className="flex-1 pb-24">
+                <ChessArena onNavigateTab={navigateTab} />
               </div>
             </div>
           )}

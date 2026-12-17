@@ -45,7 +45,17 @@ export type VipThemeId =
   | 'imperial_gold'
   | 'grandmaster_gold';
 
-export type ChessBoardThemeId = 'classic_wood' | 'emerald_tournament' | 'midnight_gm' | 'imperial_marble';
+export type ChessBoardThemeId =
+  | 'classic_wood'
+  | 'emerald_tournament'
+  | 'midnight_gm'
+  | 'imperial_marble'
+  | 'crimson_ruby'
+  | 'cyber_grid'
+  | 'sakura_rose'
+  | 'obsidian_gold';
+
+export type ChessPieceSetId = 'classic_staunton' | 'royal_crystal' | 'neon_cyber' | 'knowza_bear';
 
 export interface CustomBearConfig {
   furColor: 'bal_sarisi' | 'kar_beyazi' | 'cikolata' | 'gece_siyahi' | 'pembe_seker' | 'siber_neon' | 'kraliyet_altini' | 'obsidian_raven' | 'moonlight_wolf' | 'crimson_hero';
@@ -331,10 +341,12 @@ export interface UserStats {
   hasMoonBundle?: boolean;
   hasCyberBundle?: boolean;
   hasChessMasterPack?: boolean;
+  hasChessGrandmasterPack?: boolean;
   chessElo?: number;
   chessWins?: number;
   chessLosses?: number;
   chessBoardTheme?: ChessBoardThemeId;
+  chessPieceSet?: ChessPieceSetId;
   lastHeartRegenAt?: number;
   regionCode?: 'TR' | 'US' | 'GB' | 'DE' | 'FR' | 'ES' | 'GLOBAL';
   appLang?: 'tr' | 'en' | 'de' | 'fr' | 'es';

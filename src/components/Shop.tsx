@@ -12,6 +12,7 @@ import {
 } from '../data/packagesData';
 import { KnowzaCostume, AvatarFrameId, CustomBearConfig, AvatarFrameInfo, BearPoseId, VipThemeId } from '../types';
 import { KnowzaAvatar, getBearConfigFromCostume } from './KnowzaAvatar';
+import { ChessPieceSvg } from './ChessPieceSvg';
 import {
   ShoppingBag,
   Sparkles,
@@ -678,7 +679,9 @@ export const Shop: React.FC = () => {
                   (pkg.id === 'ad_free' && (stats.hasAdFree || stats.isPro)) ||
                   (pkg.id === 'ai_coach' && (stats.hasAiPackage || stats.isPro)) ||
                   (pkg.id === 'moon_wolf' && stats.hasMoonBundle) ||
-                  (pkg.id === 'cyber_warrior' && stats.hasCyberBundle)
+                  (pkg.id === 'cyber_warrior' && stats.hasCyberBundle) ||
+                  (pkg.id === 'chess_master_vip' && Boolean(stats.hasChessMasterPack || stats.isPro)) ||
+                  (pkg.id === 'chess_emperor_vip' && Boolean(stats.hasChessGrandmasterPack || stats.isPro))
               );
               const themeMeta = VIP_THEMES[pkg.vipTheme];
               const isThemeActive = stats.activeVipTheme === pkg.vipTheme;
@@ -723,12 +726,23 @@ export const Shop: React.FC = () => {
                   <div className="flex items-start justify-between gap-3 relative z-10">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="flex-shrink-0">
-                        <KnowzaAvatar
-                          size="lg"
-                          costume={pkg.costume || 'classic'}
-                          frameId={pkg.frameId || 'none'}
-                          pose={pkg.poseReward || 'idle'}
-                        />
+                        {pkg.id === 'chess_master_vip' || pkg.id === 'chess_emperor_vip' ? (
+                          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400/20 to-slate-900 border-2 border-amber-400/70 flex items-center justify-center p-1.5 shadow-lg">
+                            <ChessPieceSvg
+                              type={pkg.id === 'chess_emperor_vip' ? 'k' : 'q'}
+                              color="w"
+                              pieceSet={pkg.id === 'chess_emperor_vip' ? 'knowza_bear' : 'royal_crystal'}
+                              className="w-full h-full"
+                            />
+                          </div>
+                        ) : (
+                          <KnowzaAvatar
+                            size="lg"
+                            costume={pkg.costume || 'classic'}
+                            frameId={pkg.frameId || 'none'}
+                            pose={pkg.poseReward || 'idle'}
+                          />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 mb-0.5">

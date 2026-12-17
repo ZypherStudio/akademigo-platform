@@ -16,7 +16,8 @@ import {
   CustomBearConfig,
   BearPoseId,
   VipThemeId,
-  ChessBoardThemeId
+  ChessBoardThemeId,
+  ChessPieceSetId
 } from '../types';
 import { GEM_PACKS, STORE_PACKAGES, VIP_THEMES } from '../data/packagesData';
 import { KNOWZA_COSTUMES } from '../data/costumesData';
@@ -139,6 +140,7 @@ interface GameContextType {
   setActiveVipTheme: (themeId: VipThemeId) => void;
   setActiveBearPose: (pose: BearPoseId) => void;
   setChessBoardTheme: (themeId: ChessBoardThemeId) => void;
+  setChessPieceSet: (setId: ChessPieceSetId) => void;
   unlockChessMasterPack: () => boolean;
   recordChessResult: (won: boolean, isDraw: boolean) => void;
   applyRestoredPlayProducts: (productIds: string[], tokens: Record<string, string>) => number;
@@ -241,6 +243,7 @@ const DEFAULT_STATS: UserStats = {
   chessWins: 0,
   chessLosses: 0,
   chessBoardTheme: 'classic_wood' as ChessBoardThemeId,
+  chessPieceSet: 'classic_staunton' as ChessPieceSetId,
 };
 
 const computeWeeklyXpState = (prev: UserStats, gainedXp: number) => {
@@ -1351,6 +1354,20 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       hasAiPackage: Boolean(prev.hasAiPackage || pkg.unlocksAi || pkg.unlocksPro),
       hasMoonBundle: Boolean(prev.hasMoonBundle || pkg.id === 'moon_wolf'),
       hasCyberBundle: Boolean(prev.hasCyberBundle || pkg.id === 'cyber_warrior'),
+      hasChessMasterPack: Boolean(prev.hasChessMasterPack || pkg.id === 'chess_master_vip' || pkg.id === 'chess_emperor_vip'),
+      hasChessGrandmasterPack: Boolean(prev.hasChessGrandmasterPack || pkg.id === 'chess_emperor_vip'),
+      chessBoardTheme:
+        pkg.id === 'chess_emperor_vip'
+          ? 'obsidian_gold'
+          : pkg.id === 'chess_master_vip'
+            ? 'emerald_tournament'
+            : prev.chessBoardTheme,
+      chessPieceSet:
+        pkg.id === 'chess_emperor_vip'
+          ? 'knowza_bear'
+          : pkg.id === 'chess_master_vip'
+            ? 'royal_crystal'
+            : prev.chessPieceSet,
       hearts: pkg.unlimitedHearts ? 9999 : pkg.id === 'cyber_warrior' ? Math.max(prev.hearts, prev.maxHearts) : prev.hearts,
       maxHearts: pkg.unlimitedHearts ? 9999 : prev.maxHearts,
       lastHeartRegenAt: pkg.unlimitedHearts || pkg.id === 'cyber_warrior' ? undefined : prev.lastHeartRegenAt,
@@ -1421,6 +1438,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStats((prev) => ({
       ...prev,
       chessBoardTheme: themeId,
+    }));
+  };
+
+  const setChessPieceSet = (setId: ChessPieceSetId) => {
+    sound.playClick();
+    setStats((prev) => ({
+      ...prev,
+      chessPieceSet: setId,
     }));
   };
 
@@ -1950,6 +1975,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setActiveVipTheme,
         setActiveBearPose,
         setChessBoardTheme,
+        setChessPieceSet,
         unlockChessMasterPack,
         recordChessResult,
         applyRestoredPlayProducts,

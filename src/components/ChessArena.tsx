@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, PieceSymbol, Square } from 'chess.js';
 import { useGame } from '../context/GameContext';
-import { ChessBoardThemeId } from '../types';
+import { ChessBoardThemeId, ChessPieceSetId } from '../types';
+import { ChessPieceSvg } from './ChessPieceSvg';
 import { CHESS_PUZZLES } from '../data/chessPuzzles';
 import { COURSES } from '../data/coursesData';
 import {
@@ -57,7 +58,7 @@ const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'] as const;
 
 const BOARD_THEMES: Record<
   ChessBoardThemeId,
-  { nameTr: string; light: string; dark: string; border: string; badge: string; premium?: boolean }
+  { nameTr: string; light: string; dark: string; border: string; badge: string; premium?: boolean; ultra?: boolean }
 > = {
   classic_wood: {
     nameTr: 'Klasik Ahşap',
@@ -71,7 +72,7 @@ const BOARD_THEMES: Record<
     light: 'bg-[#EEEED2]',
     dark: 'bg-[#769656]',
     border: 'border-[#4D6B33]',
-    badge: 'PAKET',
+    badge: 'VIP',
     premium: true,
   },
   midnight_gm: {
@@ -79,7 +80,31 @@ const BOARD_THEMES: Record<
     light: 'bg-[#CBD5E1]',
     dark: 'bg-[#334155]',
     border: 'border-[#0F172A]',
-    badge: 'PAKET',
+    badge: 'VIP',
+    premium: true,
+  },
+  crimson_ruby: {
+    nameTr: 'Yakut Arena',
+    light: 'bg-[#FEE2E2]',
+    dark: 'bg-[#991B1B]',
+    border: 'border-[#450A0A]',
+    badge: 'VIP',
+    premium: true,
+  },
+  sakura_rose: {
+    nameTr: 'Sakura Mermer',
+    light: 'bg-[#FCE7F3]',
+    dark: 'bg-[#9D174D]',
+    border: 'border-[#500724]',
+    badge: 'VIP',
+    premium: true,
+  },
+  cyber_grid: {
+    nameTr: 'Siber Neon 2077',
+    light: 'bg-[#CFFAFE]',
+    dark: 'bg-[#0E7490]',
+    border: 'border-[#083344]',
+    badge: 'VIP',
     premium: true,
   },
   imperial_marble: {
@@ -87,10 +112,50 @@ const BOARD_THEMES: Record<
     light: 'bg-[#FEF3C7]',
     dark: 'bg-[#B45309]',
     border: 'border-[#78350F]',
-    badge: 'VIP 👑',
+    badge: 'ULTRA',
     premium: true,
+    ultra: true,
+  },
+  obsidian_gold: {
+    nameTr: 'Obsidyen Altın',
+    light: 'bg-[#E5E7EB]',
+    dark: 'bg-[#18181B]',
+    border: 'border-[#D97706]',
+    badge: 'ULTRA 👑',
+    premium: true,
+    ultra: true,
   },
 };
+
+const PIECE_SETS: Record<
+  ChessPieceSetId,
+  { nameTr: string; premium?: boolean; ultra?: boolean }
+> = {
+  classic_staunton: { nameTr: 'Klasik Staunton' },
+  royal_crystal: { nameTr: 'Kraliyet Altın', premium: true },
+  neon_cyber: { nameTr: 'Siber Neon', premium: true },
+  knowza_bear: { nameTr: 'Büyükusta Özel 👑', premium: true, ultra: true },
+};
+
+function renderFormattedCoachLine(text: string): React.ReactNode {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-black text-amber-300">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code key={idx} className="px-1.5 py-0.5 rounded bg-white/15 text-amber-200 font-mono text-[11px] font-bold">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
 
 function formatClock(ms: number): string {
   const safe = Math.max(0, Math.floor(ms / 1000));
@@ -141,18 +206,36 @@ interface ChessArenaProps {
 }
 
 export const ChessArena: React.FC<ChessArenaProps> = ({ onNavigateTab }) => {
-  const { stats, startLesson, addXpAndGems, setChessBoardTheme, unlockChessMasterPack, recordChessResult } =
-    useGame();
+  const {
+    stats,
+    startLesson,
+    addXpAndGems,
+    setChessBoardTheme,
+    setChessPieceSet,
+    unlockChessMasterPack,
+    recordChessResult,
+  } = useGame();
   const displayIdentity = getDisplayIdentity(stats);
 
   const [subMode, setSubMode] = useState<ChessSubMode>('ai_match');
   const [boardFlipped, setBoardFlipped] = useState(false);
 
-  const hasChessPack = Boolean(stats.hasChessMasterPack || stats.isPro || stats.isFounder);
+  const hasChessPack = Boolean(stats.hasChessMasterPack || stats.hasChessGrandmasterPack || stats.isPro || stats.isFounder);
+  const hasUltraChessPack = Boolean(stats.hasChessGrandmasterPack || stats.isPro || stats.isFounder);
   const activeBoardThemeId: ChessBoardThemeId =
-    stats.chessBoardTheme && (!BOARD_THEMES[stats.chessBoardTheme].premium || hasChessPack)
+    stats.chessBoardTheme &&
+    BOARD_THEMES[stats.chessBoardTheme] &&
+    (!BOARD_THEMES[stats.chessBoardTheme].premium ||
+      (BOARD_THEMES[stats.chessBoardTheme].ultra ? hasUltraChessPack : hasChessPack))
       ? stats.chessBoardTheme
       : 'classic_wood';
+  const activePieceSetId: ChessPieceSetId =
+    stats.chessPieceSet &&
+    PIECE_SETS[stats.chessPieceSet] &&
+    (!PIECE_SETS[stats.chessPieceSet].premium ||
+      (PIECE_SETS[stats.chessPieceSet].ultra ? hasUltraChessPack : hasChessPack))
+      ? stats.chessPieceSet
+      : 'classic_staunton';
   const theme = BOARD_THEMES[activeBoardThemeId];
 
   // ── Shared board selection + promotion state ──
@@ -724,37 +807,82 @@ export const ChessArena: React.FC<ChessArenaProps> = ({ onNavigateTab }) => {
         </div>
       )}
 
-      {/* ── SPECIAL CHESS PACK BANNER / BOARD THEME PICKER ── */}
-      <div className="bg-white rounded-3xl p-3.5 border border-amber-200/80 shadow-xs space-y-2.5">
+      {/* ── SPECIAL CHESS PACK BANNER / BOARD & PIECE DESIGN PICKER ── */}
+      <div className="bg-white rounded-3xl p-3.5 border border-amber-200/80 shadow-xs space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <Crown className="w-4 h-4 text-amber-500 shrink-0" />
             <span className="text-xs font-black text-slate-900 truncate">
-              Satranç Tahtası Teması &amp; Özel Paket
+              Tahta &amp; Taş Tasarımları (8 Tahta • 4 Taş Seti)
             </span>
           </div>
-          {!hasChessPack && (
+          {!hasUltraChessPack && (
             <button
               type="button"
               onClick={() => {
-                const ok = unlockChessMasterPack();
-                if (ok) {
-                  showToast('♟️ Satranç Büyükustası Paketi açıldı! Tüm özel tahtalar & +250 XP eklendi.');
-                } else {
-                  showToast('💎 Bu özel paket için 450 Elmas gerekiyor (Mağaza veya testlerden kazan!).');
-                  onNavigateTab?.('shop');
+                if (!hasChessPack) {
+                  const ok = unlockChessMasterPack();
+                  if (ok) {
+                    showToast('♟️ Satranç Paketi açıldı! Özel tahtalar & taşlar aktif.');
+                    return;
+                  }
                 }
+                showToast('👑 Tüm VIP/Ultra Satranç paketleri için Mağaza -> Paketler bölümüne geçiliyor...');
+                onNavigateTab?.('shop');
               }}
               className="px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 text-[10px] font-black shadow-xs active:scale-95 transition shrink-0"
             >
-              ♟️ Paketi Aç (450 💎)
+              {hasChessPack ? '👑 Mağazada Yükselt' : '♟️ Mağaza / 450 💎'}
             </button>
           )}
         </div>
+
+        {/* 4 SVG Piece Sets */}
+        <div className="grid grid-cols-4 gap-1.5">
+          {(Object.keys(PIECE_SETS) as ChessPieceSetId[]).map((sid) => {
+            const pm = PIECE_SETS[sid];
+            const locked = Boolean(pm.premium && (pm.ultra ? !hasUltraChessPack : !hasChessPack));
+            const isSel = activePieceSetId === sid;
+            return (
+              <button
+                key={sid}
+                type="button"
+                onClick={() => {
+                  if (locked) {
+                    showToast('🔒 Bu özel taş seti Mağaza -> Satranç Paketleri ile açılır!');
+                    return;
+                  }
+                  setChessPieceSet(sid);
+                }}
+                className={`p-1.5 rounded-2xl border-2 flex flex-col items-center gap-1 transition ${
+                  isSel
+                    ? 'border-[#FFB800] bg-amber-50'
+                    : locked
+                      ? 'border-slate-200 bg-slate-50 opacity-80'
+                      : 'border-slate-200 bg-white hover:border-amber-300'
+                }`}
+              >
+                <div className="w-9 h-9 rounded-xl bg-slate-900/5 flex items-center justify-center relative">
+                  <ChessPieceSvg type="n" color="w" pieceSet={sid} className="w-7 h-7" />
+                  {locked && (
+                    <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-slate-900 flex items-center justify-center">
+                      <Lock className="w-2.5 h-2.5 text-amber-300" />
+                    </div>
+                  )}
+                </div>
+                <span className="text-[9px] font-black text-slate-800 leading-tight text-center truncate w-full">
+                  {pm.nameTr}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 8 Board Themes */}
         <div className="grid grid-cols-4 gap-1.5">
           {(Object.keys(BOARD_THEMES) as ChessBoardThemeId[]).map((tid) => {
             const tm = BOARD_THEMES[tid];
-            const locked = Boolean(tm.premium && !hasChessPack);
+            const locked = Boolean(tm.premium && (tm.ultra ? !hasUltraChessPack : !hasChessPack));
             const isSel = activeBoardThemeId === tid;
             return (
               <button
@@ -762,7 +890,7 @@ export const ChessArena: React.FC<ChessArenaProps> = ({ onNavigateTab }) => {
                 type="button"
                 onClick={() => {
                   if (locked) {
-                    showToast('🔒 Satranç Büyükustası Paketi (450 💎) veya PRO ile açılır!');
+                    showToast('🔒 Bu özel tahta Mağaza -> Satranç Paketleri ile açılır!');
                     return;
                   }
                   setChessBoardTheme(tid);
@@ -771,7 +899,7 @@ export const ChessArena: React.FC<ChessArenaProps> = ({ onNavigateTab }) => {
                   isSel
                     ? 'border-[#FFB800] bg-amber-50'
                     : locked
-                      ? 'border-slate-200 bg-slate-50 opacity-75'
+                      ? 'border-slate-200 bg-slate-50 opacity-80'
                       : 'border-slate-200 bg-white hover:border-amber-300'
                 }`}
               >
@@ -1068,8 +1196,8 @@ export const ChessArena: React.FC<ChessArenaProps> = ({ onNavigateTab }) => {
       )}
 
       {subMode === 'ai_match' && coachAdvice && (
-        <div className="bg-indigo-950 text-indigo-100 rounded-2xl p-3 border border-indigo-400/40 text-xs leading-relaxed shadow-md">
-          {coachAdvice}
+        <div className="bg-indigo-950 text-indigo-100 rounded-2xl p-3 border border-indigo-400/40 text-xs leading-relaxed shadow-md whitespace-pre-line">
+          {renderFormattedCoachLine(coachAdvice)}
         </div>
       )}
 
@@ -1198,19 +1326,11 @@ export const ChessArena: React.FC<ChessArenaProps> = ({ onNavigateTab }) => {
                         <span className="absolute inset-1 rounded-full border-4 border-rose-600/75 pointer-events-none" />
                       )}
 
-                      {/* Chess Piece */}
+                      {/* Chess Piece (High-Detail SVG Set) */}
                       {piece && (
-                        <span
-                          className={`text-[28px] sm:text-[34px] leading-none z-10 transition-transform ${
-                            isSelected ? 'scale-110' : ''
-                          } ${
-                            piece.color === 'w'
-                              ? 'text-white drop-shadow-[0_1px_2px_rgba(15,23,42,0.95)]'
-                              : 'text-slate-950 drop-shadow-[0_1px_1px_rgba(255,255,255,0.45)]'
-                          }`}
-                        >
-                          {PIECE_UNICODE[piece.color][piece.type]}
-                        </span>
+                        <div className={`w-full h-full flex items-center justify-center z-10 transition-transform ${isSelected ? 'scale-110' : ''}`}>
+                          <ChessPieceSvg type={piece.type} color={piece.color} pieceSet={activePieceSetId} />
+                        </div>
                       )}
                     </button>
                   );
@@ -1229,9 +1349,9 @@ export const ChessArena: React.FC<ChessArenaProps> = ({ onNavigateTab }) => {
                         key={promo}
                         type="button"
                         onClick={() => void executeMove(pendingPromotion.from, pendingPromotion.to, promo)}
-                        className="w-12 h-12 rounded-2xl bg-amber-100 hover:bg-amber-300 text-3xl flex items-center justify-center border border-amber-300"
+                        className="w-12 h-12 rounded-2xl bg-amber-100 hover:bg-amber-300 flex items-center justify-center border border-amber-300 p-1.5"
                       >
-                        {PIECE_UNICODE[activeChess.turn()][promo]}
+                        <ChessPieceSvg type={promo} color={activeChess.turn()} pieceSet={activePieceSetId} className="w-full h-full" />
                       </button>
                     ))}
                   </div>

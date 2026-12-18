@@ -28,7 +28,8 @@ import {
   Compass,
   ArrowRight,
   Sun,
-  Moon
+  Moon,
+  Gift
 } from 'lucide-react';
 import { sound } from '../utils/audio';
 import { useDarkMode } from '../utils/theme';
@@ -39,6 +40,7 @@ import { KnowzaTestLogo } from './KnowzaTestLogo';
 import { KnowzaWrappedModal } from './KnowzaWrappedModal';
 import { LuckyWheelModal } from './LuckyWheelModal';
 import { FriendStreakModal } from './FriendStreakModal';
+import { KnowzaReferralModal } from './KnowzaGrowthModals';
 import { buildSpacedReviewLesson } from '../utils/spacedRepetition';
 import { getLocalizedTrack } from '../i18n/locale';
 import { getCourseForRegion } from '../data/regionalCoursesData';
@@ -67,6 +69,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
   const [showWrappedModal, setShowWrappedModal] = useState(false);
   const [showLuckyWheel, setShowLuckyWheel] = useState(false);
   const [showFriendStreakModal, setShowFriendStreakModal] = useState(false);
+  const [showReferralModal, setShowReferralModal] = useState(false);
   const [showTopicGuideModal, setShowTopicGuideModal] = useState(false);
   const [showMoreTools, setShowMoreTools] = useState(false);
   const [isGeneratingAiTest, setIsGeneratingAiTest] = useState(false);
@@ -553,6 +556,27 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
         </div>
       ) : null}
 
+      {/* Arkadaşını Davet Et (+250 💎) Hızlı Banner */}
+      <button
+        onClick={() => setShowReferralModal(true)}
+        className="w-full mb-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 hover:brightness-105 text-white rounded-3xl p-3.5 shadow-md border-b-4 border-indigo-900/40 flex items-center justify-between gap-3 text-left transition-all active:translate-y-0.5"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+            <Gift className="w-5 h-5 text-amber-300" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-black truncate">Arkadaşını Davet Et, +250 💎 Kazan!</div>
+            <div className="text-[11px] font-bold text-white/85 truncate">
+              Davet kodunu paylaş veya arkadaş kodunu gir
+            </div>
+          </div>
+        </div>
+        <span className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs shrink-0 shadow">
+          Paylaş
+        </span>
+      </button>
+
       {/* ================= SINAV VE KATEGORİ SEÇİCİ ================= */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -1020,6 +1044,7 @@ export const KnowzaHome: React.FC<KnowzaHomeProps> = ({
           if (primaryLesson) handleLaunchLesson(primaryLesson);
         }}
       />
+      <KnowzaReferralModal open={showReferralModal} onClose={() => setShowReferralModal(false)} />
 
       {/* Özel Konu Özeti & Doğru Kurallar Rehberi Modalı */}
       {showTopicGuideModal && primaryLesson && (

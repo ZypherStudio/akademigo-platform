@@ -11,6 +11,7 @@ import { AdInterstitialModal } from './AdInterstitialModal';
 import { KnowzaTestLogo } from './KnowzaTestLogo';
 import { t, getGeoPricing } from '../i18n/locale';
 import { launchPlayStorePurchase } from '../utils/playBilling';
+import { KnowzaReviewPromptModal, shouldShowAutoReviewPrompt } from './KnowzaGrowthModals';
 
 function formatCountdown(secs: number): string {
   const m = Math.floor(secs / 60);
@@ -26,6 +27,7 @@ interface LessonModalProps {
 export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => {
   const { stats, loseHeart, completeLesson, refillHearts, nextHeartInSec, appLang, regionCode, upgradeToPro, addMistake, removeMistake, startLesson } = useGame();
   const [adMode, setAdMode] = useState<'interstitial' | 'rewarded_heart' | null>(null);
+  const [showReviewPrompt, setShowReviewPrompt] = useState(false);
   const [heartNotice, setHeartNotice] = useState<string | null>(null);
   const pricing = getGeoPricing(regionCode, appLang);
 
@@ -400,18 +402,39 @@ export const LessonModal: React.FC<LessonModalProps> = ({ lesson, onClose }) => 
                 🧠 YANLIŞLARIMI HEMEN TEKRAR ÇÖZ (+40 XP)
               </button>
             )}
-            <button
-              onClick={onClose}
-              className="w-full bg-[#58cc02] hover:bg-[#46a302] text-white font-black py-4 rounded-2xl border-b-4 border-[#46a302] active:border-b-0 active:translate-y-1 transition-all text-base tracking-wider"
-            >
-              DEVAM ET
-            </button>
+            <div className="flex gap-2.5">
+              <button
+                onClick={() => setShowReviewPrompt(true)}
+                className="px-4 py-4 rounded-2xl bg-[#202f36] hover:bg-[#2b3d45] border-2 border-amber-400/40 text-amber-300 font-black text-xs whitespace-nowrap transition-all"
+              >
+                ⭐ Puan Ver
+              </button>
+              <button
+                onClick={() => {
+                  if (shouldShowAutoReviewPrompt(accuracy)) {
+                    setShowReviewPrompt(true);
+                  } else {
+                    onClose();
+                  }
+                }}
+                className="flex-1 bg-[#58cc02] hover:bg-[#46a302] text-white font-black py-4 rounded-2xl border-b-4 border-[#46a302] active:border-b-0 active:translate-y-1 transition-all text-base tracking-wider"
+              >
+                DEVAM ET
+              </button>
+            </div>
           </div>
         </div>
         <AdInterstitialModal
           open={adMode !== null}
           mode={adMode || 'interstitial'}
           onClose={() => setAdMode(null)}
+        />
+        <KnowzaReviewPromptModal
+          open={showReviewPrompt}
+          onClose={() => {
+            setShowReviewPrompt(false);
+            onClose();
+          }}
         />
       </div>
     );

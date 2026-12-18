@@ -18,9 +18,12 @@ import {
   GraduationCap,
   Sun,
   Moon,
-  ShieldCheck
+  ShieldCheck,
+  Gift,
+  Star
 } from 'lucide-react';
 import { KvkkPrivacyModal } from './KvkkPrivacyModal';
+import { KnowzaReferralModal, KnowzaReviewPromptModal } from './KnowzaGrowthModals';
 import { soundSystem } from '../utils/audio';
 import { KnowzaAvatar } from './KnowzaAvatar';
 import { getDisplayIdentity } from '../utils/accountStorage';
@@ -64,6 +67,8 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
   const eloLeague = getEloLeague(stats.eloRating || 1000);
   const userRank = Math.max(1, leaderboard.findIndex((u) => u.isCurrentUser) + 1);
   const [showFriendsModal, setShowFriendsModal] = useState(false);
+  const [showReferralModal, setShowReferralModal] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
   const [isDark, toggleDarkMode] = useDarkMode();
   const displayIdentity = getDisplayIdentity(stats);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
@@ -344,6 +349,44 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
                 <span className="text-sm font-black text-slate-900 block">Arkadaşlar & Kurallı Sohbet</span>
                 <span className="text-[11px] font-bold text-slate-500">
                   Arkadaş ekle, lig/seri gör & güvenli sohbet (Otomatik ban korumalı)
+                </span>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-slate-400" />
+          </button>
+
+          {/* Arkadaşını Davet Et */}
+          <button
+            onClick={() => setShowReferralModal(true)}
+            className="w-full flex items-center justify-between p-3.5 hover:bg-amber-50/60 rounded-2xl transition text-left"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                <Gift className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="text-sm font-black text-slate-900 block">Arkadaşını Davet Et • +250 💎</span>
+                <span className="text-[11px] font-bold text-slate-500">
+                  Davet kodunu paylaş, arkadaşın katılsın, ödül kazan!
+                </span>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-slate-400" />
+          </button>
+
+          {/* Google Play Değerlendirme */}
+          <button
+            onClick={() => setShowReviewModal(true)}
+            className="w-full flex items-center justify-between p-3.5 hover:bg-amber-50/60 rounded-2xl transition text-left"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-yellow-100 text-yellow-700 flex items-center justify-center">
+                <Star className="w-5 h-5 fill-yellow-500 text-yellow-600" />
+              </div>
+              <div>
+                <span className="text-sm font-black text-slate-900 block">Knowza&apos;yı Değerlendir ⭐</span>
+                <span className="text-[11px] font-bold text-slate-500">
+                  Google Play&apos;de puan ver, uygulamayı büyütmemize destek ol
                 </span>
               </div>
             </div>
@@ -855,6 +898,8 @@ export const KnowzaProfile: React.FC<KnowzaProfileProps> = ({
         </div>
       )}
       <FriendsAndChatModal open={showFriendsModal} onClose={() => setShowFriendsModal(false)} />
+      <KnowzaReferralModal open={showReferralModal} onClose={() => setShowReferralModal(false)} />
+      <KnowzaReviewPromptModal open={showReviewModal} onClose={() => setShowReviewModal(false)} />
       <KvkkPrivacyModal isOpen={showKvkkModal} onClose={() => setShowKvkkModal(false)} />
     </div>
   );
